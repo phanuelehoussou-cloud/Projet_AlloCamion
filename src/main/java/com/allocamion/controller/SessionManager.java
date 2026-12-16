@@ -41,10 +41,6 @@ public final class SessionManager {
         return currentRole != null ? currentRole.getNom() : "";
     }
 
-    public static boolean isAdmin() {
-        return ROLE_ADMIN.equalsIgnoreCase(getRoleName());
-    }
-
     public static boolean canAccessModule(String moduleKey) {
         if (currentRole == null) {
             return false;
@@ -61,15 +57,21 @@ public final class SessionManager {
             case "devis":
             case "reclamations":
                 return ROLE_GESTION.equals(role);
-            case "ressources":
+            case "transporteurs":
+            case "vehicules":
+            case "manutentionnaires":
                 return ROLE_LOGISTIQUE.equals(role);
-            case "operations":
+            case "reservations":
+            case "calendrier":
+            case "prestations":
                 return ROLE_GESTION.equals(role) || ROLE_LOGISTIQUE.equals(role);
-            case "finance":
+            case "paiements":
                 return ROLE_FINANCIER.equals(role);
             case "stats":
                 return ROLE_FINANCIER.equals(role) || ROLE_GESTION.equals(role) || ROLE_LOGISTIQUE.equals(role);
-            case "admin":
+            case "utilisateurs":
+            case "roles":
+            case "parametres":
                 return false;
             default:
                 return false;

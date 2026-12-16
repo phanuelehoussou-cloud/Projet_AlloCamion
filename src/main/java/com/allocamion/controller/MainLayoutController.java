@@ -7,6 +7,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -17,8 +18,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Contrôleur de la fenêtre principale : barre latérale responsive filtrée par rôle (RG12),
- * en-tête utilisateur et chargement dynamique des modules.
+ * Contrôleur du shell principal aligné sur les maquettes Figma (Écrans 02–25).
  */
 public class MainLayoutController {
 
@@ -26,7 +26,9 @@ public class MainLayoutController {
     @FXML private VBox sidebar;
     @FXML private VBox navMenuBox;
     @FXML private Label pageTitleLabel;
-    @FXML private Label pageSubtitleLabel;
+    @FXML private Label breadcrumbLabel;
+    @FXML private TextField globalSearchField;
+    @FXML private Label avatarInitials;
     @FXML private Label userNameLabel;
     @FXML private Label userRoleLabel;
     @FXML private StackPane contentContainer;
@@ -40,14 +42,21 @@ public class MainLayoutController {
         if (user != null) {
             userNameLabel.setText(user.getPrenom() + " " + user.getNom());
             userRoleLabel.setText(SessionManager.getRoleName().replace("_", " "));
+            String init = (user.getPrenom().isEmpty() ? "" : user.getPrenom().substring(0, 1))
+                    + (user.getNom().isEmpty() ? "" : user.getNom().substring(0, 1));
+            avatarInitials.setText(init.toUpperCase());
         }
         buildNavigationMenu();
         navigateTo("dashboard");
 
         mainRoot.widthProperty().addListener((obs, oldW, newW) -> {
+            double w = newW.doubleValue();
             if (!sidebarManuallyToggled) {
-                setSidebarVisible(newW.doubleValue() >= 960);
+                setSidebarVisible(w >= 960);
             }
+            boolean showSearch = w >= 860;
+            globalSearchField.setVisible(showSearch);
+            globalSearchField.setManaged(showSearch);
         });
     }
 
@@ -66,26 +75,30 @@ public class MainLayoutController {
         navMenuBox.getChildren().clear();
         navButtons.clear();
 
-        addSection("GÉNÉRAL");
+        addSection("PRINCIPAL");
         addNavItem("dashboard", "Tableau de bord");
-
-        addSection("COMMERCIAL & CLIENTS");
-        addNavItem("clients", "Clients");
         addNavItem("demandes", "Demandes");
+        addNavItem("reservations", "Réservations");
+        addNavItem("calendrier", "Calendrier");
+        addNavItem("prestations", "Suivi des prestations");
+
+        addSection("GESTION");
+        addNavItem("clients", "Clients");
+        addNavItem("transporteurs", "Transporteurs");
+        addNavItem("vehicules", "Véhicules");
+        addNavItem("manutentionnaires", "Manutentionnaires");
+
+        addSection("FINANCES");
         addNavItem("devis", "Devis");
-
-        addSection("LOGISTIQUE & OPÉRATIONS");
-        addNavItem("ressources", "Flotte & Équipes");
-        addNavItem("operations", "Réservations & Suivi");
-
-        addSection("FINANCES & QUALITÉ");
-        addNavItem("finance", "Paiements & Dépenses");
+        addNavItem("paiements", "Paiements");
         addNavItem("reclamations", "Réclamations");
-        addNavItem("stats", "Statistiques & Rapports");
+        addNavItem("stats", "Statistiques");
 
-        if (SessionManager.canAccessModule("admin")) {
+        if (SessionManager.canAccessModule("utilisateurs")) {
             addSection("ADMINISTRATION");
-            addNavItem("admin", "Utilisateurs & Paramètres");
+            addNavItem("utilisateurs", "Utilisateurs");
+            addNavItem("roles", "Rôles");
+            addNavItem("parametres", "Paramètres");
         }
     }
 
@@ -117,56 +130,80 @@ public class MainLayoutController {
         Node view;
         switch (moduleKey) {
             case "dashboard":
-                setHeader("Tableau de bord", "Vue synthétique des opérations ALLÔCAMION");
+                setHeader("Tableau de bord", "Principal / Tableau de bord");
                 view = loadFxml("/fxml/dashboard.fxml");
                 break;
-            case "clients":
-                setHeader("Gestion des clients", "Répertoire des particuliers et entreprises");
-                view = ModuleViews.buildClientsView();
-                break;
             case "demandes":
-                setHeader("Demandes de déménagement", "Suivi des demandes, volumes et statuts");
+                setHeader("Liste des demandes", "Principal / Demandes");
                 view = ModuleViews.buildDemandesView();
                 break;
+            case "reservations":
+                setHeader("Gestion des réservations", "Principal / Réservations");
+                view = ModuleViews.buildReservationsView();
+                break;
+            case "calendrier":
+                setHeader("Calendrier des déménagements", "Principal / Calendrier");
+                view = ModuleViews.buildCalendrierView();
+                break;
+            case "prestations":
+                setHeader("Suivi des prestations", "Principal / Suivi des prestations");
+                view = ModuleViews.buildPrestationsKanbanView();
+                break;
+            case "clients":
+                setHeader("Liste des clients", "Gestion / Clients");
+                view = ModuleViews.buildClientsView();
+                break;
+            case "transporteurs":
+                setHeader("Liste des transporteurs", "Gestion / Transporteurs");
+                view = ModuleViews.buildTransporteursView();
+                break;
+            case "vehicules":
+                setHeader("Gestion des véhicules", "Gestion / Véhicules");
+                view = ModuleViews.buildVehiculesView();
+                break;
+            case "manutentionnaires":
+                setHeader("Gestion des manutentionnaires", "Gestion / Manutentionnaires");
+                view = ModuleViews.buildManutentionnairesView();
+                break;
             case "devis":
-                setHeader("Gestion des devis", "Estimation financière et calcul automatique (RG09)");
+                setHeader("Gestion des devis", "Finances / Devis");
                 view = ModuleViews.buildDevisView();
                 break;
-            case "ressources":
-                setHeader("Flotte & Équipes", "Transporteurs, véhicules et manutentionnaires");
-                view = ModuleViews.buildRessourcesView();
-                break;
-            case "operations":
-                setHeader("Réservations, Affectations & Prestations", "Planification des déménagements et suivi terrain");
-                view = ModuleViews.buildOperationsView();
-                break;
-            case "finance":
-                setHeader("Paiements & Dépenses", "Suivi financier, encaissements et dépenses opérationnelles");
+            case "paiements":
+                setHeader("Gestion des paiements", "Finances / Paiements");
                 view = ModuleViews.buildFinanceView();
                 break;
             case "reclamations":
-                setHeader("Gestion des réclamations", "Enregistrement et traitement des incidents clients");
+                setHeader("Gestion des réclamations", "Finances / Réclamations");
                 view = ModuleViews.buildReclamationsView();
                 break;
             case "stats":
-                setHeader("Statistiques & Rapports", "Indicateurs clés de performance et graphiques");
+                setHeader("Statistiques et rapports", "Finances / Statistiques");
                 view = ModuleViews.buildStatsView();
                 break;
-            case "admin":
-                setHeader("Administration & Paramètres", "Comptes utilisateurs, rôles et configuration système");
-                view = ModuleViews.buildAdminView();
+            case "utilisateurs":
+                setHeader("Gestion des utilisateurs", "Administration / Utilisateurs");
+                view = ModuleViews.buildUsersView();
+                break;
+            case "roles":
+                setHeader("Gestion des rôles", "Administration / Rôles");
+                view = ModuleViews.buildRolesView();
+                break;
+            case "parametres":
+                setHeader("Paramètres de l'application", "Administration / Paramètres");
+                view = ModuleViews.buildParametresView();
                 break;
             default:
-                setHeader("Tableau de bord", "Vue synthétique");
+                setHeader("Tableau de bord", "Principal / Tableau de bord");
                 view = loadFxml("/fxml/dashboard.fxml");
                 break;
         }
         contentContainer.getChildren().setAll(view);
     }
 
-    private void setHeader(String title, String subtitle) {
+    private void setHeader(String title, String breadcrumb) {
         pageTitleLabel.setText(title);
-        pageSubtitleLabel.setText(subtitle);
+        breadcrumbLabel.setText(breadcrumb);
     }
 
     private Node loadFxml(String path) {

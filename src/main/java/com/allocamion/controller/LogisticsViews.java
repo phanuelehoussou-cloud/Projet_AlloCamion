@@ -12,41 +12,47 @@ import javafx.scene.layout.*;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.time.format.TextStyle;
+import java.util.Locale;
 
 /**
- * Vues logistiques et opérationnelles :
- * Transporteurs, Véhicules, Manutentionnaires, Réservations, Affectations et Suivi des Prestations.
+ * Vues logistiques & opérationnelles alignées sur les maquettes Figma :
+ * Transporteurs (08), Véhicules (10), Manutentionnaires (12),
+ * Réservations (16), Calendrier mensuel (17) et Kanban Prestations (22).
  */
 final class LogisticsViews {
 
     private LogisticsViews() {
     }
 
-    // ==================== FLOTTE & ÉQUIPES ====================
-    static Node buildRessourcesView() {
-        TabPane tabs = new TabPane();
-        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
-
-        tabs.getTabs().addAll(
-                new Tab("Véhicules", buildVehiculesTab()),
-                new Tab("Transporteurs", buildTransporteursTab()),
-                new Tab("Manutentionnaires", buildManutentionnairesTab())
-        );
-        return tabs;
-    }
-
-    private static Node buildVehiculesTab() {
+    // ==================== VÉHICULES (Écran 10) ====================
+    static Node buildVehiculesView() {
         MockDataStore store = MockDataStore.getInstance();
-        VBox box = new VBox(12);
-        box.getStyleClass().add("card");
-        box.setPadding(new Insets(16));
+        VBox root = new VBox(14);
 
-        Button addBtn = new Button("+ Ajouter véhicule");
+        long total = store.getVehicules().size();
+        long dispo = store.getVehicules().stream().filter(Vehicule::isDisponible).count();
+        long enPanne = store.getVehicules().stream().filter(v -> v.getEtat() != Vehicule.EtatVehicule.BON).count();
+
+        HBox kpis = new HBox(12,
+                miniKpi("Total du parc", String.valueOf(total)),
+                miniKpi("Disponibles", String.valueOf(dispo)),
+                miniKpi("En mission", String.valueOf(Math.max(0, total - dispo - enPanne))),
+                miniKpi("À réviser / Panne", String.valueOf(enPanne))
+        );
+        kpis.getChildren().forEach(n -> HBox.setHgrow(n, Priority.ALWAYS));
+
+        VBox card = new VBox(12);
+        card.getStyleClass().add("card");
+        VBox.setVgrow(card, Priority.ALWAYS);
+
+        Button addBtn = new Button("+ Nouveau véhicule");
         addBtn.getStyleClass().add("btn-primary");
-        Button toggleBtn = new Button("Basculer disponibilité");
+        Button toggleBtn = new Button("Déclarer indisponible / disponible");
         toggleBtn.getStyleClass().add("btn-secondary");
 
-        HBox bar = new HBox(10, new Label("Parc de véhicules (RG05)"), new Region(), toggleBtn, addBtn);
+        HBox bar = new HBox(10, new Label("Parc de véhicules"), new Region(), toggleBtn, addBtn);
         bar.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(bar.getChildren().get(1), Priority.ALWAYS);
 
@@ -54,9 +60,9 @@ final class LogisticsViews {
         table.setItems(store.getVehicules());
         table.getColumns().addAll(
                 ModuleViews.col("Immatriculation", Vehicule::getImmatriculation),
-                ModuleViews.col("Marque & Modèle", v -> v.getMarque() + " " + v.getModele()),
+                ModuleViews.col("Véhicule", v -> v.getMarque() + " " + v.getModele()),
                 ModuleViews.col("Type", v -> v.getTypeVehicule() != null ? v.getTypeVehicule().name() : "-"),
-                ModuleViews.col("Capacité (m³)", v -> String.format("%.1f m³", v.getCapaciteChargement())),
+                ModuleViews.col("Capacité", v -> String.format("%.1f m³", v.getCapaciteChargement())),
                 ModuleViews.col("Transporteur", v -> store.getTransporteurNameById(v.getIdTransporteur())),
                 ModuleViews.col("État", v -> v.getEtat() != null ? v.getEtat().name() : "-"),
                 ModuleViews.col("Disponibilité", v -> v.isDisponible() ? "Disponible" : "Indisponible")
@@ -72,13 +78,12 @@ final class LogisticsViews {
 
         addBtn.setOnAction(e -> {
             Dialog<ButtonType> dlg = new Dialog<>();
-            dlg.setTitle("Ajouter un véhicule");
+            dlg.setTitle("Nouveau véhicule");
             dlg.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
 
             GridPane g = new GridPane();
             g.setHgap(10); g.setVgap(10); g.setPadding(new Insets(16));
-            TextField immatF = new TextField();
-            immatF.setPromptText("Ex : EE-741-CI");
+            TextField immatF = new TextField(); immatF.setPromptText("Ex : EE-741-CI");
             TextField marqueF = new TextField();
             TextField modeleF = new TextField();
             TextField capF = new TextField("18.0");
@@ -113,15 +118,16 @@ final class LogisticsViews {
             });
         });
 
-        box.getChildren().addAll(bar, table);
-        return box;
+        card.getChildren().addAll(bar, table, ModuleViews.rgCallout("RG05 : Un véhicule indisponible ne peut pas être affecté à une nouvelle prestation."));
+        root.getChildren().addAll(kpis, card);
+        return root;
     }
 
-    private static Node buildTransporteursTab() {
+    // ==================== TRANSPORTEURS (Écran 08) ====================
+    static Node buildTransporteursView() {
         MockDataStore store = MockDataStore.getInstance();
-        VBox box = new VBox(12);
-        box.getStyleClass().add("card");
-        box.setPadding(new Insets(16));
+        VBox card = new VBox(12);
+        card.getStyleClass().add("card");
 
         Button toggleBtn = new Button("Activer / Désactiver");
         toggleBtn.getStyleClass().add("btn-secondary");
@@ -132,10 +138,11 @@ final class LogisticsViews {
         TableView<Transporteur> table = ModuleViews.styledTable();
         table.setItems(store.getTransporteurs());
         table.getColumns().addAll(
-                ModuleViews.col("Nom", t -> t.getNom() + " " + (t.getPrenom() != null ? t.getPrenom() : "")),
+                ModuleViews.col("ID", t -> String.format("TRA-%03d", t.getId())),
+                ModuleViews.col("Transporteur", t -> t.getNom() + " " + (t.getPrenom() != null ? t.getPrenom() : "")),
                 ModuleViews.col("Téléphone", Transporteur::getTelephone),
-                ModuleViews.col("Permis", Transporteur::getNumeroPermis),
                 ModuleViews.col("Adresse", Transporteur::getAdresse),
+                ModuleViews.col("Permis", Transporteur::getNumeroPermis),
                 ModuleViews.col("Disponibilité", t -> t.getDisponibilite() != null ? t.getDisponibilite().name() : "-"),
                 ModuleViews.col("Compte", t -> t.isActif() ? "Actif" : "Désactivé")
         );
@@ -146,29 +153,30 @@ final class LogisticsViews {
             if (t != null) { t.setActif(!t.isActif()); table.refresh(); }
         });
 
-        box.getChildren().addAll(bar, table);
-        return box;
+        card.getChildren().addAll(bar, table);
+        return card;
     }
 
-    private static Node buildManutentionnairesTab() {
+    // ==================== MANUTENTIONNAIRES (Écran 12) ====================
+    static Node buildManutentionnairesView() {
         MockDataStore store = MockDataStore.getInstance();
-        VBox box = new VBox(12);
-        box.getStyleClass().add("card");
-        box.setPadding(new Insets(16));
+        VBox card = new VBox(12);
+        card.getStyleClass().add("card");
 
         Button toggleBtn = new Button("Basculer disponibilité");
         toggleBtn.getStyleClass().add("btn-secondary");
-        HBox bar = new HBox(10, new Label("Équipes de chargement, déchargement et installation (RG07)"), new Region(), toggleBtn);
+        HBox bar = new HBox(10, new Label("Équipes de chargement, déchargement et installation"), new Region(), toggleBtn);
         bar.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(bar.getChildren().get(1), Priority.ALWAYS);
 
         TableView<Manutentionnaire> table = ModuleViews.styledTable();
         table.setItems(store.getManutentionnaires());
         table.getColumns().addAll(
-                ModuleViews.col("Nom complet", m -> m.getNom() + " " + m.getPrenom()),
+                ModuleViews.col("ID", m -> String.format("MAN-%03d", m.getId())),
+                ModuleViews.col("Manutentionnaire", m -> m.getNom() + " " + m.getPrenom()),
+                ModuleViews.col("Compétences", Manutentionnaire::getCompetences),
                 ModuleViews.col("Téléphone", Manutentionnaire::getTelephone),
                 ModuleViews.col("Adresse", Manutentionnaire::getAdresse),
-                ModuleViews.col("Compétences", Manutentionnaire::getCompetences),
                 ModuleViews.col("Disponibilité", m -> m.isDisponible() ? "Disponible" : "Affecté"),
                 ModuleViews.col("Statut", m -> m.getStatut() != null ? m.getStatut().name() : "-")
         );
@@ -179,31 +187,19 @@ final class LogisticsViews {
             if (m != null) { m.setDisponible(!m.isDisponible()); table.refresh(); }
         });
 
-        box.getChildren().addAll(bar, table);
-        return box;
+        card.getChildren().addAll(bar, table, ModuleViews.rgCallout("RG07 : Un manutentionnaire ne peut pas être affecté à deux prestations simultanées."));
+        return card;
     }
 
-    // ==================== RÉSERVATIONS, AFFECTATIONS & PRESTATIONS ====================
-    static Node buildOperationsView() {
-        TabPane tabs = new TabPane();
-        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
-        tabs.getTabs().addAll(
-                new Tab("Réservations & Planification", buildReservationsTab()),
-                new Tab("Affectation des ressources", buildAffectationsTab()),
-                new Tab("Suivi des prestations", buildPrestationsTab())
-        );
-        return tabs;
-    }
-
-    private static Node buildReservationsTab() {
+    // ==================== RÉSERVATIONS (Écran 16) ====================
+    static Node buildReservationsView() {
         MockDataStore store = MockDataStore.getInstance();
-        VBox box = new VBox(12);
-        box.getStyleClass().add("card");
-        box.setPadding(new Insets(16));
+        VBox card = new VBox(12);
+        card.getStyleClass().add("card");
 
-        Button confirmBtn = new Button("Confirmer la réservation");
+        Button confirmBtn = new Button("✓ Confirmer la réservation");
         confirmBtn.getStyleClass().add("btn-primary");
-        HBox bar = new HBox(10, new Label("Calendrier et réservations (RG04)"), new Region(), confirmBtn);
+        HBox bar = new HBox(10, new Label("Liste des réservations planifiées"), new Region(), confirmBtn);
         bar.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(bar.getChildren().get(1), Priority.ALWAYS);
 
@@ -211,7 +207,7 @@ final class LogisticsViews {
         table.setItems(store.getReservations());
         table.getColumns().addAll(
                 ModuleViews.col("Référence", Reservation::getReference),
-                ModuleViews.col("Demande liée", r -> store.getDemandeRefById(r.getIdDemande())),
+                ModuleViews.col("Demande", r -> store.getDemandeRefById(r.getIdDemande())),
                 ModuleViews.col("Début", r -> r.getDateHeureDebut() != null ? r.getDateHeureDebut().toString().replace("T", " ") : "-"),
                 ModuleViews.col("Fin", r -> r.getDateHeureFin() != null ? r.getDateHeureFin().toString().replace("T", " ") : "-"),
                 ModuleViews.col("Statut", r -> r.getStatut() != null ? r.getStatut().name() : "-")
@@ -223,72 +219,174 @@ final class LogisticsViews {
             if (r != null) { r.setStatut(Reservation.StatutReservation.CONFIRMEE); table.refresh(); }
         });
 
-        box.getChildren().addAll(bar, table);
-        return box;
+        card.getChildren().addAll(bar, table, ModuleViews.rgCallout("RG04 : Une réservation ne peut être confirmée sans demande de déménagement correspondante."));
+        return card;
     }
 
-    private static Node buildAffectationsTab() {
+    // ==================== CALENDRIER MENSUEL (Écran 17) ====================
+    static Node buildCalendrierView() {
         MockDataStore store = MockDataStore.getInstance();
-        VBox box = new VBox(12);
-        box.getStyleClass().add("card");
-        box.setPadding(new Insets(16));
+        ScrollPane scroll = new ScrollPane();
+        scroll.setFitToWidth(true);
 
-        TableView<Affectation> table = ModuleViews.styledTable();
-        table.setItems(store.getAffectations());
-        table.getColumns().addAll(
-                ModuleViews.col("Réservation", a -> store.getReservationRefById(a.getIdReservation())),
-                ModuleViews.col("Type ressource", a -> a.getTypeRessource() != null ? a.getTypeRessource().name() : "-"),
-                ModuleViews.col("ID Ressource", a -> "#" + a.getIdRessource()),
-                ModuleViews.col("Début", a -> a.getDateHeureDebut() != null ? a.getDateHeureDebut().toString().replace("T", " ") : "-"),
-                ModuleViews.col("Fin", a -> a.getDateHeureFin() != null ? a.getDateHeureFin().toString().replace("T", " ") : "-")
-        );
-        VBox.setVgrow(table, Priority.ALWAYS);
+        VBox card = new VBox(14);
+        card.getStyleClass().add("card");
 
-        box.getChildren().addAll(new Label("Affectations véhicules, transporteurs et manutentionnaires (RG05-RG07)"), table);
-        return box;
+        final YearMonth[] currentMonth = { YearMonth.now() };
+        Label monthTitle = new Label();
+        monthTitle.getStyleClass().add("section-title");
+
+        Button prevBtn = new Button("◀"); prevBtn.getStyleClass().add("btn-secondary");
+        Button todayBtn = new Button("Aujourd'hui"); todayBtn.getStyleClass().add("btn-secondary");
+        Button nextBtn = new Button("▶"); nextBtn.getStyleClass().add("btn-secondary");
+
+        HBox topBar = new HBox(8, prevBtn, todayBtn, nextBtn, monthTitle, new Region(),
+                ModuleViews.statusPill("PLANIFIEE"), ModuleViews.statusPill("EN_COURS"));
+        topBar.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(topBar.getChildren().get(4), Priority.ALWAYS);
+
+        GridPane grid = new GridPane();
+        for (int i = 0; i < 7; i++) {
+            ColumnConstraints cc = new ColumnConstraints();
+            cc.setPercentWidth(100.0 / 7.0);
+            grid.getColumnConstraints().add(cc);
+        }
+
+        Runnable renderMonth = () -> {
+            grid.getChildren().clear();
+            YearMonth ym = currentMonth[0];
+            String mName = ym.getMonth().getDisplayName(TextStyle.FULL, Locale.FRANCE);
+            monthTitle.setText(mName.substring(0, 1).toUpperCase() + mName.substring(1) + " " + ym.getYear());
+
+            String[] days = {"LUN.", "MAR.", "MER.", "JEU.", "VEN.", "SAM.", "DIM."};
+            for (int c = 0; c < 7; c++) {
+                Label h = new Label(days[c]);
+                h.getStyleClass().add("calendar-header-cell");
+                h.setMaxWidth(Double.MAX_VALUE);
+                grid.add(h, c, 0);
+            }
+
+            LocalDate first = ym.atDay(1);
+            int offset = first.getDayOfWeek().getValue() - 1;
+            int totalDays = ym.lengthOfMonth();
+            int row = 1;
+            int col = offset;
+
+            for (int day = 1; day <= totalDays; day++) {
+                LocalDate date = ym.atDay(day);
+                VBox cell = new VBox(4);
+                cell.getStyleClass().add("calendar-cell");
+                Label dayNum = new Label(String.valueOf(day));
+                dayNum.setStyle(date.equals(LocalDate.now())
+                        ? "-fx-font-weight: bold; -fx-text-fill: #FFFFFF; -fx-background-color: #134E46; -fx-padding: 2 6 2 6; -fx-background-radius: 999;"
+                        : "-fx-font-weight: bold; -fx-text-fill: #374151;");
+                cell.getChildren().add(dayNum);
+
+                for (Reservation r : store.getReservations()) {
+                    if (r.getDateHeureDebut() != null && r.getDateHeureDebut().toLocalDate().equals(date)) {
+                        String hhmm = String.format("%02d:%02d", r.getDateHeureDebut().getHour(), r.getDateHeureDebut().getMinute());
+                        Label pill = new Label(r.getReference() + " · " + hhmm);
+                        pill.getStyleClass().add("calendar-pill");
+                        pill.setMaxWidth(Double.MAX_VALUE);
+                        cell.getChildren().add(pill);
+                    }
+                }
+                grid.add(cell, col, row);
+                col++;
+                if (col == 7) { col = 0; row++; }
+            }
+        };
+
+        prevBtn.setOnAction(e -> { currentMonth[0] = currentMonth[0].minusMonths(1); renderMonth.run(); });
+        nextBtn.setOnAction(e -> { currentMonth[0] = currentMonth[0].plusMonths(1); renderMonth.run(); });
+        todayBtn.setOnAction(e -> { currentMonth[0] = YearMonth.now(); renderMonth.run(); });
+        renderMonth.run();
+
+        card.getChildren().addAll(topBar, grid);
+        scroll.setContent(card);
+        return scroll;
     }
 
-    private static Node buildPrestationsTab() {
+    // ==================== KANBAN PRESTATIONS (Écran 22) ====================
+    static Node buildPrestationsKanbanView() {
         MockDataStore store = MockDataStore.getInstance();
-        VBox box = new VBox(12);
-        box.getStyleClass().add("card");
-        box.setPadding(new Insets(16));
+        VBox root = new VBox(14);
 
-        Button advanceBtn = new Button("Passer à l'état suivant");
-        advanceBtn.getStyleClass().add("btn-accent");
-        HBox bar = new HBox(10, new Label("Suivi en direct des prestations (RG11)"), new Region(), advanceBtn);
-        bar.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(bar.getChildren().get(1), Priority.ALWAYS);
+        HBox board = new HBox(12);
+        board.setFillHeight(true);
 
-        TableView<Prestation> table = ModuleViews.styledTable();
-        table.setItems(store.getPrestations());
-        table.getColumns().addAll(
-                ModuleViews.col("ID", p -> "PREST-" + p.getId()),
-                ModuleViews.col("Client", p -> store.getClientNameById(p.getIdClient())),
-                ModuleViews.col("Réservation", p -> store.getReservationRefById(p.getIdReservation())),
-                ModuleViews.col("Véhicule", p -> store.getVehiculeLabelById(p.getIdVehicule())),
-                ModuleViews.col("État", p -> p.getEtat() != null ? p.getEtat().name() : "-"),
-                ModuleViews.col("Observations", Prestation::getObservations)
-        );
-        VBox.setVgrow(table, Priority.ALWAYS);
+        ScrollPane horizontalScroll = new ScrollPane(board);
+        horizontalScroll.setFitToHeight(true);
+        horizontalScroll.setFitToWidth(true);
+        VBox.setVgrow(horizontalScroll, Priority.ALWAYS);
 
-        advanceBtn.setOnAction(e -> {
-            Prestation p = table.getSelectionModel().getSelectedItem();
-            if (p == null) { ModuleViews.showInfo("Sélection requise", "Sélectionnez une prestation."); return; }
-            if (p.getEtat() == Prestation.EtatPrestation.TERMINEE) {
-                ModuleViews.showError("Règle de gestion RG11", "Une prestation terminée ne peut plus repasser en cours.");
-                return;
+        Runnable[] rebuild = new Runnable[1];
+        rebuild[0] = () -> {
+            board.getChildren().clear();
+            for (Prestation.EtatPrestation etat : Prestation.EtatPrestation.values()) {
+                VBox colBox = new VBox(10);
+                colBox.getStyleClass().add("kanban-column");
+                colBox.setMinWidth(210);
+                HBox.setHgrow(colBox, Priority.ALWAYS);
+
+                long count = store.getPrestations().stream().filter(p -> p.getEtat() == etat).count();
+                HBox header = new HBox(6, ModuleViews.statusPill(etat.name()), new Region(), new Label(String.valueOf(count)));
+                header.setAlignment(Pos.CENTER_LEFT);
+                HBox.setHgrow(header.getChildren().get(1), Priority.ALWAYS);
+                colBox.getChildren().add(header);
+
+                for (Prestation p : store.getPrestations()) {
+                    if (p.getEtat() != etat) continue;
+                    VBox card = new VBox(6);
+                    card.getStyleClass().add("kanban-card");
+
+                    Label title = new Label("PRE-" + String.format("%04d", p.getId()) + " • " + store.getClientNameById(p.getIdClient()));
+                    title.setStyle("-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #111827;");
+                    title.setWrapText(true);
+
+                    Label veh = new Label("🚚 " + store.getVehiculeLabelById(p.getIdVehicule()));
+                    veh.setStyle("-fx-font-size: 11px; -fx-text-fill: #134E46;");
+                    veh.setWrapText(true);
+
+                    Label obs = new Label(p.getObservations() != null ? p.getObservations() : "");
+                    obs.setStyle("-fx-font-size: 11px; -fx-text-fill: #6B7280;");
+                    obs.setWrapText(true);
+
+                    card.getChildren().addAll(title, veh, obs);
+
+                    if (etat != Prestation.EtatPrestation.TERMINEE && etat != Prestation.EtatPrestation.ANNULEE) {
+                        Button nextBtn = new Button("Avancer →");
+                        nextBtn.getStyleClass().add("btn-secondary");
+                        nextBtn.setStyle("-fx-font-size: 11px; -fx-padding: 4 10 4 10;");
+                        nextBtn.setOnAction(ev -> {
+                            if (p.getEtat() == Prestation.EtatPrestation.PLANIFIEE) p.setEtat(Prestation.EtatPrestation.EN_PREPARATION);
+                            else if (p.getEtat() == Prestation.EtatPrestation.EN_PREPARATION) p.setEtat(Prestation.EtatPrestation.EN_COURS);
+                            else if (p.getEtat() == Prestation.EtatPrestation.EN_COURS) {
+                                p.setEtat(Prestation.EtatPrestation.TERMINEE);
+                                p.setDateFin(LocalDateTime.now());
+                            }
+                            rebuild[0].run();
+                        });
+                        card.getChildren().add(nextBtn);
+                    }
+                    colBox.getChildren().add(card);
+                }
+                board.getChildren().add(colBox);
             }
-            if (p.getEtat() == Prestation.EtatPrestation.PLANIFIEE) p.setEtat(Prestation.EtatPrestation.EN_PREPARATION);
-            else if (p.getEtat() == Prestation.EtatPrestation.EN_PREPARATION) p.setEtat(Prestation.EtatPrestation.EN_COURS);
-            else if (p.getEtat() == Prestation.EtatPrestation.EN_COURS) {
-                p.setEtat(Prestation.EtatPrestation.TERMINEE);
-                p.setDateFin(LocalDateTime.now());
-            }
-            table.refresh();
-        });
+        };
+        rebuild[0].run();
 
-        box.getChildren().addAll(bar, table);
+        root.getChildren().addAll(horizontalScroll,
+                ModuleViews.rgCallout("RG11 : Une prestation terminée ne peut pas repasser en cours."));
+        return root;
+    }
+
+    private static VBox miniKpi(String label, String value) {
+        VBox box = new VBox(4);
+        box.getStyleClass().add("kpi-card");
+        Label l = new Label(label); l.getStyleClass().add("kpi-label");
+        Label v = new Label(value); v.getStyleClass().add("kpi-value");
+        box.getChildren().addAll(l, v);
         return box;
     }
 }

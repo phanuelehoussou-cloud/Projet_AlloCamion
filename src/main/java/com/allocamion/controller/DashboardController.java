@@ -2,21 +2,25 @@ package com.allocamion.controller;
 
 import com.allocamion.model.*;
 import com.allocamion.service.MockDataStore;
-import javafx.beans.property.SimpleStringProperty;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
+import javafx.scene.chart.BarChart;
+import javafx.scene.chart.XYChart;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableView;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.TilePane;
-
-import java.text.NumberFormat;
-import java.util.Locale;
+import javafx.scene.layout.VBox;
 
 public class DashboardController {
 
     @FXML private ScrollPane dashboardScroll;
-    @FXML private TilePane kpiGrid;
+    @FXML private TilePane kpiRow1;
+    @FXML private TilePane kpiRow2;
+    @FXML private TilePane bottomGrid;
+
     @FXML private Label kpiClients;
     @FXML private Label kpiDemandes;
     @FXML private Label kpiReservations;
@@ -24,14 +28,9 @@ public class DashboardController {
     @FXML private Label kpiEnCours;
     @FXML private Label kpiTerminees;
     @FXML private Label kpiVehiculesDispo;
-    @FXML private Label kpiReclamations;
 
-    @FXML private TableView<DemandeDemenagement> recentDemandesTable;
-    @FXML private TableColumn<DemandeDemenagement, String> colRef;
-    @FXML private TableColumn<DemandeDemenagement, String> colClient;
-    @FXML private TableColumn<DemandeDemenagement, String> colTrajet;
-    @FXML private TableColumn<DemandeDemenagement, String> colDate;
-    @FXML private TableColumn<DemandeDemenagement, String> colStatut;
+    @FXML private VBox recentOpsList;
+    @FXML private BarChart<String, Number> monthlyChart;
 
     @FXML
     public void initialize() {
@@ -48,8 +47,7 @@ public class DashboardController {
         double ca = store.getPaiements().stream()
                 .mapToDouble(Paiement::getMontantPaye)
                 .sum();
-        NumberFormat nf = NumberFormat.getNumberInstance(Locale.FRANCE);
-        kpiCa.setText(nf.format(Math.round(ca)) + " FCFA");
+        kpiCa.setText(ModuleViews.formatMoney(ca));
 
         long enCours = store.getPrestations().stream()
                 .filter(p -> p.getEtat() == Prestation.EtatPrestation.EN_COURS)
@@ -66,31 +64,61 @@ public class DashboardController {
                 .count();
         kpiVehiculesDispo.setText(vehiculesDispo + " / " + store.getVehicules().size());
 
-        long reclamationsOuvertes = store.getReclamations().stream()
-                .filter(r -> r.getStatut() == Reclamation.StatutReclamation.OUVERTE
-                        || r.getStatut() == Reclamation.StatutReclamation.EN_COURS)
-                .count();
-        kpiReclamations.setText(String.valueOf(reclamationsOuvertes));
+        populateRecentOperations(store);
+        populateMonthlyChart();
 
-        colRef.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getReference()));
-        colClient.setCellValueFactory(d -> new SimpleStringProperty(store.getClientNameById(d.getValue().getIdClient())));
-        colTrajet.setCellValueFactory(d -> new SimpleStringProperty(
-                d.getValue().getAdresseDepart() + " → " + d.getValue().getAdresseArrivee()));
-        colDate.setCellValueFactory(d -> new SimpleStringProperty(
-                d.getValue().getDateSouhaitee() != null ? d.getValue().getDateSouhaitee().toString() : "-"));
-        colStatut.setCellValueFactory(d -> new SimpleStringProperty(
-                d.getValue().getStatut() != null ? d.getValue().getStatut().name() : "-"));
-
-        recentDemandesTable.setItems(store.getDemandes());
-
-        // Adaptation responsive des tuiles KPI selon la largeur disponible
         dashboardScroll.viewportBoundsProperty().addListener((obs, oldB, newB) -> {
             double w = newB.getWidth();
             if (w <= 0) return;
-            int cols = w >= 920 ? 4 : (w >= 520 ? 2 : 1);
-            kpiGrid.setPrefColumns(cols);
-            double tileW = Math.max(180, (w - (cols - 1) * kpiGrid.getHgap() - 8) / cols);
-            kpiGrid.setPrefTileWidth(tileW);
+
+            int cols1 = w >= 920 ? 4 : (w >= 520 ? 2 : 1);
+            kpiRow1.setPrefColumns(cols1);
+            kpiRow1.setPrefTileWidth(Math.max(180, (w - (cols1 - 1) * 14 - 8) / cols1));
+
+            int cols2 = w >= 740 ? 3 : 1;
+            kpiRow2.setPrefColumns(cols2);
+            kpiRow2.setPrefTileWidth(Math.max(210, (w - (cols2 - 1) * 14 - 8) / cols2));
+
+            int bottomCols = w >= 860 ? 2 : 1;
+            bottomGrid.setPrefColumns(bottomCols);
+            bottomGrid.setPrefTileWidth(Math.max(300, (w - (bottomCols - 1) * 16 - 8) / bottomCols));
         });
+    }
+
+    private void populateRecentOperations(MockDataStore store) {
+        recentOpsList.getChildren().clear();
+        for (DemandeDemenagement d : store.getDemandes()) {
+            HBox row = new HBox(10);
+            row.setAlignment(Pos.CENTER_LEFT);
+            row.setStyle("-fx-padding: 10 12 10 12; -fx-background-color: #F8FAFC; -fx-background-radius: 8; -fx-border-color: #EDF2F1; -fx-border-radius: 8;");
+
+            Label refPill = new Label(d.getReference());
+            refPill.getStyleClass().add("pill-info");
+
+            VBox info = new VBox(2);
+            Label clientLbl = new Label(store.getClientNameById(d.getIdClient()));
+            clientLbl.setStyle("-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #111827;");
+            Label routeLbl = new Label(d.getAdresseDepart() + " → " + d.getAdresseArrivee());
+            routeLbl.setStyle("-fx-font-size: 11px; -fx-text-fill: #6B7280;");
+            info.getChildren().addAll(clientLbl, routeLbl);
+
+            Region spacer = new Region();
+            HBox.setHgrow(spacer, Priority.ALWAYS);
+
+            Label statusPill = ModuleViews.statusPill(d.getStatut() != null ? d.getStatut().name() : "-");
+            row.getChildren().addAll(refPill, info, spacer, statusPill);
+            recentOpsList.getChildren().add(row);
+        }
+    }
+
+    private void populateMonthlyChart() {
+        XYChart.Series<String, Number> series = new XYChart.Series<>();
+        series.getData().add(new XYChart.Data<>("Juil.", 14));
+        series.getData().add(new XYChart.Data<>("Août", 18));
+        series.getData().add(new XYChart.Data<>("Sept.", 21));
+        series.getData().add(new XYChart.Data<>("Oct.", 19));
+        series.getData().add(new XYChart.Data<>("Nov.", 29));
+        series.getData().add(new XYChart.Data<>("Déc.", 24));
+        monthlyChart.getData().setAll(series);
     }
 }
