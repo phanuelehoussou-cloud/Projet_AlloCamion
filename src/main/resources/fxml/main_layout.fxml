@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.allocamion.controller.MainLayoutController"
+            prefWidth="1280" prefHeight="780">
+
+    <!-- Barre latérale gauche -->
+    <left>
+        <VBox styleClass="sidebar" prefWidth="245" spacing="4">
+            <VBox spacing="2" style="-fx-padding: 4 8 14 8;">
+                <Label text="ALLÔCAMION" styleClass="sidebar-logo"/>
+                <Label text="Votre déménagement, notre mission." styleClass="sidebar-tagline"/>
+            </VBox>
+            <Separator opacity="0.25"/>
+
+            <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" hbarPolicy="NEVER"
+                        style="-fx-background: #17524E; -fx-background-color: transparent;">
+                <VBox fx:id="navMenuBox" spacing="4" style="-fx-padding: 6 0 6 0;"/>
+            </ScrollPane>
+
+            <Separator opacity="0.25"/>
+            <Button text="Déconnexion" onAction="#handleLogout" styleClass="btn-accent" maxWidth="Infinity"/>
+        </VBox>
+    </left>
+
+    <!-- En-tête + contenu dynamique -->
+    <center>
+        <BorderPane>
+            <top>
+                <HBox styleClass="topbar" alignment="CENTER_LEFT" spacing="14">
+                    <VBox spacing="2">
+                        <Label fx:id="pageTitleLabel" text="Tableau de bord" styleClass="page-title"/>
+                        <Label fx:id="pageSubtitleLabel" text="Vue synthétique de l'activité ALLÔCAMION" styleClass="page-subtitle"/>
+                    </VBox>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <VBox alignment="CENTER_RIGHT" spacing="3">
+                        <Label fx:id="userNameLabel" text="Utilisateur" style="-fx-font-weight: bold; -fx-text-fill: #17524E;"/>
+                        <Label fx:id="userRoleLabel" text="ROLE" styleClass="role-pill"/>
+                    </VBox>
+                </HBox>
+            </top>
+
+            <center>
+                <StackPane fx:id="contentContainer" styleClass="content-area"/>
+            </center>
+        </BorderPane>
+    </center>
+
+</BorderPane>
