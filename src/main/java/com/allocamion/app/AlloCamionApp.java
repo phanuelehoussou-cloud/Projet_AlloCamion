@@ -5,6 +5,7 @@ import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.image.Image;
 import javafx.stage.Stage;
 
 import java.io.IOException;
@@ -23,6 +24,10 @@ public class AlloCamionApp extends Application {
         MockDataStore.getInstance(); // Initialise les données de démonstration
 
         stage.setTitle("ALLÔCAMION — Gestion des services de déménagement");
+        var iconUrl = AlloCamionApp.class.getResource("/images/logo_allocamion.jpg");
+        if (iconUrl != null) {
+            stage.getIcons().add(new Image(iconUrl.toExternalForm()));
+        }
         stage.setMinWidth(1080);
         stage.setMinHeight(680);
 

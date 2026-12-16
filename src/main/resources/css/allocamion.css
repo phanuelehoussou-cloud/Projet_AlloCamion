@@ -76,6 +76,14 @@
     -fx-text-fill: #FDE9A0;
 }
 
+.logo-box {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 12;
+    -fx-padding: 8 12 8 12;
+    -fx-alignment: CENTER;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.14), 8, 0, 0, 2);
+}
+
 .sidebar-section-label {
     -fx-font-size: 10px;
     -fx-font-weight: bold;

@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.scene.control.*?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.*?>
 
 <BorderPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
@@ -10,8 +12,14 @@
     <!-- Barre latérale gauche -->
     <left>
         <VBox styleClass="sidebar" prefWidth="245" spacing="4">
-            <VBox spacing="2" style="-fx-padding: 4 8 14 8;">
-                <Label text="ALLÔCAMION" styleClass="sidebar-logo"/>
+            <VBox spacing="6" alignment="CENTER" style="-fx-padding: 4 6 12 6;">
+                <StackPane styleClass="logo-box" maxWidth="210">
+                    <ImageView fitWidth="185" preserveRatio="true" smooth="true">
+                        <image>
+                            <Image url="@/images/logo_allocamion.jpg"/>
+                        </image>
+                    </ImageView>
+                </StackPane>
                 <Label text="Votre déménagement, notre mission." styleClass="sidebar-tagline"/>
             </VBox>
             <Separator opacity="0.25"/>

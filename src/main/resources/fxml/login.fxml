@@ -2,6 +2,8 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.*?>
 
 <HBox xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
@@ -10,7 +12,13 @@
 
     <!-- Panneau gauche : identité ALLÔCAMION -->
     <VBox styleClass="login-brand-pane" prefWidth="440" spacing="18" alignment="CENTER_LEFT" HBox.hgrow="NEVER">
-        <Label text="ALLÔCAMION" styleClass="login-brand-title"/>
+        <StackPane styleClass="logo-box" maxWidth="260">
+            <ImageView fitWidth="230" preserveRatio="true" smooth="true">
+                <image>
+                    <Image url="@/images/logo_allocamion.jpg"/>
+                </image>
+            </ImageView>
+        </StackPane>
         <Label text="Votre déménagement, notre mission." styleClass="login-brand-slogan"/>
         <Separator opacity="0.35"/>
         <Label text="Plateforme Desktop de gestion administrative, logistique et financière des services de déménagement en Côte d'Ivoire."
