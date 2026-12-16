@@ -178,12 +178,12 @@ final class FinanceAdminViews {
         double totalDepenses = store.getDepenses().stream().mapToDouble(Depense::getMontant).sum();
         double marge = totalRecu - totalDepenses;
 
-        HBox kpis = new HBox(16,
+        TilePane kpis = new TilePane(14, 14,
                 metricCard("PAIEMENTS REÇUS", ModuleViews.formatMoney(totalRecu)),
                 metricCard("DÉPENSES TOTALES", ModuleViews.formatMoney(totalDepenses)),
                 metricCard("SOLDE NET", ModuleViews.formatMoney(marge))
         );
-        kpis.getChildren().forEach(n -> HBox.setHgrow(n, Priority.ALWAYS));
+        kpis.setPrefColumns(3);
 
         // Graphique 1 : Répartition des demandes par statut
         Map<String, Long> byStatus = store.getDemandes().stream()
@@ -193,6 +193,7 @@ final class FinanceAdminViews {
                         .map(en -> new PieChart.Data(en.getKey() + " (" + en.getValue() + ")", en.getValue()))
                         .collect(Collectors.toList())));
         pie.setTitle("Demandes par statut");
+        pie.setMinHeight(260);
 
         // Graphique 2 : Encaissements par mode de paiement
         CategoryAxis xAxis = new CategoryAxis();
@@ -200,14 +201,27 @@ final class FinanceAdminViews {
         BarChart<String, Number> barChart = new BarChart<>(xAxis, yAxis);
         barChart.setTitle("Paiements par mode (FCFA)");
         barChart.setLegendVisible(false);
+        barChart.setMinHeight(260);
         XYChart.Series<String, Number> series = new XYChart.Series<>();
         store.getPaiements().stream()
                 .collect(Collectors.groupingBy(p -> p.getModePaiement().name(), Collectors.summingDouble(Paiement::getMontantPaye)))
                 .forEach((mode, sum) -> series.getData().add(new XYChart.Data<>(mode, sum)));
         barChart.getData().add(series);
 
-        HBox charts = new HBox(16, wrapCard(pie), wrapCard(barChart));
-        charts.getChildren().forEach(n -> HBox.setHgrow(n, Priority.ALWAYS));
+        TilePane charts = new TilePane(16, 16, wrapCard(pie), wrapCard(barChart));
+        charts.setPrefColumns(2);
+
+        scroll.viewportBoundsProperty().addListener((obs, oldB, newB) -> {
+            double w = newB.getWidth();
+            if (w <= 0) return;
+            int kpiCols = w >= 720 ? 3 : 1;
+            kpis.setPrefColumns(kpiCols);
+            kpis.setPrefTileWidth(Math.max(200, (w - (kpiCols - 1) * 14 - 8) / kpiCols));
+
+            int chartCols = w >= 820 ? 2 : 1;
+            charts.setPrefColumns(chartCols);
+            charts.setPrefTileWidth(Math.max(280, (w - (chartCols - 1) * 16 - 8) / chartCols));
+        });
 
         content.getChildren().addAll(kpis, charts);
         scroll.setContent(content);

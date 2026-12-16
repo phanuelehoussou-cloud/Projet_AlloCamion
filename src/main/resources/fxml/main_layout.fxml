@@ -5,13 +5,12 @@
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.*?>
 
-<BorderPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="com.allocamion.controller.MainLayoutController"
-            prefWidth="1280" prefHeight="780">
+<BorderPane fx:id="mainRoot" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.allocamion.controller.MainLayoutController">
 
-    <!-- Barre latérale gauche -->
+    <!-- Barre latérale gauche (repliable / responsive) -->
     <left>
-        <VBox styleClass="sidebar" prefWidth="245" spacing="4">
+        <VBox fx:id="sidebar" styleClass="sidebar" prefWidth="245" minWidth="210" spacing="4">
             <VBox spacing="6" alignment="CENTER" style="-fx-padding: 4 6 12 6;">
                 <StackPane styleClass="logo-box" maxWidth="210">
                     <ImageView fitWidth="185" preserveRatio="true" smooth="true">
@@ -38,13 +37,14 @@
     <center>
         <BorderPane>
             <top>
-                <HBox styleClass="topbar" alignment="CENTER_LEFT" spacing="14">
-                    <VBox spacing="2">
+                <HBox styleClass="topbar" alignment="CENTER_LEFT" spacing="12">
+                    <Button fx:id="toggleSidebarBtn" text="☰" onAction="#handleToggleSidebar"
+                            styleClass="btn-secondary" style="-fx-font-size: 15px; -fx-padding: 5 10 5 10;"/>
+                    <VBox spacing="2" HBox.hgrow="ALWAYS" minWidth="120">
                         <Label fx:id="pageTitleLabel" text="Tableau de bord" styleClass="page-title"/>
                         <Label fx:id="pageSubtitleLabel" text="Vue synthétique de l'activité ALLÔCAMION" styleClass="page-subtitle"/>
                     </VBox>
-                    <Region HBox.hgrow="ALWAYS"/>
-                    <VBox alignment="CENTER_RIGHT" spacing="3">
+                    <VBox alignment="CENTER_RIGHT" spacing="3" minWidth="120">
                         <Label fx:id="userNameLabel" text="Utilisateur" style="-fx-font-weight: bold; -fx-text-fill: #17524E;"/>
                         <Label fx:id="userRoleLabel" text="ROLE" styleClass="role-pill"/>
                     </VBox>

@@ -8,12 +8,18 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
 
 public class LoginController {
 
+    @FXML private HBox loginRoot;
+    @FXML private VBox brandPane;
+    @FXML private StackPane compactLogoBox;
     @FXML private TextField loginField;
     @FXML private PasswordField passwordField;
     @FXML private Label errorLabel;
@@ -22,6 +28,17 @@ public class LoginController {
     public void initialize() {
         loginField.setText("admin");
         passwordField.setText("allocamion2026");
+
+        loginRoot.widthProperty().addListener((obs, oldW, newW) -> applyResponsiveLayout(newW.doubleValue()));
+        applyResponsiveLayout(loginRoot.getWidth() > 0 ? loginRoot.getWidth() : 1080);
+    }
+
+    private void applyResponsiveLayout(double width) {
+        boolean showBrand = width >= 820;
+        brandPane.setVisible(showBrand);
+        brandPane.setManaged(showBrand);
+        compactLogoBox.setVisible(!showBrand);
+        compactLogoBox.setManaged(!showBrand);
     }
 
     @FXML

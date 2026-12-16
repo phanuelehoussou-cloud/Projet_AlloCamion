@@ -3,16 +3,18 @@ package com.allocamion.app;
 import com.allocamion.service.MockDataStore;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.image.Image;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
 
 import java.io.IOException;
 import java.util.Objects;
 
 /**
- * Point d'entrée JavaFX de l'application Desktop ALLÔCAMION.
+ * Point d'entrée JavaFX de l'application Desktop ALLÔCAMION (responsive).
  */
 public class AlloCamionApp extends Application {
 
@@ -28,32 +30,43 @@ public class AlloCamionApp extends Application {
         if (iconUrl != null) {
             stage.getIcons().add(new Image(iconUrl.toExternalForm()));
         }
-        stage.setMinWidth(1080);
-        stage.setMinHeight(680);
+        stage.setResizable(true);
+        stage.setMinWidth(700);
+        stage.setMinHeight(520);
+
+        Rectangle2D bounds = Screen.getPrimary().getVisualBounds();
+        double initW = Math.min(1180, bounds.getWidth() * 0.88);
+        double initH = Math.min(760, bounds.getHeight() * 0.88);
+        stage.setWidth(initW);
+        stage.setHeight(initH);
 
         showLoginView();
+        stage.centerOnScreen();
         stage.show();
     }
 
     public static void showLoginView() {
-        loadScene("/fxml/login.fxml", 1080, 680);
+        loadRoot("/fxml/login.fxml");
     }
 
     public static void showMainView() {
-        loadScene("/fxml/main_layout.fxml", 1280, 780);
+        loadRoot("/fxml/main_layout.fxml");
     }
 
-    private static void loadScene(String fxmlPath, double width, double height) {
+    private static void loadRoot(String fxmlPath) {
         try {
             FXMLLoader loader = new FXMLLoader(Objects.requireNonNull(
                     AlloCamionApp.class.getResource(fxmlPath),
                     "FXML introuvable : " + fxmlPath));
             Parent root = loader.load();
-            Scene scene = new Scene(root, width, height);
-            scene.getStylesheets().add(Objects.requireNonNull(
-                    AlloCamionApp.class.getResource("/css/allocamion.css")).toExternalForm());
-            primaryStage.setScene(scene);
-            primaryStage.centerOnScreen();
+            if (primaryStage.getScene() == null) {
+                Scene scene = new Scene(root);
+                scene.getStylesheets().add(Objects.requireNonNull(
+                        AlloCamionApp.class.getResource("/css/allocamion.css")).toExternalForm());
+                primaryStage.setScene(scene);
+            } else {
+                primaryStage.getScene().setRoot(root);
+            }
         } catch (IOException e) {
             throw new RuntimeException("Erreur lors du chargement de la vue " + fxmlPath, e);
         }

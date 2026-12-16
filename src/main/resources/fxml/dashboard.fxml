@@ -3,84 +3,75 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<ScrollPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+<ScrollPane fx:id="dashboardScroll" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.allocamion.controller.DashboardController"
             fitToWidth="true" hbarPolicy="NEVER">
 
     <VBox spacing="20">
-        <!-- Ligne 1 : 4 KPI principaux -->
-        <GridPane hgap="16" vgap="16">
-            <columnConstraints>
-                <ColumnConstraints percentWidth="25"/>
-                <ColumnConstraints percentWidth="25"/>
-                <ColumnConstraints percentWidth="25"/>
-                <ColumnConstraints percentWidth="25"/>
-            </columnConstraints>
-
-            <VBox styleClass="kpi-card" spacing="6" GridPane.columnIndex="0" GridPane.rowIndex="0">
-                <Label text="CLIENTS ENREGISTRÉS" styleClass="kpi-label"/>
+        <!-- Grille KPI responsive (4 colonnes -> 2 colonnes -> 1 colonne selon la largeur) -->
+        <TilePane fx:id="kpiGrid" hgap="14" vgap="14" prefColumns="4" tileAlignment="TOP_LEFT">
+            <VBox styleClass="kpi-card" spacing="6">
+                <Label text="CLIENTS ENREGISTRÉS" styleClass="kpi-label" wrapText="true"/>
                 <Label fx:id="kpiClients" text="0" styleClass="kpi-value"/>
-                <Label text="Particuliers &amp; entreprises" styleClass="kpi-hint"/>
+                <Label text="Particuliers &amp; entreprises" styleClass="kpi-hint" wrapText="true"/>
             </VBox>
 
-            <VBox styleClass="kpi-card" spacing="6" GridPane.columnIndex="1" GridPane.rowIndex="0">
-                <Label text="DEMANDES" styleClass="kpi-label"/>
+            <VBox styleClass="kpi-card" spacing="6">
+                <Label text="DEMANDES" styleClass="kpi-label" wrapText="true"/>
                 <Label fx:id="kpiDemandes" text="0" styleClass="kpi-value"/>
-                <Label text="Dossiers de déménagement" styleClass="kpi-hint"/>
+                <Label text="Dossiers de déménagement" styleClass="kpi-hint" wrapText="true"/>
             </VBox>
 
-            <VBox styleClass="kpi-card" spacing="6" GridPane.columnIndex="2" GridPane.rowIndex="0">
-                <Label text="RÉSERVATIONS CONFIRMÉES" styleClass="kpi-label"/>
+            <VBox styleClass="kpi-card" spacing="6">
+                <Label text="RÉSERVATIONS CONFIRMÉES" styleClass="kpi-label" wrapText="true"/>
                 <Label fx:id="kpiReservations" text="0" styleClass="kpi-value"/>
-                <Label text="Interventions planifiées" styleClass="kpi-hint"/>
+                <Label text="Interventions planifiées" styleClass="kpi-hint" wrapText="true"/>
             </VBox>
 
-            <VBox styleClass="kpi-card, kpi-card-accent" spacing="6" GridPane.columnIndex="3" GridPane.rowIndex="0">
-                <Label text="CHIFFRE D'AFFAIRES" styleClass="kpi-label"/>
-                <Label fx:id="kpiCa" text="0 FCFA" styleClass="kpi-value"/>
-                <Label text="Total des paiements reçus" styleClass="kpi-hint"/>
+            <VBox styleClass="kpi-card, kpi-card-accent" spacing="6">
+                <Label text="CHIFFRE D'AFFAIRES" styleClass="kpi-label" wrapText="true"/>
+                <Label fx:id="kpiCa" text="0 FCFA" styleClass="kpi-value" wrapText="true"/>
+                <Label text="Total des paiements reçus" styleClass="kpi-hint" wrapText="true"/>
             </VBox>
 
-            <!-- Ligne 2 : 4 KPI opérationnels -->
-            <VBox styleClass="kpi-card" spacing="6" GridPane.columnIndex="0" GridPane.rowIndex="1">
-                <Label text="DÉMÉNAGEMENTS EN COURS" styleClass="kpi-label"/>
+            <VBox styleClass="kpi-card" spacing="6">
+                <Label text="DÉMÉNAGEMENTS EN COURS" styleClass="kpi-label" wrapText="true"/>
                 <Label fx:id="kpiEnCours" text="0" styleClass="kpi-value"/>
-                <Label text="Équipes actuellement sur terrain" styleClass="kpi-hint"/>
+                <Label text="Équipes sur terrain" styleClass="kpi-hint" wrapText="true"/>
             </VBox>
 
-            <VBox styleClass="kpi-card" spacing="6" GridPane.columnIndex="1" GridPane.rowIndex="1">
-                <Label text="PRESTATIONS TERMINÉES" styleClass="kpi-label"/>
+            <VBox styleClass="kpi-card" spacing="6">
+                <Label text="PRESTATIONS TERMINÉES" styleClass="kpi-label" wrapText="true"/>
                 <Label fx:id="kpiTerminees" text="0" styleClass="kpi-value"/>
-                <Label text="Opérations clôturées" styleClass="kpi-hint"/>
+                <Label text="Opérations clôturées" styleClass="kpi-hint" wrapText="true"/>
             </VBox>
 
-            <VBox styleClass="kpi-card" spacing="6" GridPane.columnIndex="2" GridPane.rowIndex="1">
-                <Label text="VÉHICULES DISPONIBLES" styleClass="kpi-label"/>
+            <VBox styleClass="kpi-card" spacing="6">
+                <Label text="VÉHICULES DISPONIBLES" styleClass="kpi-label" wrapText="true"/>
                 <Label fx:id="kpiVehiculesDispo" text="0" styleClass="kpi-value"/>
-                <Label text="Prêts à être affectés" styleClass="kpi-hint"/>
+                <Label text="Prêts à être affectés" styleClass="kpi-hint" wrapText="true"/>
             </VBox>
 
-            <VBox styleClass="kpi-card" spacing="6" GridPane.columnIndex="3" GridPane.rowIndex="1">
-                <Label text="RÉCLAMATIONS OUVERTES" styleClass="kpi-label"/>
+            <VBox styleClass="kpi-card" spacing="6">
+                <Label text="RÉCLAMATIONS OUVERTES" styleClass="kpi-label" wrapText="true"/>
                 <Label fx:id="kpiReclamations" text="0" styleClass="kpi-value"/>
-                <Label text="À traiter par l'équipe" styleClass="kpi-hint"/>
+                <Label text="À traiter par l'équipe" styleClass="kpi-hint" wrapText="true"/>
             </VBox>
-        </GridPane>
+        </TilePane>
 
         <!-- Dernières opérations -->
-        <VBox styleClass="card" spacing="12">
-            <HBox alignment="CENTER_LEFT">
+        <VBox styleClass="card" spacing="12" VBox.vgrow="ALWAYS">
+            <FlowPane hgap="10" vgap="6" alignment="CENTER_LEFT">
                 <Label text="Dernières demandes de déménagement" styleClass="section-title"/>
-                <Region HBox.hgrow="ALWAYS"/>
-                <Label text="Données synchronisées en temps réel" styleClass="badge-info"/>
-            </HBox>
-            <TableView fx:id="recentDemandesTable" prefHeight="220">
+                <Label text="Synchronisé en temps réel" styleClass="badge-info"/>
+            </FlowPane>
+            <TableView fx:id="recentDemandesTable" prefHeight="250" minHeight="180">
                 <columns>
-                    <TableColumn fx:id="colRef" text="Référence" prefWidth="130"/>
-                    <TableColumn fx:id="colClient" text="Client" prefWidth="180"/>
-                    <TableColumn fx:id="colTrajet" text="Trajet (Départ → Arrivée)" prefWidth="310"/>
-                    <TableColumn fx:id="colDate" text="Date souhaitée" prefWidth="120"/>
-                    <TableColumn fx:id="colStatut" text="Statut" prefWidth="130"/>
+                    <TableColumn fx:id="colRef" text="Référence" prefWidth="120"/>
+                    <TableColumn fx:id="colClient" text="Client" prefWidth="160"/>
+                    <TableColumn fx:id="colTrajet" text="Trajet (Départ → Arrivée)" prefWidth="280"/>
+                    <TableColumn fx:id="colDate" text="Date souhaitée" prefWidth="115"/>
+                    <TableColumn fx:id="colStatut" text="Statut" prefWidth="120"/>
                 </columns>
                 <columnResizePolicy>
                     <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>

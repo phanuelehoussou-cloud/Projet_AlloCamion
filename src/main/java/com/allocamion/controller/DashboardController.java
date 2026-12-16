@@ -5,14 +5,18 @@ import com.allocamion.service.MockDataStore;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.layout.TilePane;
 
 import java.text.NumberFormat;
 import java.util.Locale;
 
 public class DashboardController {
 
+    @FXML private ScrollPane dashboardScroll;
+    @FXML private TilePane kpiGrid;
     @FXML private Label kpiClients;
     @FXML private Label kpiDemandes;
     @FXML private Label kpiReservations;
@@ -78,5 +82,15 @@ public class DashboardController {
                 d.getValue().getStatut() != null ? d.getValue().getStatut().name() : "-"));
 
         recentDemandesTable.setItems(store.getDemandes());
+
+        // Adaptation responsive des tuiles KPI selon la largeur disponible
+        dashboardScroll.viewportBoundsProperty().addListener((obs, oldB, newB) -> {
+            double w = newB.getWidth();
+            if (w <= 0) return;
+            int cols = w >= 920 ? 4 : (w >= 520 ? 2 : 1);
+            kpiGrid.setPrefColumns(cols);
+            double tileW = Math.max(180, (w - (cols - 1) * kpiGrid.getHgap() - 8) / cols);
+            kpiGrid.setPrefTileWidth(tileW);
+        });
     }
 }

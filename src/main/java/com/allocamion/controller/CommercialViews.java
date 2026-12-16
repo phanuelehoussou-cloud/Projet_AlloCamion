@@ -32,7 +32,9 @@ final class CommercialViews {
 
         TextField searchField = new TextField();
         searchField.setPromptText("Rechercher un client par nom, téléphone ou email...");
-        searchField.setPrefWidth(340);
+        searchField.setPrefWidth(260);
+        searchField.setMinWidth(160);
+        HBox.setHgrow(searchField, Priority.SOMETIMES);
 
         Button addBtn = new Button("+ Nouveau client");
         addBtn.getStyleClass().add("btn-primary");

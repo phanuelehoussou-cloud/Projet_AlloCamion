@@ -6,68 +6,81 @@
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.*?>
 
-<HBox xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+<HBox fx:id="loginRoot" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.allocamion.controller.LoginController"
-      styleClass="login-root" prefWidth="1080" prefHeight="680">
+      styleClass="login-root">
 
-    <!-- Panneau gauche : identité ALLÔCAMION -->
-    <VBox styleClass="login-brand-pane" prefWidth="440" spacing="18" alignment="CENTER_LEFT" HBox.hgrow="NEVER">
-        <StackPane styleClass="logo-box" maxWidth="260">
-            <ImageView fitWidth="230" preserveRatio="true" smooth="true">
+    <!-- Panneau gauche : identité ALLÔCAMION (masqué automatiquement sur petits écrans) -->
+    <VBox fx:id="brandPane" styleClass="login-brand-pane" prefWidth="400" minWidth="300" maxWidth="460"
+          spacing="18" alignment="CENTER_LEFT" HBox.hgrow="SOMETIMES">
+        <StackPane styleClass="logo-box" maxWidth="250">
+            <ImageView fitWidth="220" preserveRatio="true" smooth="true">
                 <image>
                     <Image url="@/images/logo_allocamion.jpg"/>
                 </image>
             </ImageView>
         </StackPane>
-        <Label text="Votre déménagement, notre mission." styleClass="login-brand-slogan"/>
+        <Label text="Votre déménagement, notre mission." styleClass="login-brand-slogan" wrapText="true"/>
         <Separator opacity="0.35"/>
         <Label text="Plateforme Desktop de gestion administrative, logistique et financière des services de déménagement en Côte d'Ivoire."
                wrapText="true" styleClass="login-brand-desc"/>
 
-        <VBox spacing="8" style="-fx-padding: 18 0 0 0;">
-            <Label text="• Suivi centralisé des clients et demandes" styleClass="login-brand-desc"/>
-            <Label text="• Planification, véhicules &amp; équipes de manutention" styleClass="login-brand-desc"/>
-            <Label text="• Devis automatisés, paiements &amp; rapports" styleClass="login-brand-desc"/>
+        <VBox spacing="8" style="-fx-padding: 12 0 0 0;">
+            <Label text="• Suivi centralisé des clients et demandes" wrapText="true" styleClass="login-brand-desc"/>
+            <Label text="• Planification, véhicules &amp; équipes de manutention" wrapText="true" styleClass="login-brand-desc"/>
+            <Label text="• Devis automatisés, paiements &amp; rapports" wrapText="true" styleClass="login-brand-desc"/>
         </VBox>
 
         <Region VBox.vgrow="ALWAYS"/>
         <Label text="Version 1.0 • Groupe 4 • JavaFX" style="-fx-text-fill: #9AC9C4; -fx-font-size: 11px;"/>
     </VBox>
 
-    <!-- Panneau droit : formulaire de connexion -->
-    <StackPane HBox.hgrow="ALWAYS" alignment="CENTER">
-        <padding><Insets top="40" right="40" bottom="40" left="40"/></padding>
+    <!-- Panneau droit : formulaire de connexion centré et scrollable -->
+    <ScrollPane fitToWidth="true" fitToHeight="true" hbarPolicy="NEVER" HBox.hgrow="ALWAYS"
+                style="-fx-background: #EBF7F5; -fx-background-color: transparent;">
+        <StackPane alignment="CENTER">
+            <padding><Insets top="28" right="28" bottom="28" left="28"/></padding>
 
-        <VBox styleClass="login-card" maxWidth="420" spacing="14">
-            <Label text="Connexion" styleClass="login-title"/>
-            <Label text="Identifiez-vous pour accéder à votre espace métier." styleClass="login-subtitle"/>
+            <VBox styleClass="login-card" maxWidth="430" prefWidth="390" spacing="14">
+                <StackPane fx:id="compactLogoBox" styleClass="logo-box" maxWidth="180" visible="false" managed="false">
+                    <ImageView fitWidth="150" preserveRatio="true" smooth="true">
+                        <image>
+                            <Image url="@/images/logo_allocamion.jpg"/>
+                        </image>
+                    </ImageView>
+                </StackPane>
 
-            <VBox spacing="6" style="-fx-padding: 8 0 0 0;">
-                <Label text="Identifiant (login)" styleClass="form-label"/>
-                <TextField fx:id="loginField" promptText="Ex : admin, gestion, logistique, finance"/>
+                <Label text="Connexion" styleClass="login-title"/>
+                <Label text="Identifiez-vous pour accéder à votre espace métier." wrapText="true" styleClass="login-subtitle"/>
+
+                <VBox spacing="6" style="-fx-padding: 6 0 0 0;">
+                    <Label text="Identifiant (login)" styleClass="form-label"/>
+                    <TextField fx:id="loginField" promptText="Ex : admin, gestion, logistique, finance"/>
+                </VBox>
+
+                <VBox spacing="6">
+                    <Label text="Mot de passe" styleClass="form-label"/>
+                    <PasswordField fx:id="passwordField" promptText="Entrez votre mot de passe" onAction="#handleLogin"/>
+                </VBox>
+
+                <Label fx:id="errorLabel" styleClass="error-label" wrapText="true" visible="false" managed="false"/>
+
+                <Button text="Se connecter" onAction="#handleLogin" styleClass="btn-primary" maxWidth="Infinity"
+                        style="-fx-padding: 10 16 10 16; -fx-font-size: 14px;"/>
+
+                <Separator/>
+
+                <VBox spacing="6">
+                    <Label text="Accès rapide démo (mot de passe : allocamion2026) :" wrapText="true"
+                           style="-fx-font-size: 11px; -fx-text-fill: #226C65; -fx-font-weight: bold;"/>
+                    <FlowPane hgap="6" vgap="6">
+                        <Button text="Admin" onAction="#fillAdmin" styleClass="btn-secondary"/>
+                        <Button text="Gestion" onAction="#fillGestion" styleClass="btn-secondary"/>
+                        <Button text="Logistique" onAction="#fillLogistique" styleClass="btn-secondary"/>
+                        <Button text="Finance" onAction="#fillFinance" styleClass="btn-secondary"/>
+                    </FlowPane>
+                </VBox>
             </VBox>
-
-            <VBox spacing="6">
-                <Label text="Mot de passe" styleClass="form-label"/>
-                <PasswordField fx:id="passwordField" promptText="Entrez votre mot de passe" onAction="#handleLogin"/>
-            </VBox>
-
-            <Label fx:id="errorLabel" styleClass="error-label" wrapText="true" visible="false" managed="false"/>
-
-            <Button text="Se connecter" onAction="#handleLogin" styleClass="btn-primary" maxWidth="Infinity"
-                    style="-fx-padding: 10 16 10 16; -fx-font-size: 14px;"/>
-
-            <Separator/>
-
-            <VBox spacing="6">
-                <Label text="Accès rapide démo (mot de passe : allocamion2026) :" style="-fx-font-size: 11px; -fx-text-fill: #226C65; -fx-font-weight: bold;"/>
-                <HBox spacing="6">
-                    <Button text="Admin" onAction="#fillAdmin" styleClass="btn-secondary" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
-                    <Button text="Gestion" onAction="#fillGestion" styleClass="btn-secondary" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
-                    <Button text="Logistique" onAction="#fillLogistique" styleClass="btn-secondary" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
-                    <Button text="Finance" onAction="#fillFinance" styleClass="btn-secondary" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
-                </HBox>
-            </VBox>
-        </VBox>
-    </StackPane>
+        </StackPane>
+    </ScrollPane>
 </HBox>

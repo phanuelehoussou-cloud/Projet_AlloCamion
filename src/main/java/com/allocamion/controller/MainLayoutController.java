@@ -7,6 +7,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
@@ -16,11 +17,13 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Contrôleur de la fenêtre principale : barre latérale filtrée par rôle (RG12),
+ * Contrôleur de la fenêtre principale : barre latérale responsive filtrée par rôle (RG12),
  * en-tête utilisateur et chargement dynamique des modules.
  */
 public class MainLayoutController {
 
+    @FXML private BorderPane mainRoot;
+    @FXML private VBox sidebar;
     @FXML private VBox navMenuBox;
     @FXML private Label pageTitleLabel;
     @FXML private Label pageSubtitleLabel;
@@ -29,6 +32,7 @@ public class MainLayoutController {
     @FXML private StackPane contentContainer;
 
     private final Map<String, Button> navButtons = new LinkedHashMap<>();
+    private boolean sidebarManuallyToggled = false;
 
     @FXML
     public void initialize() {
@@ -39,6 +43,23 @@ public class MainLayoutController {
         }
         buildNavigationMenu();
         navigateTo("dashboard");
+
+        mainRoot.widthProperty().addListener((obs, oldW, newW) -> {
+            if (!sidebarManuallyToggled) {
+                setSidebarVisible(newW.doubleValue() >= 960);
+            }
+        });
+    }
+
+    @FXML
+    private void handleToggleSidebar() {
+        sidebarManuallyToggled = true;
+        setSidebarVisible(!sidebar.isVisible());
+    }
+
+    private void setSidebarVisible(boolean visible) {
+        sidebar.setVisible(visible);
+        sidebar.setManaged(visible);
     }
 
     private void buildNavigationMenu() {
