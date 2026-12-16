@@ -11,6 +11,11 @@ public final class ValidationUtil {
     private static final Pattern TELEPHONE =
             Pattern.compile("\\d{10}");
 
+    private static final Pattern IMMATRICULATION =
+            Pattern.compile("^[A-Za-z0-9 -]{4,15}$");
+
+    private static final int LONGUEUR_MIN_MOT_DE_PASSE = 8;
+
     private ValidationUtil() {
     }
 
@@ -63,6 +68,40 @@ public final class ValidationUtil {
         }
         if (!fin.isAfter(debut)) {
             throw new ValidationException("La date de fin doit être postérieure à la date de début.");
+        }
+    }
+
+    public static void exigerNonNull(Object valeur, String nomChamp) {
+        if (valeur == null) {
+            throw new ValidationException(nomChamp, "Le champ " + nomChamp + " est obligatoire.");
+        }
+    }
+
+    public static void exigerIdValide(int id, String nomChamp) {
+        if (id <= 0) {
+            throw new ValidationException(nomChamp, "Le champ " + nomChamp + " est invalide.");
+        }
+    }
+
+    public static void exigerLongueurMax(String valeur, int max, String nomChamp) {
+        if (valeur != null && valeur.length() > max) {
+            throw new ValidationException(nomChamp,
+                    "Le champ " + nomChamp + " ne doit pas dépasser " + max + " caractères.");
+        }
+    }
+
+    public static void exigerImmatriculation(String immatriculation) {
+        exigerNonVide(immatriculation, "immatriculation");
+        if (!IMMATRICULATION.matcher(immatriculation.trim()).matches()) {
+            throw new ValidationException("immatriculation", "Immatriculation invalide.");
+        }
+    }
+
+    public static void exigerMotDePasseValide(String motDePasse) {
+        exigerNonVide(motDePasse, "motDePasse");
+        if (motDePasse.length() < LONGUEUR_MIN_MOT_DE_PASSE) {
+            throw new ValidationException("motDePasse",
+                    "Le mot de passe doit contenir au moins " + LONGUEUR_MIN_MOT_DE_PASSE + " caractères.");
         }
     }
 }
