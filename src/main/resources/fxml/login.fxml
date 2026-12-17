@@ -10,9 +10,9 @@
       fx:controller="com.allocamion.controller.LoginController"
       styleClass="login-root">
 
-    <!-- Panneau gauche : identité ALLÔCAMION -->
-    <VBox fx:id="brandPane" styleClass="login-brand-pane" prefWidth="430" minWidth="340" maxWidth="480"
-          spacing="12" alignment="CENTER_LEFT" HBox.hgrow="SOMETIMES">
+    <!-- Panneau gauche : composition éditoriale épurée (Logo + Illustration Hero + Slogan) -->
+    <VBox fx:id="brandPane" styleClass="login-brand-pane" prefWidth="460" minWidth="350" maxWidth="520"
+          spacing="20" alignment="CENTER_LEFT" HBox.hgrow="SOMETIMES">
         <StackPane styleClass="logo-box" maxWidth="175">
             <ImageView fitWidth="150" preserveRatio="true" smooth="true">
                 <image>
@@ -21,35 +21,24 @@
             </ImageView>
         </StackPane>
 
-        <VBox spacing="5">
-            <Label text="Gérez vos déménagements en toute simplicité." wrapText="true" minHeight="-Infinity" styleClass="login-brand-headline"/>
-            <Label text="Votre déménagement, notre mission." styleClass="login-brand-slogan" wrapText="true" minHeight="-Infinity"/>
-        </VBox>
+        <Region VBox.vgrow="SOMETIMES"/>
 
-        <VBox spacing="8" style="-fx-padding: 2 0 0 0;">
-            <HBox spacing="10" alignment="CENTER_LEFT">
-                <Label text="✓" styleClass="login-check"/>
-                <Label text="Suivi centralisé des clients, demandes et devis" wrapText="true" minHeight="-Infinity" styleClass="login-brand-desc"/>
-            </HBox>
-            <HBox spacing="10" alignment="CENTER_LEFT">
-                <Label text="✓" styleClass="login-check"/>
-                <Label text="Planification calendrier, flotte et équipes terrain" wrapText="true" minHeight="-Infinity" styleClass="login-brand-desc"/>
-            </HBox>
-            <HBox spacing="10" alignment="CENTER_LEFT">
-                <Label text="✓" styleClass="login-check"/>
-                <Label text="Paiements, réclamations et rapports de gestion" wrapText="true" minHeight="-Infinity" styleClass="login-brand-desc"/>
-            </HBox>
-        </VBox>
-
-        <Region VBox.vgrow="ALWAYS"/>
-
-        <StackPane style="-fx-background-color: rgba(255,255,255,0.06); -fx-background-radius: 12; -fx-border-color: rgba(255,255,255,0.14); -fx-border-radius: 12; -fx-padding: 6;" maxWidth="300">
-            <ImageView fitWidth="270" fitHeight="145" preserveRatio="true" smooth="true">
+        <StackPane alignment="CENTER" style="-fx-padding: 6 0 6 0;">
+            <ImageView fx:id="heroIllustration" fitWidth="360" fitHeight="210" preserveRatio="true" smooth="true">
                 <image>
                     <Image url="@/images/login_illustration.jpg"/>
                 </image>
             </ImageView>
         </StackPane>
+
+        <VBox spacing="8">
+            <Label text="Gérez vos déménagements en toute simplicité." wrapText="true" minHeight="-Infinity"
+                   style="-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #FFFFFF;"/>
+            <Label text="Votre déménagement, notre mission — clients, flotte, devis et suivi terrain réunis dans un seul espace."
+                   wrapText="true" minHeight="-Infinity" style="-fx-font-size: 13px; -fx-text-fill: #CFE8E3;"/>
+        </VBox>
+
+        <Region VBox.vgrow="ALWAYS"/>
 
         <Label text="© 2026 ALLÔCAMION — Groupe 4 • Côte d'Ivoire" style="-fx-text-fill: #8FB3AC; -fx-font-size: 11px;"/>
     </VBox>

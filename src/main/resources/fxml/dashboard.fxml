@@ -2,6 +2,8 @@
 
 <?import javafx.scene.chart.*?>
 <?import javafx.scene.control.*?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.*?>
 
 <ScrollPane fx:id="dashboardScroll" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
@@ -9,6 +11,21 @@
             fitToWidth="true" hbarPolicy="NEVER">
 
     <VBox spacing="18">
+        <!-- Bannière d'accueil ALLÔCAMION avec illustration -->
+        <HBox alignment="CENTER_LEFT" spacing="20"
+              style="-fx-background-color: linear-gradient(to right, #17524E, #226C65); -fx-background-radius: 14; -fx-padding: 18 24 18 24; -fx-effect: dropshadow(gaussian, rgba(23,82,78,0.16), 14, 0, 0, 4);">
+            <VBox spacing="6" HBox.hgrow="ALWAYS">
+                <Label fx:id="welcomeTitle" text="Bonjour !" style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #FFFFFF;"/>
+                <Label text="Voici l'état en temps réel de vos demandes, réservations, véhicules et encaissements."
+                       wrapText="true" style="-fx-font-size: 13px; -fx-text-fill: #D8EEEA;"/>
+            </VBox>
+            <ImageView fx:id="bannerIllustration" fitWidth="195" fitHeight="105" preserveRatio="true" smooth="true">
+                <image>
+                    <Image url="@/images/login_illustration.jpg"/>
+                </image>
+            </ImageView>
+        </HBox>
+
         <!-- Ligne 1 : 4 KPI principaux (responsive) -->
         <TilePane fx:id="kpiRow1" hgap="14" vgap="14" prefColumns="4" tileAlignment="TOP_LEFT">
             <VBox styleClass="kpi-card" spacing="6">

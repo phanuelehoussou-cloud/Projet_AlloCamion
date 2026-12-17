@@ -8,15 +8,19 @@ import javafx.scene.chart.BarChart;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.TilePane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Rectangle;
 
 public class DashboardController {
 
     @FXML private ScrollPane dashboardScroll;
+    @FXML private Label welcomeTitle;
+    @FXML private ImageView bannerIllustration;
     @FXML private TilePane kpiRow1;
     @FXML private TilePane kpiRow2;
     @FXML private TilePane bottomGrid;
@@ -35,6 +39,17 @@ public class DashboardController {
     @FXML
     public void initialize() {
         MockDataStore store = MockDataStore.getInstance();
+
+        Utilisateur u = SessionManager.getCurrentUser();
+        if (welcomeTitle != null && u != null) {
+            welcomeTitle.setText("Bonjour " + u.getPrenom() + ", bienvenue sur ALLÔCAMION");
+        }
+        if (bannerIllustration != null) {
+            Rectangle clip = new Rectangle(190, 105);
+            clip.setArcWidth(18);
+            clip.setArcHeight(18);
+            bannerIllustration.setClip(clip);
+        }
 
         kpiClients.setText(String.valueOf(store.getClients().size()));
         kpiDemandes.setText(String.valueOf(store.getDemandes().size()));
