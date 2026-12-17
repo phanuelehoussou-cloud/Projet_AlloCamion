@@ -5,6 +5,7 @@ import com.allocamion.model.Role;
 import com.allocamion.model.Utilisateur;
 import com.allocamion.service.MockDataStore;
 import javafx.fxml.FXML;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
@@ -22,15 +23,36 @@ public class LoginController {
     @FXML private StackPane compactLogoBox;
     @FXML private TextField loginField;
     @FXML private PasswordField passwordField;
+    @FXML private TextField visiblePasswordField;
+    @FXML private Button togglePasswordBtn;
     @FXML private Label errorLabel;
+
+    private boolean passwordVisible = false;
 
     @FXML
     public void initialize() {
         loginField.setText("admin");
         passwordField.setText("allocamion2026");
 
+        visiblePasswordField.textProperty().bindBidirectional(passwordField.textProperty());
+        togglePasswordBtn.setGraphic(UiIcons.coloredIcon("eye", "#226C65"));
+
         loginRoot.widthProperty().addListener((obs, oldW, newW) -> applyResponsiveLayout(newW.doubleValue()));
         applyResponsiveLayout(loginRoot.getWidth() > 0 ? loginRoot.getWidth() : 1080);
+    }
+
+    @FXML
+    private void handleTogglePassword() {
+        passwordVisible = !passwordVisible;
+        visiblePasswordField.setVisible(passwordVisible);
+        visiblePasswordField.setManaged(passwordVisible);
+        passwordField.setVisible(!passwordVisible);
+        passwordField.setManaged(!passwordVisible);
+
+        togglePasswordBtn.setGraphic(UiIcons.coloredIcon(passwordVisible ? "eye-off" : "eye", "#17524E"));
+        TextField activeField = passwordVisible ? visiblePasswordField : passwordField;
+        activeField.requestFocus();
+        activeField.positionCaret(activeField.getText().length());
     }
 
     private void applyResponsiveLayout(double width) {

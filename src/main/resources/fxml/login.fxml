@@ -68,7 +68,14 @@
 
                 <VBox spacing="5">
                     <Label text="Mot de passe" styleClass="form-label"/>
-                    <PasswordField fx:id="passwordField" promptText="••••••••••••" onAction="#handleLogin"/>
+                    <StackPane alignment="CENTER_RIGHT">
+                        <PasswordField fx:id="passwordField" promptText="••••••••••••" onAction="#handleLogin"
+                                       style="-fx-padding: 7 38 7 11;"/>
+                        <TextField fx:id="visiblePasswordField" promptText="Entrez votre mot de passe" onAction="#handleLogin"
+                                   visible="false" managed="false" style="-fx-padding: 7 38 7 11;"/>
+                        <Button fx:id="togglePasswordBtn" onAction="#handleTogglePassword" focusTraversable="false"
+                                style="-fx-background-color: transparent; -fx-cursor: hand; -fx-padding: 4 10 4 6;"/>
+                    </StackPane>
                 </VBox>
 
                 <HBox alignment="CENTER_LEFT">
