@@ -26,7 +26,7 @@ public class AlloCamionApp extends Application {
         MockDataStore.getInstance(); // Initialise les données de démonstration
 
         stage.setTitle("ALLÔCAMION — Gestion des services de déménagement");
-        var iconUrl = AlloCamionApp.class.getResource("/images/logo_allocamion.jpg");
+        var iconUrl = AlloCamionApp.class.getResource("/images/icon_allocamion.jpg");
         if (iconUrl != null) {
             stage.getIcons().add(new Image(iconUrl.toExternalForm()));
         }
