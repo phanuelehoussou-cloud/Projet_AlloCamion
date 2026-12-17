@@ -9,7 +9,7 @@ public class Utilisateur {
     private String nom;
     private String prenom;
     private String login;
-    private String motDePasse;          // hash BCrypt
+    private String motDePasse;          // hash PBKDF2WithHmacSHA256
     private String email;
     private String telephone;
     private int idRole;
