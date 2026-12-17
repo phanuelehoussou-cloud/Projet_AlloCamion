@@ -10,25 +10,25 @@
 
     <!-- Barre latérale gauche (Figma #134E46, 4 sections) -->
     <left>
-        <VBox fx:id="sidebar" styleClass="sidebar" prefWidth="235" minWidth="210" spacing="4">
-            <VBox spacing="5" alignment="CENTER" style="-fx-padding: 2 6 10 6;">
-                <StackPane styleClass="logo-box" maxWidth="195">
-                    <ImageView fitWidth="172" preserveRatio="true" smooth="true">
+        <VBox fx:id="sidebar" styleClass="sidebar" prefWidth="228" minWidth="200" spacing="4">
+            <VBox spacing="4" alignment="CENTER" style="-fx-padding: 0 4 6 4;">
+                <StackPane styleClass="logo-box" maxWidth="168">
+                    <ImageView fitWidth="136" preserveRatio="true" smooth="true">
                         <image>
                             <Image url="@/images/logo_allocamion.jpg"/>
                         </image>
                     </ImageView>
                 </StackPane>
             </VBox>
-            <Separator opacity="0.2"/>
+            <Separator opacity="0.18"/>
 
             <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" hbarPolicy="NEVER"
-                        style="-fx-background: #134E46; -fx-background-color: transparent;">
-                <VBox fx:id="navMenuBox" spacing="2" style="-fx-padding: 4 0 6 0;"/>
+                        style="-fx-background: transparent; -fx-background-color: transparent;">
+                <VBox fx:id="navMenuBox" spacing="2" style="-fx-padding: 2 0 4 0;"/>
             </ScrollPane>
 
-            <Separator opacity="0.2"/>
-            <Button fx:id="logoutBtn" text="Déconnexion" onAction="#handleLogout" styleClass="btn-accent" maxWidth="Infinity"/>
+            <Separator opacity="0.18"/>
+            <Button fx:id="logoutBtn" text="Déconnexion" onAction="#handleLogout" styleClass="btn-logout" maxWidth="Infinity"/>
         </VBox>
     </left>
 
@@ -37,8 +37,8 @@
         <BorderPane>
             <top>
                 <HBox styleClass="topbar" alignment="CENTER_LEFT" spacing="14">
-                    <Button fx:id="toggleSidebarBtn" text="☰" onAction="#handleToggleSidebar"
-                            styleClass="btn-secondary" style="-fx-font-size: 14px; -fx-padding: 5 10 5 10;"/>
+                    <Button fx:id="toggleSidebarBtn" onAction="#handleToggleSidebar"
+                            styleClass="btn-secondary" style="-fx-padding: 7 9 7 9;"/>
                     <VBox spacing="1" minWidth="150">
                         <Label fx:id="pageTitleLabel" text="Tableau de bord" styleClass="page-title"/>
                         <Label fx:id="breadcrumbLabel" text="Principal / Tableau de bord" styleClass="breadcrumb-label"/>
@@ -46,15 +46,19 @@
 
                     <Region HBox.hgrow="ALWAYS"/>
 
-                    <TextField fx:id="globalSearchField" promptText="🔍 Rechercher un client, une demande..."
-                               styleClass="topbar-search" prefWidth="240" minWidth="130"/>
+                    <StackPane fx:id="searchContainer" alignment="CENTER_LEFT">
+                        <TextField fx:id="globalSearchField" promptText="Rechercher... (Ctrl+K)"
+                                   styleClass="topbar-search" prefWidth="250" minWidth="150"/>
+                        <StackPane fx:id="searchIconSlot" mouseTransparent="true" maxWidth="34" prefWidth="34"/>
+                    </StackPane>
 
-                    <HBox spacing="10" alignment="CENTER_RIGHT">
+                    <HBox fx:id="userProfileBox" spacing="10" alignment="CENTER_RIGHT" styleClass="user-profile-btn">
                         <Label fx:id="avatarInitials" text="EC" styleClass="avatar-circle"/>
                         <VBox alignment="CENTER_LEFT" spacing="2">
                             <Label fx:id="userNameLabel" text="Christ EZOUA" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #111827;"/>
                             <Label fx:id="userRoleLabel" text="Administrateur" styleClass="role-pill"/>
                         </VBox>
+                        <StackPane fx:id="profileChevronSlot" mouseTransparent="true"/>
                     </HBox>
                 </HBox>
             </top>

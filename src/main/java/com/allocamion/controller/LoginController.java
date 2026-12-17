@@ -9,11 +9,10 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
-import javafx.scene.image.ImageView;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.shape.Rectangle;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -22,6 +21,7 @@ public class LoginController {
 
     @FXML private HBox loginRoot;
     @FXML private StackPane brandPane;
+    @FXML private VBox loginCard;
     @FXML private StackPane compactLogoBox;
     @FXML private TextField loginField;
     @FXML private PasswordField passwordField;
@@ -47,17 +47,20 @@ public class LoginController {
         userIconSlot.getChildren().setAll(UiIcons.coloredIcon("user", "#64748B"));
         lockIconSlot.getChildren().setAll(UiIcons.coloredIcon("lock", "#64748B"));
         togglePasswordBtn.setGraphic(UiIcons.coloredIcon("eye", "#226C65"));
+        togglePasswordBtn.setTooltip(new Tooltip("Afficher / masquer le mot de passe"));
         loginSubmitBtn.setGraphic(UiIcons.whiteIcon("lock"));
         loginSubmitBtn.setGraphicTextGap(10);
 
-        setupRoleButton(btnRoleAdmin, "roles");
-        setupRoleButton(btnRoleGestion, "clients");
-        setupRoleButton(btnRoleLogistique, "vehicules");
-        setupRoleButton(btnRoleFinance, "paiements");
+        setupRoleButton(btnRoleAdmin, "roles", "Connexion rapide : Administrateur");
+        setupRoleButton(btnRoleGestion, "clients", "Connexion rapide : Agent de gestion");
+        setupRoleButton(btnRoleLogistique, "vehicules", "Connexion rapide : Resp. logistique");
+        setupRoleButton(btnRoleFinance, "paiements", "Connexion rapide : Agent financier");
         highlightActiveRole(btnRoleAdmin);
 
         loginRoot.widthProperty().addListener((obs, oldW, newW) -> applyResponsiveLayout(newW.doubleValue()));
         applyResponsiveLayout(loginRoot.getWidth() > 0 ? loginRoot.getWidth() : 1080);
+
+        UiAnimations.fadeSlideIn(loginCard, 14, 240);
     }
 
     @FXML
@@ -117,10 +120,12 @@ public class LoginController {
     @FXML private void fillLogistique() { fillDemo("logistique", btnRoleLogistique); }
     @FXML private void fillFinance() { fillDemo("finance", btnRoleFinance); }
 
-    private void setupRoleButton(Button btn, String iconKey) {
+    private void setupRoleButton(Button btn, String iconKey, String tooltipText) {
         if (btn == null) return;
         btn.setGraphic(UiIcons.coloredIcon(iconKey, "#17524E"));
         btn.setGraphicTextGap(9);
+        btn.setTooltip(new Tooltip(tooltipText));
+        UiAnimations.addHoverLift(btn);
     }
 
     private void highlightActiveRole(Button activeBtn) {
@@ -140,11 +145,13 @@ public class LoginController {
         highlightActiveRole(activeBtn);
         errorLabel.setVisible(false);
         errorLabel.setManaged(false);
+        handleLogin();
     }
 
     private void showError(String message) {
         errorLabel.setText(message);
         errorLabel.setVisible(true);
         errorLabel.setManaged(true);
+        UiAnimations.shake(loginCard);
     }
 }

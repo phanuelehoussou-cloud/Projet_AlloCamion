@@ -1,5 +1,6 @@
 package com.allocamion.app;
 
+import com.allocamion.controller.UiAnimations;
 import com.allocamion.service.MockDataStore;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
@@ -66,6 +67,7 @@ public class AlloCamionApp extends Application {
                 primaryStage.setScene(scene);
             } else {
                 primaryStage.getScene().setRoot(root);
+                UiAnimations.fadeSlideIn(root, 6, 180);
             }
         } catch (IOException e) {
             throw new RuntimeException("Erreur lors du chargement de la vue " + fxmlPath, e);

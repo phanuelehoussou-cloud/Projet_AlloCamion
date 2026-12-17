@@ -9,6 +9,9 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 
 import java.text.NumberFormat;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.function.Function;
 
@@ -16,6 +19,9 @@ import java.util.function.Function;
  * Façade regroupant toutes les vues Figma (Écrans 01–25) et les helpers UI.
  */
 public final class ModuleViews {
+
+    private static final DateTimeFormatter DATE_FR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter DATETIME_FR = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private ModuleViews() {
     }
@@ -47,6 +53,15 @@ public final class ModuleViews {
         return column;
     }
 
+    public static <T> TableColumn<T, String> col(String title, Function<T, String> extractor,
+                                                 double minWidth, double prefWidth, double maxWidth) {
+        TableColumn<T, String> column = col(title, extractor);
+        if (minWidth > 0) column.setMinWidth(minWidth);
+        if (prefWidth > 0) column.setPrefWidth(prefWidth);
+        if (maxWidth > 0) column.setMaxWidth(maxWidth);
+        return column;
+    }
+
     public static <T> TableColumn<T, String> statusCol(String title, Function<T, String> extractor) {
         TableColumn<T, String> column = col(title, extractor);
         column.setCellFactory(tc -> new TableCell<>() {
@@ -73,7 +88,8 @@ public final class ModuleViews {
 
     public static Label statusPill(String status) {
         String s = status != null ? status.toUpperCase() : "-";
-        Label pill = new Label("• " + s.replace("_", " "));
+        Label pill = new Label("• " + formatStatusLabel(s));
+        pill.setMinWidth(Label.USE_PREF_SIZE);
         if (s.contains("ACTIF") || s.contains("DISPONIBLE") || s.equals("BON")
                 || s.contains("ACCEPTE") || s.equals("PAYE") || s.contains("CONFIRMEE")
                 || s.contains("RESOLUE") || s.contains("TERMINEE")) {
@@ -93,6 +109,67 @@ public final class ModuleViews {
         return pill;
     }
 
+    public static String formatStatusLabel(String raw) {
+        if (raw == null || raw.isBlank()) return "-";
+        switch (raw.toUpperCase(Locale.ROOT)) {
+            case "NOUVELLE": return "Nouvelle";
+            case "EN_ETUDE": return "En étude";
+            case "DEVIS_ETABLI": return "Devis établi";
+            case "DEVIS_ENVOYE": return "Devis envoyé";
+            case "ACCEPTEE": return "Acceptée";
+            case "ACCEPTE": return "Accepté";
+            case "REFUSEE": return "Refusée";
+            case "REFUSE": return "Refusé";
+            case "ANNULEE": return "Annulée";
+            case "EN_ATTENTE": return "En attente";
+            case "CONFIRMEE": return "Confirmée";
+            case "PLANIFIEE": return "Planifiée";
+            case "EN_PREPARATION": return "En préparation";
+            case "EN_COURS": return "En cours";
+            case "TERMINEE": return "Terminée";
+            case "DISPONIBLE": return "Disponible";
+            case "INDISPONIBLE": return "Indisponible";
+            case "BON": return "Bon état";
+            case "A_REVISER": return "À réviser";
+            case "EN_PANNE": return "En panne";
+            case "PARTICULIER": return "Particulier";
+            case "ENTREPRISE": return "Entreprise";
+            case "ACTIF": return "Actif";
+            case "INACTIF": return "Inactif";
+            case "PAYE": return "Payé";
+            case "PARTIEL": return "Partiel";
+            case "NON_PAYE": return "Non payé";
+            case "EMIS": return "Émis";
+            case "OUVERTE": return "Ouverte";
+            case "RESOLUE": return "Résolue";
+            case "CAMION": return "Camion";
+            case "FOURGON": return "Fourgon";
+            case "POIDS_LOURD": return "Poids lourd";
+            case "CAMIONNETTE": return "Camionnette";
+            case "ESPECES": return "Espèces";
+            case "VIREMENT": return "Virement";
+            case "CHEQUE": return "Chèque";
+            case "MOBILE_MONEY": return "Mobile Money";
+            case "CARTE_BANCAIRE": return "Carte bancaire";
+            case "ADMINISTRATEUR": return "Administrateur";
+            case "AGENT_GESTION": return "Agent de gestion";
+            case "RESPONSABLE_LOGISTIQUE": return "Resp. logistique";
+            case "AGENT_FINANCIER": return "Agent financier";
+            default: {
+                String clean = raw.replace("_", " ").toLowerCase(Locale.ROOT);
+                return Character.toUpperCase(clean.charAt(0)) + clean.substring(1);
+            }
+        }
+    }
+
+    public static String formatDate(LocalDate date) {
+        return date != null ? DATE_FR.format(date) : "-";
+    }
+
+    public static String formatDateTime(LocalDateTime dt) {
+        return dt != null ? DATETIME_FR.format(dt) : "-";
+    }
+
     public static Label rgCallout(String text) {
         Label lbl = new Label("⚠  " + text);
         lbl.getStyleClass().add("callout-rg");
@@ -107,18 +184,10 @@ public final class ModuleViews {
     }
 
     public static void showError(String title, String message) {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
+        UiDialogs.error(title, message);
     }
 
     public static void showInfo(String title, String message) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
+        UiDialogs.info(title, message);
     }
 }

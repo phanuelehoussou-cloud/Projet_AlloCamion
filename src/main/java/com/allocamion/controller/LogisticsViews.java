@@ -31,22 +31,36 @@ final class LogisticsViews {
         MockDataStore store = MockDataStore.getInstance();
         VBox root = new VBox(14);
 
-        long total = store.getVehicules().size();
-        long dispo = store.getVehicules().stream().filter(Vehicule::isDisponible).count();
-        long enPanne = store.getVehicules().stream().filter(v -> v.getEtat() != Vehicule.EtatVehicule.BON).count();
+        Label totalVal = new Label("0"); totalVal.getStyleClass().add("kpi-value");
+        Label dispoVal = new Label("0 / 0"); dispoVal.getStyleClass().add("kpi-value");
+        Label missionVal = new Label("0"); missionVal.getStyleClass().add("kpi-value");
+        Label panneVal = new Label("0"); panneVal.getStyleClass().add("kpi-value");
 
-        ProgressBar dispoBar = new ProgressBar(total > 0 ? (double) dispo / total : 0);
+        ProgressBar dispoBar = new ProgressBar(0);
         dispoBar.setMaxWidth(Double.MAX_VALUE);
-        VBox dispoCard = miniKpi("Disponibles", dispo + " / " + total);
+
+        VBox dispoCard = miniKpi("Disponibles", dispoVal);
         dispoCard.getChildren().add(dispoBar);
 
         HBox kpis = new HBox(12,
-                miniKpi("Total du parc", String.valueOf(total)),
+                miniKpi("Total du parc", totalVal),
                 dispoCard,
-                miniKpi("En mission", String.valueOf(Math.max(0, total - dispo - enPanne))),
-                miniKpi("À réviser / Panne", String.valueOf(enPanne))
+                miniKpi("En mission", missionVal),
+                miniKpi("À réviser / Panne", panneVal)
         );
         kpis.getChildren().forEach(n -> HBox.setHgrow(n, Priority.ALWAYS));
+
+        Runnable refreshKpis = () -> {
+            long total = store.getVehicules().size();
+            long dispo = store.getVehicules().stream().filter(Vehicule::isDisponible).count();
+            long enPanne = store.getVehicules().stream().filter(v -> v.getEtat() != Vehicule.EtatVehicule.BON).count();
+            totalVal.setText(String.valueOf(total));
+            dispoVal.setText(dispo + " / " + total);
+            dispoBar.setProgress(total > 0 ? (double) dispo / total : 0);
+            missionVal.setText(String.valueOf(Math.max(0, total - dispo - enPanne)));
+            panneVal.setText(String.valueOf(enPanne));
+        };
+        refreshKpis.run();
 
         VBox card = new VBox(12);
         card.getStyleClass().add("card");
@@ -54,8 +68,9 @@ final class LogisticsViews {
 
         Button addBtn = new Button("+ Nouveau véhicule");
         addBtn.getStyleClass().add("btn-primary");
-        Button toggleBtn = new Button("Déclarer indisponible / disponible");
+        Button toggleBtn = new Button("Basculer disponibilité");
         toggleBtn.getStyleClass().add("btn-secondary");
+        toggleBtn.setTooltip(new Tooltip("Sélectionnez un véhicule pour changer sa disponibilité"));
 
         HBox bar = new HBox(10, new Label("Parc de véhicules"), new Region(), toggleBtn, addBtn);
         bar.setAlignment(Pos.CENTER_LEFT);
@@ -63,22 +78,29 @@ final class LogisticsViews {
 
         TableView<Vehicule> table = ModuleViews.styledTable();
         table.setItems(store.getVehicules());
+        TableColumn<Vehicule, String> colEtat = ModuleViews.statusCol("État", v -> v.getEtat() != null ? v.getEtat().name() : "-");
+        colEtat.setMinWidth(105); colEtat.setPrefWidth(115); colEtat.setMaxWidth(135);
+        TableColumn<Vehicule, String> colDispo = ModuleViews.statusCol("Disponibilité", v -> v.isDisponible() ? "DISPONIBLE" : "INDISPONIBLE");
+        colDispo.setMinWidth(115); colDispo.setPrefWidth(125); colDispo.setMaxWidth(145);
+
         table.getColumns().addAll(
-                ModuleViews.col("Immatriculation", Vehicule::getImmatriculation),
-                ModuleViews.col("Véhicule", v -> v.getMarque() + " " + v.getModele()),
-                ModuleViews.col("Type", v -> v.getTypeVehicule() != null ? v.getTypeVehicule().name() : "-"),
-                ModuleViews.col("Capacité", v -> String.format("%.1f m³", v.getCapaciteChargement())),
-                ModuleViews.col("Transporteur", v -> store.getTransporteurNameById(v.getIdTransporteur())),
-                ModuleViews.statusCol("État", v -> v.getEtat() != null ? v.getEtat().name() : "-"),
-                ModuleViews.statusCol("Disponibilité", v -> v.isDisponible() ? "DISPONIBLE" : "INDISPONIBLE")
+                ModuleViews.col("Immatriculation", Vehicule::getImmatriculation, 105, 115, 135),
+                ModuleViews.col("Véhicule", v -> v.getMarque() + " " + v.getModele(), 135, 165, 0),
+                ModuleViews.col("Type", v -> v.getTypeVehicule() != null ? ModuleViews.formatStatusLabel(v.getTypeVehicule().name()) : "-", 95, 110, 130),
+                ModuleViews.col("Capacité", v -> String.format("%.1f m³", v.getCapaciteChargement()), 78, 86, 100),
+                ModuleViews.col("Transporteur", v -> store.getTransporteurNameById(v.getIdTransporteur()), 125, 150, 0),
+                colEtat,
+                colDispo
         );
         VBox.setVgrow(table, Priority.ALWAYS);
 
+        toggleBtn.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
         toggleBtn.setOnAction(e -> {
             Vehicule v = table.getSelectionModel().getSelectedItem();
-            if (v == null) { ModuleViews.showInfo("Sélection requise", "Sélectionnez un véhicule."); return; }
+            if (v == null) return;
             v.setDisponible(!v.isDisponible());
             table.refresh();
+            refreshKpis.run();
         });
 
         addBtn.setOnAction(e -> {
@@ -102,6 +124,7 @@ final class LogisticsViews {
             g.addRow(3, new Label("Type"), typeCb);
             g.addRow(4, new Label("Capacité (m³)"), capF);
             dlg.getDialogPane().setContent(g);
+            UiDialogs.styleFormDialog(dlg);
 
             dlg.showAndWait().ifPresent(btn -> {
                 if (btn == ButtonType.OK) {
@@ -114,6 +137,7 @@ final class LogisticsViews {
                         store.getVehicules().add(new Vehicule(store.nextId(), immatF.getText().trim().toUpperCase(),
                                 marqueF.getText().trim(), modeleF.getText().trim(), typeCb.getValue(),
                                 cap, idTrans, Vehicule.EtatVehicule.BON, true));
+                        refreshKpis.run();
                     } catch (ValidationException ex) {
                         ModuleViews.showError("Erreur de validation", ex.getMessage());
                     } catch (NumberFormatException ex) {
@@ -134,25 +158,35 @@ final class LogisticsViews {
         VBox card = new VBox(12);
         card.getStyleClass().add("card");
 
+        Label countBadge = new Label(store.getTransporteurs().size() + " transporteurs");
+        countBadge.getStyleClass().add("pill-info");
+
         Button toggleBtn = new Button("Activer / Désactiver");
         toggleBtn.getStyleClass().add("btn-secondary");
-        HBox bar = new HBox(10, new Label("Professionnels chargés du transport"), new Region(), toggleBtn);
+        toggleBtn.setTooltip(new Tooltip("Sélectionnez un transporteur pour activer ou désactiver son compte"));
+        HBox bar = new HBox(10, new Label("Professionnels chargés du transport"), countBadge, new Region(), toggleBtn);
         bar.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(bar.getChildren().get(1), Priority.ALWAYS);
+        HBox.setHgrow(bar.getChildren().get(2), Priority.ALWAYS);
 
         TableView<Transporteur> table = ModuleViews.styledTable();
         table.setItems(store.getTransporteurs());
+        TableColumn<Transporteur, String> colDispo = ModuleViews.statusCol("Disponibilité", t -> t.getDisponibilite() != null ? t.getDisponibilite().name() : "-");
+        colDispo.setMinWidth(115); colDispo.setPrefWidth(125); colDispo.setMaxWidth(145);
+        TableColumn<Transporteur, String> colActif = ModuleViews.statusCol("Compte", t -> t.isActif() ? "ACTIF" : "INACTIF");
+        colActif.setMinWidth(90); colActif.setPrefWidth(100); colActif.setMaxWidth(115);
+
         table.getColumns().addAll(
-                ModuleViews.col("ID", t -> String.format("TRA-%03d", t.getId())),
-                ModuleViews.col("Transporteur", t -> t.getNom() + " " + (t.getPrenom() != null ? t.getPrenom() : "")),
-                ModuleViews.col("Téléphone", Transporteur::getTelephone),
-                ModuleViews.col("Adresse", Transporteur::getAdresse),
-                ModuleViews.col("Permis", Transporteur::getNumeroPermis),
-                ModuleViews.statusCol("Disponibilité", t -> t.getDisponibilite() != null ? t.getDisponibilite().name() : "-"),
-                ModuleViews.statusCol("Compte", t -> t.isActif() ? "ACTIF" : "INACTIF")
+                ModuleViews.col("ID", t -> String.format("TRA-%03d", t.getId()), 78, 86, 100),
+                ModuleViews.col("Transporteur", t -> t.getNom() + " " + (t.getPrenom() != null ? t.getPrenom() : ""), 130, 155, 0),
+                ModuleViews.col("Téléphone", Transporteur::getTelephone, 95, 108, 125),
+                ModuleViews.col("Adresse", Transporteur::getAdresse, 120, 155, 0),
+                ModuleViews.col("Permis", Transporteur::getNumeroPermis, 105, 118, 135),
+                colDispo,
+                colActif
         );
         VBox.setVgrow(table, Priority.ALWAYS);
 
+        toggleBtn.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
         toggleBtn.setOnAction(e -> {
             Transporteur t = table.getSelectionModel().getSelectedItem();
             if (t != null) { t.setActif(!t.isActif()); table.refresh(); }
@@ -168,25 +202,35 @@ final class LogisticsViews {
         VBox card = new VBox(12);
         card.getStyleClass().add("card");
 
+        Label countBadge = new Label(store.getManutentionnaires().size() + " agents");
+        countBadge.getStyleClass().add("pill-info");
+
         Button toggleBtn = new Button("Basculer disponibilité");
         toggleBtn.getStyleClass().add("btn-secondary");
-        HBox bar = new HBox(10, new Label("Équipes de chargement, déchargement et installation"), new Region(), toggleBtn);
+        toggleBtn.setTooltip(new Tooltip("Sélectionnez un manutentionnaire pour changer sa disponibilité"));
+        HBox bar = new HBox(10, new Label("Équipes de chargement, déchargement et installation"), countBadge, new Region(), toggleBtn);
         bar.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(bar.getChildren().get(1), Priority.ALWAYS);
+        HBox.setHgrow(bar.getChildren().get(2), Priority.ALWAYS);
 
         TableView<Manutentionnaire> table = ModuleViews.styledTable();
         table.setItems(store.getManutentionnaires());
+        TableColumn<Manutentionnaire, String> colDispo = ModuleViews.statusCol("Disponibilité", m -> m.isDisponible() ? "DISPONIBLE" : "INDISPONIBLE");
+        colDispo.setMinWidth(115); colDispo.setPrefWidth(125); colDispo.setMaxWidth(145);
+        TableColumn<Manutentionnaire, String> colStat = ModuleViews.statusCol("Statut", m -> m.getStatut() != null ? m.getStatut().name() : "-");
+        colStat.setMinWidth(90); colStat.setPrefWidth(100); colStat.setMaxWidth(115);
+
         table.getColumns().addAll(
-                ModuleViews.col("ID", m -> String.format("MAN-%03d", m.getId())),
-                ModuleViews.col("Manutentionnaire", m -> m.getNom() + " " + m.getPrenom()),
-                ModuleViews.col("Compétences", Manutentionnaire::getCompetences),
-                ModuleViews.col("Téléphone", Manutentionnaire::getTelephone),
-                ModuleViews.col("Adresse", Manutentionnaire::getAdresse),
-                ModuleViews.statusCol("Disponibilité", m -> m.isDisponible() ? "DISPONIBLE" : "INDISPONIBLE"),
-                ModuleViews.statusCol("Statut", m -> m.getStatut() != null ? m.getStatut().name() : "-")
+                ModuleViews.col("ID", m -> String.format("MAN-%03d", m.getId()), 78, 86, 100),
+                ModuleViews.col("Manutentionnaire", m -> m.getNom() + " " + m.getPrenom(), 130, 155, 0),
+                ModuleViews.col("Compétences", Manutentionnaire::getCompetences, 160, 210, 0),
+                ModuleViews.col("Téléphone", Manutentionnaire::getTelephone, 95, 108, 125),
+                ModuleViews.col("Adresse", Manutentionnaire::getAdresse, 95, 115, 140),
+                colDispo,
+                colStat
         );
         VBox.setVgrow(table, Priority.ALWAYS);
 
+        toggleBtn.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
         toggleBtn.setOnAction(e -> {
             Manutentionnaire m = table.getSelectionModel().getSelectedItem();
             if (m != null) { m.setDisponible(!m.isDisponible()); table.refresh(); }
@@ -202,23 +246,33 @@ final class LogisticsViews {
         VBox card = new VBox(12);
         card.getStyleClass().add("card");
 
-        Button confirmBtn = new Button("✓ Confirmer la réservation");
+        Label countBadge = new Label(store.getReservations().size() + " réservations");
+        countBadge.getStyleClass().add("pill-info");
+
+        Button confirmBtn = new Button("Confirmer la réservation");
         confirmBtn.getStyleClass().add("btn-primary");
-        HBox bar = new HBox(10, new Label("Liste des réservations planifiées"), new Region(), confirmBtn);
+        confirmBtn.setGraphic(UiIcons.whiteIcon("check-circle"));
+        confirmBtn.setGraphicTextGap(8);
+        confirmBtn.setTooltip(new Tooltip("Sélectionnez une réservation pour la confirmer"));
+        HBox bar = new HBox(10, new Label("Liste des réservations planifiées"), countBadge, new Region(), confirmBtn);
         bar.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(bar.getChildren().get(1), Priority.ALWAYS);
+        HBox.setHgrow(bar.getChildren().get(2), Priority.ALWAYS);
 
         TableView<Reservation> table = ModuleViews.styledTable();
         table.setItems(store.getReservations());
+        TableColumn<Reservation, String> colStat = ModuleViews.statusCol("Statut", r -> r.getStatut() != null ? r.getStatut().name() : "-");
+        colStat.setMinWidth(115); colStat.setPrefWidth(130); colStat.setMaxWidth(150);
+
         table.getColumns().addAll(
-                ModuleViews.col("Référence", Reservation::getReference),
-                ModuleViews.col("Demande", r -> store.getDemandeRefById(r.getIdDemande())),
-                ModuleViews.col("Début", r -> r.getDateHeureDebut() != null ? r.getDateHeureDebut().toString().replace("T", " ") : "-"),
-                ModuleViews.col("Fin", r -> r.getDateHeureFin() != null ? r.getDateHeureFin().toString().replace("T", " ") : "-"),
-                ModuleViews.statusCol("Statut", r -> r.getStatut() != null ? r.getStatut().name() : "-")
+                ModuleViews.col("Référence", Reservation::getReference, 115, 128, 150),
+                ModuleViews.col("Demande", r -> store.getDemandeRefById(r.getIdDemande()), 115, 128, 150),
+                ModuleViews.col("Début", r -> ModuleViews.formatDateTime(r.getDateHeureDebut()), 130, 150, 0),
+                ModuleViews.col("Fin", r -> ModuleViews.formatDateTime(r.getDateHeureFin()), 130, 150, 0),
+                colStat
         );
         VBox.setVgrow(table, Priority.ALWAYS);
 
+        confirmBtn.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
         confirmBtn.setOnAction(e -> {
             Reservation r = table.getSelectionModel().getSelectedItem();
             if (r != null) { r.setStatut(Reservation.StatutReservation.CONFIRMEE); table.refresh(); }
@@ -293,6 +347,13 @@ final class LogisticsViews {
                         Label pill = new Label(r.getReference() + " · " + hhmm);
                         pill.getStyleClass().add("calendar-pill");
                         pill.setMaxWidth(Double.MAX_VALUE);
+                        String statutFr = r.getStatut() != null ? ModuleViews.formatStatusLabel(r.getStatut().name()) : "-";
+                        Tooltip.install(pill, new Tooltip(r.getReference() + " (" + statutFr + ")\nCliquez pour voir le détail"));
+                        pill.setOnMouseClicked(ev -> ModuleViews.showInfo("Réservation " + r.getReference(),
+                                "Demande : " + store.getDemandeRefById(r.getIdDemande())
+                                        + "\nDébut : " + ModuleViews.formatDateTime(r.getDateHeureDebut())
+                                        + "\nFin : " + ModuleViews.formatDateTime(r.getDateHeureFin())
+                                        + "\nStatut : " + statutFr));
                         cell.getChildren().add(pill);
                     }
                 }
@@ -335,29 +396,34 @@ final class LogisticsViews {
                 HBox.setHgrow(colBox, Priority.ALWAYS);
 
                 long count = store.getPrestations().stream().filter(p -> p.getEtat() == etat).count();
-                HBox header = new HBox(6, ModuleViews.statusPill(etat.name()), new Region(), new Label(String.valueOf(count)));
+                Label countPill = new Label(String.valueOf(count));
+                countPill.getStyleClass().add("pill-neutral");
+                HBox header = new HBox(6, ModuleViews.statusPill(etat.name()), new Region(), countPill);
                 header.setAlignment(Pos.CENTER_LEFT);
                 HBox.setHgrow(header.getChildren().get(1), Priority.ALWAYS);
                 colBox.getChildren().add(header);
 
                 for (Prestation p : store.getPrestations()) {
                     if (p.getEtat() != etat) continue;
-                    VBox card = new VBox(6);
+                    VBox card = new VBox(7);
                     card.getStyleClass().add("kanban-card");
+                    UiAnimations.addHoverLift(card);
 
                     Label title = new Label("PRE-" + String.format("%04d", p.getId()) + " • " + store.getClientNameById(p.getIdClient()));
                     title.setStyle("-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #111827;");
                     title.setWrapText(true);
 
-                    Label veh = new Label("🚚 " + store.getVehiculeLabelById(p.getIdVehicule()));
-                    veh.setStyle("-fx-font-size: 11px; -fx-text-fill: #134E46;");
-                    veh.setWrapText(true);
+                    Label vehLbl = new Label(store.getVehiculeLabelById(p.getIdVehicule()));
+                    vehLbl.setStyle("-fx-font-size: 11px; -fx-text-fill: #17524E; -fx-font-weight: bold;");
+                    vehLbl.setWrapText(true);
+                    HBox vehRow = new HBox(6, UiIcons.coloredIcon("vehicules", "#17524E"), vehLbl);
+                    vehRow.setAlignment(Pos.CENTER_LEFT);
 
                     Label obs = new Label(p.getObservations() != null ? p.getObservations() : "");
                     obs.setStyle("-fx-font-size: 11px; -fx-text-fill: #6B7280;");
                     obs.setWrapText(true);
 
-                    card.getChildren().addAll(title, veh, obs);
+                    card.getChildren().addAll(title, vehRow, obs);
 
                     if (etat != Prestation.EtatPrestation.TERMINEE && etat != Prestation.EtatPrestation.ANNULEE) {
                         Button nextBtn = new Button("Avancer →");
@@ -386,12 +452,11 @@ final class LogisticsViews {
         return root;
     }
 
-    private static VBox miniKpi(String label, String value) {
+    private static VBox miniKpi(String label, Label valueLabel) {
         VBox box = new VBox(4);
         box.getStyleClass().add("kpi-card");
         Label l = new Label(label); l.getStyleClass().add("kpi-label");
-        Label v = new Label(value); v.getStyleClass().add("kpi-value");
-        box.getChildren().addAll(l, v);
+        box.getChildren().addAll(l, valueLabel);
         return box;
     }
 }

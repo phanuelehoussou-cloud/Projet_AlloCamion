@@ -1,19 +1,24 @@
 package com.allocamion.controller;
 
 import com.allocamion.app.AlloCamionApp;
-import com.allocamion.model.Utilisateur;
+import com.allocamion.model.*;
+import com.allocamion.service.MockDataStore;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.geometry.Side;
 import javafx.scene.Node;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.TextField;
+import javafx.scene.control.*;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 import java.io.IOException;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -22,23 +27,41 @@ import java.util.Objects;
  */
 public class MainLayoutController {
 
+    private static MainLayoutController activeInstance;
+    private static final double SIDEBAR_WIDTH = 228;
+
     @FXML private BorderPane mainRoot;
     @FXML private VBox sidebar;
     @FXML private VBox navMenuBox;
+    @FXML private Button toggleSidebarBtn;
     @FXML private Button logoutBtn;
     @FXML private Label pageTitleLabel;
     @FXML private Label breadcrumbLabel;
+    @FXML private StackPane searchContainer;
+    @FXML private StackPane searchIconSlot;
     @FXML private TextField globalSearchField;
+    @FXML private HBox userProfileBox;
+    @FXML private StackPane profileChevronSlot;
     @FXML private Label avatarInitials;
     @FXML private Label userNameLabel;
     @FXML private Label userRoleLabel;
     @FXML private StackPane contentContainer;
 
     private final Map<String, Button> navButtons = new LinkedHashMap<>();
+    private final ContextMenu searchPopup = new ContextMenu();
     private boolean sidebarManuallyToggled = false;
+    private boolean sidebarVisibleState = true;
+
+    public static void goTo(String moduleKey) {
+        if (activeInstance != null && SessionManager.canAccessModule(moduleKey)) {
+            activeInstance.navigateTo(moduleKey);
+        }
+    }
 
     @FXML
     public void initialize() {
+        activeInstance = this;
+
         Utilisateur user = SessionManager.getCurrentUser();
         if (user != null) {
             userNameLabel.setText(user.getPrenom() + " " + user.getNom());
@@ -47,33 +70,200 @@ public class MainLayoutController {
                     + (user.getNom().isEmpty() ? "" : user.getNom().substring(0, 1));
             avatarInitials.setText(init.toUpperCase());
         }
+
+        if (toggleSidebarBtn != null) {
+            toggleSidebarBtn.setGraphic(UiIcons.coloredIcon("menu", "#17524E"));
+            toggleSidebarBtn.setTooltip(new Tooltip("Afficher / masquer le menu latéral"));
+        }
+        if (searchIconSlot != null) {
+            searchIconSlot.getChildren().setAll(UiIcons.coloredIcon("search", "#64748B"));
+        }
+        if (profileChevronSlot != null) {
+            profileChevronSlot.getChildren().setAll(UiIcons.coloredIcon("chevron-down", "#64748B"));
+        }
+
+        setupGlobalSearch();
+        setupUserProfileMenu();
         buildNavigationMenu();
+
         if (logoutBtn != null) {
             logoutBtn.setGraphic(UiIcons.whiteIcon("logout"));
             logoutBtn.setGraphicTextGap(10);
+            logoutBtn.setTooltip(new Tooltip("Se déconnecter de la session"));
         }
         navigateTo("dashboard");
 
         mainRoot.widthProperty().addListener((obs, oldW, newW) -> {
             double w = newW.doubleValue();
             if (!sidebarManuallyToggled) {
-                setSidebarVisible(w >= 960);
+                boolean shouldShow = w >= 920;
+                if (shouldShow != sidebarVisibleState) {
+                    sidebarVisibleState = shouldShow;
+                    setSidebarVisible(shouldShow, false);
+                }
             }
-            boolean showSearch = w >= 860;
-            globalSearchField.setVisible(showSearch);
-            globalSearchField.setManaged(showSearch);
+            boolean showSearch = w >= 840;
+            if (searchContainer != null) {
+                searchContainer.setVisible(showSearch);
+                searchContainer.setManaged(showSearch);
+            }
+        });
+
+        // Raccourci clavier Ctrl+K pour la recherche globale
+        mainRoot.sceneProperty().addListener((obs, oldScene, newScene) -> {
+            if (newScene != null) {
+                newScene.getAccelerators().put(
+                        new KeyCodeCombination(KeyCode.K, KeyCombination.SHORTCUT_DOWN),
+                        () -> {
+                            if (globalSearchField != null && searchContainer.isVisible()) {
+                                globalSearchField.requestFocus();
+                                globalSearchField.selectAll();
+                            }
+                        }
+                );
+            }
         });
     }
 
     @FXML
     private void handleToggleSidebar() {
         sidebarManuallyToggled = true;
-        setSidebarVisible(!sidebar.isVisible());
+        sidebarVisibleState = !sidebarVisibleState;
+        setSidebarVisible(sidebarVisibleState, true);
     }
 
-    private void setSidebarVisible(boolean visible) {
-        sidebar.setVisible(visible);
-        sidebar.setManaged(visible);
+    private void setSidebarVisible(boolean visible, boolean animated) {
+        if (animated) {
+            UiAnimations.animateSidebar(sidebar, visible, SIDEBAR_WIDTH);
+        } else {
+            sidebar.setVisible(visible);
+            sidebar.setManaged(visible);
+            if (visible) {
+                sidebar.setPrefWidth(SIDEBAR_WIDTH);
+                sidebar.setMinWidth(200);
+                sidebar.setOpacity(1);
+            }
+        }
+    }
+
+    private void setupGlobalSearch() {
+        if (globalSearchField == null) return;
+        globalSearchField.textProperty().addListener((obs, oldText, newText) -> {
+            String q = newText == null ? "" : newText.trim().toLowerCase(Locale.ROOT);
+            if (q.length() < 2) {
+                searchPopup.hide();
+                return;
+            }
+            updateSearchSuggestions(q);
+        });
+        globalSearchField.setOnAction(e -> {
+            if (!searchPopup.getItems().isEmpty()) {
+                MenuItem first = searchPopup.getItems().get(0);
+                if (!first.isDisable()) {
+                    first.fire();
+                }
+            }
+        });
+        globalSearchField.focusedProperty().addListener((obs, wasFocused, isFocused) -> {
+            if (!isFocused) {
+                searchPopup.hide();
+            }
+        });
+    }
+
+    private void updateSearchSuggestions(String query) {
+        searchPopup.getItems().clear();
+        MockDataStore store = MockDataStore.getInstance();
+
+        if (SessionManager.canAccessModule("clients")) {
+            store.getClients().stream()
+                    .filter(c -> (c.getNom() + " " + c.getPrenom() + " " + c.getTelephone())
+                            .toLowerCase(Locale.ROOT).contains(query))
+                    .limit(3)
+                    .forEach(c -> addSearchItem("Client : " + c.getNom() + (c.getPrenom().isEmpty() ? "" : " " + c.getPrenom()), "clients"));
+        }
+        if (SessionManager.canAccessModule("demandes")) {
+            store.getDemandes().stream()
+                    .filter(d -> (d.getReference() + " " + d.getAdresseDepart() + " " + d.getAdresseArrivee())
+                            .toLowerCase(Locale.ROOT).contains(query))
+                    .limit(3)
+                    .forEach(d -> addSearchItem("Demande " + d.getReference() + " (" + d.getAdresseDepart() + ")", "demandes"));
+        }
+        if (SessionManager.canAccessModule("vehicules")) {
+            store.getVehicules().stream()
+                    .filter(v -> (v.getImmatriculation() + " " + v.getMarque() + " " + v.getModele())
+                            .toLowerCase(Locale.ROOT).contains(query))
+                    .limit(2)
+                    .forEach(v -> addSearchItem("Véhicule : " + v.getImmatriculation() + " — " + v.getMarque(), "vehicules"));
+        }
+        if (SessionManager.canAccessModule("transporteurs")) {
+            store.getTransporteurs().stream()
+                    .filter(t -> (t.getNom() + " " + t.getPrenom())
+                            .toLowerCase(Locale.ROOT).contains(query))
+                    .limit(2)
+                    .forEach(t -> addSearchItem("Transporteur : " + t.getPrenom() + " " + t.getNom(), "transporteurs"));
+        }
+
+        if (searchPopup.getItems().isEmpty()) {
+            MenuItem empty = new MenuItem("Aucun résultat pour « " + query + " »");
+            empty.setDisable(true);
+            searchPopup.getItems().add(empty);
+        }
+        if (!searchPopup.isShowing()) {
+            searchPopup.show(globalSearchField, Side.BOTTOM, 0, 4);
+        }
+    }
+
+    private void addSearchItem(String label, String targetModule) {
+        MenuItem item = new MenuItem(label);
+        item.setGraphic(UiIcons.coloredIcon(targetModule, "#17524E"));
+        item.setOnAction(e -> {
+            searchPopup.hide();
+            globalSearchField.clear();
+            navigateTo(targetModule);
+        });
+        searchPopup.getItems().add(item);
+    }
+
+    private void setupUserProfileMenu() {
+        if (userProfileBox == null) return;
+        ContextMenu profileMenu = new ContextMenu();
+
+        MenuItem infoItem = new MenuItem("Mon profil");
+        infoItem.setGraphic(UiIcons.coloredIcon("user", "#17524E"));
+        infoItem.setOnAction(e -> {
+            Utilisateur u = SessionManager.getCurrentUser();
+            if (u != null) {
+                ModuleViews.showInfo("Profil utilisateur",
+                        "Nom complet : " + u.getPrenom() + " " + u.getNom()
+                                + "\nIdentifiant : " + u.getLogin()
+                                + "\nRôle : " + SessionManager.getRoleName().replace("_", " ")
+                                + "\nEmail : " + u.getEmail()
+                                + "\nTéléphone : " + u.getTelephone());
+            }
+        });
+        profileMenu.getItems().add(infoItem);
+
+        if (SessionManager.canAccessModule("parametres")) {
+            MenuItem settingsItem = new MenuItem("Paramètres");
+            settingsItem.setGraphic(UiIcons.coloredIcon("parametres", "#17524E"));
+            settingsItem.setOnAction(e -> navigateTo("parametres"));
+            profileMenu.getItems().add(settingsItem);
+        }
+
+        profileMenu.getItems().add(new SeparatorMenuItem());
+        MenuItem logoutItem = new MenuItem("Déconnexion");
+        logoutItem.setGraphic(UiIcons.coloredIcon("logout", "#DC2626"));
+        logoutItem.setOnAction(e -> handleLogout());
+        profileMenu.getItems().add(logoutItem);
+
+        userProfileBox.setOnMouseClicked(e -> {
+            if (profileMenu.isShowing()) {
+                profileMenu.hide();
+            } else {
+                profileMenu.show(userProfileBox, Side.BOTTOM, 0, 6);
+            }
+        });
     }
 
     private void buildNavigationMenu() {
@@ -208,6 +398,7 @@ public class MainLayoutController {
                 break;
         }
         contentContainer.getChildren().setAll(view);
+        UiAnimations.fadeSlideIn(view, 8, 170);
     }
 
     private void setHeader(String title, String breadcrumb) {
@@ -226,7 +417,18 @@ public class MainLayoutController {
 
     @FXML
     private void handleLogout() {
-        SessionManager.logout();
-        AlloCamionApp.showLoginView();
+        boolean confirmed = UiDialogs.confirm(
+                "Quitter la session ALLÔCAMION ?",
+                "Vous allez être déconnecté et redirigé vers l'écran de connexion.",
+                "Se déconnecter",
+                "Annuler",
+                "logout",
+                true
+        );
+        if (confirmed) {
+            activeInstance = null;
+            SessionManager.logout();
+            AlloCamionApp.showLoginView();
+        }
     }
 }

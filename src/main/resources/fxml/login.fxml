@@ -48,7 +48,7 @@
         <StackPane alignment="CENTER" style="-fx-background-color: transparent;">
             <padding><Insets top="32" right="32" bottom="32" left="32"/></padding>
 
-            <VBox styleClass="login-card" maxWidth="430" prefWidth="410" maxHeight="-Infinity" spacing="16">
+            <VBox fx:id="loginCard" styleClass="login-card" maxWidth="430" prefWidth="410" maxHeight="-Infinity" spacing="16">
                 <StackPane fx:id="compactLogoBox" styleClass="logo-box" maxWidth="165" visible="false" managed="false">
                     <ImageView fitWidth="140" preserveRatio="true" smooth="true">
                         <image>
@@ -99,7 +99,7 @@
                 <Separator opacity="0.5"/>
 
                 <VBox spacing="9">
-                    <Label text="Accès rapide par profil (mot de passe : allocamion2026)" wrapText="true"
+                    <Label text="Connexion rapide par profil (1 clic — mdp : allocamion2026)" wrapText="true"
                            style="-fx-font-size: 11px; -fx-text-fill: #64748B; -fx-font-weight: bold;"/>
                     <GridPane hgap="10" vgap="10">
                         <columnConstraints>

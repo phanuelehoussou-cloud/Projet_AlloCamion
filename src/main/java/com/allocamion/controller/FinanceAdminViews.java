@@ -48,14 +48,17 @@ final class FinanceAdminViews {
 
         TableView<Paiement> table = ModuleViews.styledTable();
         table.setItems(store.getPaiements());
+        TableColumn<Paiement, String> colStat = ModuleViews.statusCol("Statut", p -> p.getStatut() != null ? p.getStatut().name() : "-");
+        colStat.setMinWidth(100); colStat.setPrefWidth(112); colStat.setMaxWidth(130);
+
         table.getColumns().addAll(
-                ModuleViews.col("Référence", Paiement::getReference),
-                ModuleViews.col("Client", p -> store.getClientNameById(p.getIdClient())),
-                ModuleViews.col("Réservation", p -> store.getReservationRefById(p.getIdReservation())),
-                ModuleViews.col("Montant payé", p -> ModuleViews.formatMoney(p.getMontantPaye())),
-                ModuleViews.col("Date", p -> p.getDatePaiement() != null ? p.getDatePaiement().toString() : "-"),
-                ModuleViews.col("Mode", p -> p.getModePaiement() != null ? p.getModePaiement().name() : "-"),
-                ModuleViews.statusCol("Statut", p -> p.getStatut() != null ? p.getStatut().name() : "-")
+                ModuleViews.col("Référence", Paiement::getReference, 110, 120, 138),
+                ModuleViews.col("Client", p -> store.getClientNameById(p.getIdClient()), 130, 165, 0),
+                ModuleViews.col("Réservation", p -> store.getReservationRefById(p.getIdReservation()), 108, 120, 138),
+                ModuleViews.col("Montant payé", p -> ModuleViews.formatMoney(p.getMontantPaye()), 105, 120, 140),
+                ModuleViews.col("Date", p -> ModuleViews.formatDate(p.getDatePaiement()), 88, 96, 110),
+                ModuleViews.col("Mode", p -> p.getModePaiement() != null ? ModuleViews.formatStatusLabel(p.getModePaiement().name()) : "-", 105, 120, 140),
+                colStat
         );
         VBox.setVgrow(table, Priority.ALWAYS);
 
@@ -90,6 +93,7 @@ final class FinanceAdminViews {
             g.addRow(2, new Label("Mode de paiement"), modeCb);
             g.addRow(3, new Label("Statut"), statutCb);
             dlg.getDialogPane().setContent(g);
+            UiDialogs.styleFormDialog(dlg);
 
             dlg.showAndWait().ifPresent(btn -> {
                 if (btn == ButtonType.OK && clientCb.getValue() != null) {
@@ -120,10 +124,10 @@ final class FinanceAdminViews {
         TableView<Depense> table = ModuleViews.styledTable();
         table.setItems(store.getDepenses());
         table.getColumns().addAll(
-                ModuleViews.col("Libellé", Depense::getLibelle),
-                ModuleViews.col("Catégorie", Depense::getCategorie),
-                ModuleViews.col("Montant", d -> ModuleViews.formatMoney(d.getMontant())),
-                ModuleViews.col("Date", d -> d.getDateDepense() != null ? d.getDateDepense().toString() : "-")
+                ModuleViews.col("Libellé", Depense::getLibelle, 180, 240, 0),
+                ModuleViews.col("Catégorie", Depense::getCategorie, 120, 145, 180),
+                ModuleViews.col("Montant", d -> ModuleViews.formatMoney(d.getMontant()), 105, 120, 145),
+                ModuleViews.col("Date", d -> ModuleViews.formatDate(d.getDateDepense()), 88, 98, 115)
         );
         VBox.setVgrow(table, Priority.ALWAYS);
         box.getChildren().addAll(new Label("Dépenses opérationnelles liées aux prestations"), table);
@@ -141,12 +145,15 @@ final class FinanceAdminViews {
 
         TableView<Reclamation> table = ModuleViews.styledTable();
         table.setItems(store.getReclamations());
+        TableColumn<Reclamation, String> colStat = ModuleViews.statusCol("Statut", r -> r.getStatut() != null ? r.getStatut().name() : "-");
+        colStat.setMinWidth(105); colStat.setPrefWidth(118); colStat.setMaxWidth(135);
+
         table.getColumns().addAll(
-                ModuleViews.col("Référence", Reclamation::getReference),
-                ModuleViews.col("Client", r -> store.getClientNameById(r.getIdClient())),
-                ModuleViews.col("Problème", Reclamation::getDescription),
-                ModuleViews.col("Date", r -> r.getDateEnregistrement() != null ? r.getDateEnregistrement().toString() : "-"),
-                ModuleViews.statusCol("Statut", r -> r.getStatut() != null ? r.getStatut().name() : "-")
+                ModuleViews.col("Référence", Reclamation::getReference, 105, 118, 135),
+                ModuleViews.col("Client", r -> store.getClientNameById(r.getIdClient()), 120, 145, 0),
+                ModuleViews.col("Problème", Reclamation::getDescription, 160, 220, 0),
+                ModuleViews.col("Date", r -> ModuleViews.formatDate(r.getDateEnregistrement()), 88, 96, 110),
+                colStat
         );
         VBox.setVgrow(table, Priority.ALWAYS);
         leftCard.getChildren().addAll(new Label("Liste des réclamations"), table);
@@ -157,6 +164,7 @@ final class FinanceAdminViews {
         Label refTitle = new Label("Sélectionnez une réclamation");
         refTitle.getStyleClass().add("section-title");
         Label clientInfo = new Label("");
+        clientInfo.setStyle("-fx-font-size: 12px; -fx-text-fill: #64748B;");
         Label descInfo = new Label("");
         descInfo.setWrapText(true);
         TextArea commentArea = new TextArea();
@@ -164,14 +172,26 @@ final class FinanceAdminViews {
         commentArea.setPrefRowCount(4);
         ComboBox<Reclamation.StatutReclamation> statutCb = new ComboBox<>();
         statutCb.getItems().setAll(Reclamation.StatutReclamation.values());
-        Button saveBtn = new Button("✓ Enregistrer le traitement");
+        statutCb.setMaxWidth(Double.MAX_VALUE);
+        statutCb.setCellFactory(lv -> new ListCell<>() {
+            @Override protected void updateItem(Reclamation.StatutReclamation item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? null : ModuleViews.formatStatusLabel(item.name()));
+            }
+        });
+        statutCb.setButtonCell(statutCb.getCellFactory().call(null));
+
+        Button saveBtn = new Button("Enregistrer le traitement");
         saveBtn.getStyleClass().add("btn-primary");
+        saveBtn.setGraphic(UiIcons.whiteIcon("check-circle"));
+        saveBtn.setGraphicTextGap(8);
         saveBtn.setMaxWidth(Double.MAX_VALUE);
+        saveBtn.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
 
         table.getSelectionModel().selectedItemProperty().addListener((obs, o, r) -> {
             if (r == null) return;
             refTitle.setText(r.getReference());
-            clientInfo.setText("Client : " + store.getClientNameById(r.getIdClient()) + " • " + r.getDateEnregistrement());
+            clientInfo.setText("Client : " + store.getClientNameById(r.getIdClient()) + " • " + ModuleViews.formatDate(r.getDateEnregistrement()));
             descInfo.setText(r.getDescription());
             commentArea.setText(r.getCommentaireTraitement() != null ? r.getCommentaireTraitement() : "");
             statutCb.setValue(r.getStatut());
@@ -210,21 +230,33 @@ final class FinanceAdminViews {
         double totalDepenses = store.getDepenses().stream().mapToDouble(Depense::getMontant).sum();
         double marge = totalRecu - totalDepenses;
 
-        TilePane kpis = new TilePane(14, 14,
-                metricCard("PAIEMENTS REÇUS", ModuleViews.formatMoney(totalRecu)),
-                metricCard("DÉPENSES TOTALES", ModuleViews.formatMoney(totalDepenses)),
-                metricCard("SOLDE NET", ModuleViews.formatMoney(marge))
-        );
+        VBox cardRecu = metricCard("PAIEMENTS REÇUS", ModuleViews.formatMoney(totalRecu), false);
+        VBox cardDep = metricCard("DÉPENSES TOTALES", ModuleViews.formatMoney(totalDepenses), false);
+        VBox cardSolde = metricCard("SOLDE NET", ModuleViews.formatMoney(marge), true);
+        UiAnimations.staggerFadeSlideIn(java.util.List.of(cardRecu, cardDep, cardSolde), 45);
+
+        TilePane kpis = new TilePane(14, 14, cardRecu, cardDep, cardSolde);
         kpis.setPrefColumns(3);
 
         Map<String, Long> byStatus = store.getDemandes().stream()
-                .collect(Collectors.groupingBy(d -> d.getStatut().name(), Collectors.counting()));
+                .collect(Collectors.groupingBy(d -> ModuleViews.formatStatusLabel(d.getStatut().name()), Collectors.counting()));
         PieChart pie = new PieChart(FXCollections.observableArrayList(
                 byStatus.entrySet().stream()
                         .map(en -> new PieChart.Data(en.getKey() + " (" + en.getValue() + ")", en.getValue()))
                         .collect(Collectors.toList())));
         pie.setTitle("Demandes par statut");
         pie.setMinHeight(260);
+        for (PieChart.Data d : pie.getData()) {
+            d.nodeProperty().addListener((o, ov, nv) -> {
+                if (nv != null) {
+                    Tooltip.install(nv, new Tooltip(d.getName()));
+                    nv.setStyle("-fx-cursor: hand;");
+                }
+            });
+            if (d.getNode() != null) {
+                Tooltip.install(d.getNode(), new Tooltip(d.getName()));
+            }
+        }
 
         CategoryAxis xAxis = new CategoryAxis();
         NumberAxis yAxis = new NumberAxis();
@@ -234,8 +266,17 @@ final class FinanceAdminViews {
         barChart.setMinHeight(260);
         XYChart.Series<String, Number> series = new XYChart.Series<>();
         store.getPaiements().stream()
-                .collect(Collectors.groupingBy(p -> p.getModePaiement().name(), Collectors.summingDouble(Paiement::getMontantPaye)))
-                .forEach((mode, sum) -> series.getData().add(new XYChart.Data<>(mode, sum)));
+                .collect(Collectors.groupingBy(p -> ModuleViews.formatStatusLabel(p.getModePaiement().name()), Collectors.summingDouble(Paiement::getMontantPaye)))
+                .forEach((mode, sum) -> {
+                    XYChart.Data<String, Number> item = new XYChart.Data<>(mode, sum);
+                    item.nodeProperty().addListener((o, ov, nv) -> {
+                        if (nv != null) {
+                            Tooltip.install(nv, new Tooltip(mode + " : " + ModuleViews.formatMoney(sum)));
+                            nv.setStyle("-fx-cursor: hand;");
+                        }
+                    });
+                    series.getData().add(item);
+                });
         barChart.getData().add(series);
 
         TilePane charts = new TilePane(16, 16, wrapCard(pie), wrapCard(barChart));
@@ -267,13 +308,13 @@ final class FinanceAdminViews {
         TableView<Utilisateur> table = ModuleViews.styledTable();
         table.setItems(store.getUtilisateurs());
         table.getColumns().addAll(
-                ModuleViews.col("Utilisateur", u -> u.getPrenom() + " " + u.getNom()),
-                ModuleViews.col("Identifiant", Utilisateur::getLogin),
-                ModuleViews.col("Email", Utilisateur::getEmail),
+                ModuleViews.col("Utilisateur", u -> u.getPrenom() + " " + u.getNom(), 140, 175, 0),
+                ModuleViews.col("Identifiant", Utilisateur::getLogin, 100, 120, 145),
+                ModuleViews.col("Email", Utilisateur::getEmail, 160, 210, 0),
                 ModuleViews.col("Rôle", u -> {
                     Role r = store.findRoleById(u.getIdRole());
-                    return r != null ? r.getNom() : "-";
-                }),
+                    return r != null ? ModuleViews.formatStatusLabel(r.getNom()) : "-";
+                }, 130, 155, 180),
                 ModuleViews.statusCol("Statut", u -> u.isActif() ? "ACTIF" : "INACTIF")
         );
         VBox.setVgrow(table, Priority.ALWAYS);
@@ -301,19 +342,25 @@ final class FinanceAdminViews {
         matrix.setHgap(18);
         matrix.setVgap(10);
 
+        java.util.List<VBox> allRoleCards = new java.util.ArrayList<>();
         Runnable[] showRole = new Runnable[1];
         for (Role role : store.getRoles()) {
             VBox roleCard = new VBox(4);
-            roleCard.setStyle("-fx-padding: 10 12 10 12; -fx-background-color: #F8FAFC; -fx-border-color: #DCE6E3; -fx-border-radius: 8; -fx-background-radius: 8; -fx-cursor: hand;");
-            Label rn = new Label(role.getNom().replace("_", " "));
+            roleCard.getStyleClass().add("role-card");
+            Label rn = new Label(ModuleViews.formatStatusLabel(role.getNom()));
             rn.setStyle("-fx-font-weight: bold; -fx-text-fill: #134E46;");
             Label rd = new Label(role.getDescription());
             rd.setWrapText(true);
             rd.setStyle("-fx-font-size: 11px; -fx-text-fill: #6B7280;");
             roleCard.getChildren().addAll(rn, rd);
+            allRoleCards.add(roleCard);
 
             roleCard.setOnMouseClicked(e -> {
-                matrixTitle.setText("Permissions — " + role.getNom().replace("_", " "));
+                for (VBox rc : allRoleCards) {
+                    rc.getStyleClass().remove("role-card-active");
+                }
+                roleCard.getStyleClass().add("role-card-active");
+                matrixTitle.setText("Permissions — " + ModuleViews.formatStatusLabel(role.getNom()));
                 matrix.getChildren().clear();
                 matrix.addRow(0, boldLbl("MODULE"), boldLbl("CONSULTER"), boldLbl("AJOUTER"), boldLbl("MODIFIER"), boldLbl("SUPPRIMER"));
                 String[] modules = {"Clients", "Demandes", "Devis", "Réservations", "Flotte & Équipes", "Paiements", "Réclamations", "Administration"};
@@ -325,6 +372,7 @@ final class FinanceAdminViews {
                     CheckBox c4 = new CheckBox(); c4.setSelected(isAdmin);
                     matrix.addRow(i + 1, new Label(modules[i]), c1, c2, c3, c4);
                 }
+                UiAnimations.fadeSlideIn(matrix, 6, 150);
             });
             rolesList.getChildren().add(roleCard);
             if (showRole[0] == null) {
@@ -363,13 +411,23 @@ final class FinanceAdminViews {
         cTitle.getStyleClass().add("section-title");
 
         GridPane form = new GridPane();
-        form.setHgap(12); form.setVgap(10);
+        form.setHgap(14); form.setVgap(10);
+        ColumnConstraints cLabel = new ColumnConstraints();
+        cLabel.setMinWidth(145);
+        ColumnConstraints cField = new ColumnConstraints();
+        cField.setHgrow(Priority.ALWAYS);
+        cField.setFillWidth(true);
+        form.getColumnConstraints().addAll(cLabel, cField);
+
         TextField nomF = new TextField("ALLÔCAMION CI");
         TextField telF = new TextField("+225 27 22 00 11 22");
         TextField emailF = new TextField("contact@allocamion.ci");
         TextField deviseF = new TextField("Franc CFA (FCFA)");
         TextField tvaF = new TextField("18");
         TextField validF = new TextField("15");
+        for (TextField tf : new TextField[]{nomF, telF, emailF, deviseF, tvaF, validF}) {
+            tf.setMaxWidth(Double.MAX_VALUE);
+        }
 
         form.addRow(0, new Label("Nom commercial"), nomF);
         form.addRow(1, new Label("Téléphone support"), telF);
@@ -419,9 +477,13 @@ final class FinanceAdminViews {
         return l;
     }
 
-    private static VBox metricCard(String label, String value) {
+    private static VBox metricCard(String label, String value, boolean accent) {
         VBox box = new VBox(6);
         box.getStyleClass().add("kpi-card");
+        if (accent) {
+            box.getStyleClass().add("kpi-card-accent");
+        }
+        UiAnimations.addHoverLift(box);
         Label l = new Label(label); l.getStyleClass().add("kpi-label");
         Label v = new Label(value); v.getStyleClass().add("kpi-value");
         box.getChildren().addAll(l, v);
