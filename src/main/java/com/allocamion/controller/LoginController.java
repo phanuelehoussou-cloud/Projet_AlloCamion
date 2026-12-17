@@ -24,7 +24,10 @@ public class LoginController {
     @FXML private TextField loginField;
     @FXML private PasswordField passwordField;
     @FXML private TextField visiblePasswordField;
+    @FXML private StackPane userIconSlot;
+    @FXML private StackPane lockIconSlot;
     @FXML private Button togglePasswordBtn;
+    @FXML private Button loginSubmitBtn;
     @FXML private Label errorLabel;
 
     private boolean passwordVisible = false;
@@ -35,10 +38,20 @@ public class LoginController {
         passwordField.setText("allocamion2026");
 
         visiblePasswordField.textProperty().bindBidirectional(passwordField.textProperty());
+        userIconSlot.getChildren().setAll(UiIcons.coloredIcon("user", "#64748B"));
+        lockIconSlot.getChildren().setAll(UiIcons.coloredIcon("lock", "#64748B"));
         togglePasswordBtn.setGraphic(UiIcons.coloredIcon("eye", "#226C65"));
+        loginSubmitBtn.setGraphic(UiIcons.whiteIcon("lock"));
+        loginSubmitBtn.setGraphicTextGap(10);
 
         loginRoot.widthProperty().addListener((obs, oldW, newW) -> applyResponsiveLayout(newW.doubleValue()));
         applyResponsiveLayout(loginRoot.getWidth() > 0 ? loginRoot.getWidth() : 1080);
+    }
+
+    @FXML
+    private void handleForgotPassword() {
+        ModuleViews.showInfo("Réinitialisation du mot de passe",
+                "Contactez l'administrateur ALLÔCAMION pour réinitialiser votre accès.\nCompte démo : admin / allocamion2026");
     }
 
     @FXML

@@ -10,21 +10,23 @@
       fx:controller="com.allocamion.controller.LoginController"
       styleClass="login-root">
 
-    <!-- Panneau gauche Figma Écran 01 -->
-    <VBox fx:id="brandPane" styleClass="login-brand-pane" prefWidth="440" minWidth="320" maxWidth="500"
-          spacing="18" alignment="CENTER_LEFT" HBox.hgrow="SOMETIMES">
-        <StackPane styleClass="logo-box" maxWidth="230">
-            <ImageView fitWidth="200" preserveRatio="true" smooth="true">
+    <!-- Panneau gauche : identité ALLÔCAMION -->
+    <VBox fx:id="brandPane" styleClass="login-brand-pane" prefWidth="440" minWidth="340" maxWidth="500"
+          spacing="20" alignment="CENTER_LEFT" HBox.hgrow="SOMETIMES">
+        <StackPane styleClass="logo-box" maxWidth="205">
+            <ImageView fitWidth="178" preserveRatio="true" smooth="true">
                 <image>
                     <Image url="@/images/logo_allocamion.jpg"/>
                 </image>
             </ImageView>
         </StackPane>
 
-        <Label text="Gérez vos déménagements en toute simplicité." wrapText="true" styleClass="login-brand-headline"/>
-        <Label text="Votre déménagement, notre mission." styleClass="login-brand-slogan" wrapText="true"/>
+        <VBox spacing="8">
+            <Label text="Gérez vos déménagements en toute simplicité." wrapText="true" styleClass="login-brand-headline"/>
+            <Label text="Votre déménagement, notre mission." styleClass="login-brand-slogan" wrapText="true"/>
+        </VBox>
 
-        <VBox spacing="10" style="-fx-padding: 12 0 0 0;">
+        <VBox spacing="11" style="-fx-padding: 6 0 0 0;">
             <HBox spacing="10" alignment="CENTER_LEFT">
                 <Label text="✓" styleClass="login-check"/>
                 <Label text="Suivi centralisé des clients, demandes et devis" wrapText="true" styleClass="login-brand-desc"/>
@@ -40,66 +42,94 @@
         </VBox>
 
         <Region VBox.vgrow="ALWAYS"/>
+
+        <HBox spacing="10">
+            <VBox styleClass="brand-stat-pill" HBox.hgrow="ALWAYS" spacing="2">
+                <Label text="13" style="-fx-text-fill: #FDE9A0; -fx-font-size: 16px; -fx-font-weight: bold;"/>
+                <Label text="Modules" style="-fx-text-fill: #CFE6E2; -fx-font-size: 11px;"/>
+            </VBox>
+            <VBox styleClass="brand-stat-pill" HBox.hgrow="ALWAYS" spacing="2">
+                <Label text="4" style="-fx-text-fill: #FDE9A0; -fx-font-size: 16px; -fx-font-weight: bold;"/>
+                <Label text="Rôles RG12" style="-fx-text-fill: #CFE6E2; -fx-font-size: 11px;"/>
+            </VBox>
+            <VBox styleClass="brand-stat-pill" HBox.hgrow="ALWAYS" spacing="2">
+                <Label text="100%" style="-fx-text-fill: #FDE9A0; -fx-font-size: 16px; -fx-font-weight: bold;"/>
+                <Label text="JavaFX" style="-fx-text-fill: #CFE6E2; -fx-font-size: 11px;"/>
+            </VBox>
+        </HBox>
+
         <Label text="© 2026 ALLÔCAMION — Groupe 4 • Côte d'Ivoire" style="-fx-text-fill: #8FB3AC; -fx-font-size: 11px;"/>
     </VBox>
 
-    <!-- Panneau droit : carte Connexion -->
+    <!-- Panneau droit : carte Connexion compacte et centrée -->
     <ScrollPane fitToWidth="true" fitToHeight="true" hbarPolicy="NEVER" HBox.hgrow="ALWAYS"
-                style="-fx-background: #EFF6F4; -fx-background-color: transparent;">
+                style="-fx-background: #F4F8F7; -fx-background-color: transparent;">
         <StackPane alignment="CENTER">
-            <padding><Insets top="28" right="28" bottom="28" left="28"/></padding>
+            <padding><Insets top="32" right="32" bottom="32" left="32"/></padding>
 
-            <VBox styleClass="login-card" maxWidth="430" prefWidth="395" spacing="14">
-                <StackPane fx:id="compactLogoBox" styleClass="logo-box" maxWidth="170" visible="false" managed="false">
-                    <ImageView fitWidth="145" preserveRatio="true" smooth="true">
+            <VBox styleClass="login-card" maxWidth="430" prefWidth="410" maxHeight="-Infinity" spacing="16">
+                <StackPane fx:id="compactLogoBox" styleClass="logo-box" maxWidth="165" visible="false" managed="false">
+                    <ImageView fitWidth="140" preserveRatio="true" smooth="true">
                         <image>
                             <Image url="@/images/logo_allocamion.jpg"/>
                         </image>
                     </ImageView>
                 </StackPane>
 
-                <Label text="Connexion" styleClass="login-title"/>
-                <Label text="Accédez à votre espace de gestion AllôCamion." wrapText="true" styleClass="login-subtitle"/>
-
-                <VBox spacing="5" style="-fx-padding: 4 0 0 0;">
-                    <Label text="Identifiant" styleClass="form-label"/>
-                    <TextField fx:id="loginField" promptText="Ex : admin, gestion, logistique, finance"/>
+                <VBox spacing="4">
+                    <Label text="Connexion" styleClass="login-title"/>
+                    <Label text="Accédez à votre espace de gestion AllôCamion." wrapText="true" styleClass="login-subtitle"/>
                 </VBox>
 
-                <VBox spacing="5">
+                <VBox spacing="6">
+                    <Label text="Identifiant" styleClass="form-label"/>
+                    <StackPane alignment="CENTER_LEFT">
+                        <TextField fx:id="loginField" promptText="Ex : admin, gestion, logistique, finance"
+                                   prefHeight="40" style="-fx-padding: 8 12 8 38;"/>
+                        <StackPane fx:id="userIconSlot" mouseTransparent="true" maxWidth="36" prefWidth="36"/>
+                    </StackPane>
+                </VBox>
+
+                <VBox spacing="6">
                     <Label text="Mot de passe" styleClass="form-label"/>
-                    <StackPane alignment="CENTER_RIGHT">
+                    <StackPane alignment="CENTER_LEFT">
                         <PasswordField fx:id="passwordField" promptText="••••••••••••" onAction="#handleLogin"
-                                       style="-fx-padding: 7 38 7 11;"/>
+                                       prefHeight="40" style="-fx-padding: 8 40 8 38;"/>
                         <TextField fx:id="visiblePasswordField" promptText="Entrez votre mot de passe" onAction="#handleLogin"
-                                   visible="false" managed="false" style="-fx-padding: 7 38 7 11;"/>
+                                   prefHeight="40" visible="false" managed="false" style="-fx-padding: 8 40 8 38;"/>
+                        <StackPane fx:id="lockIconSlot" mouseTransparent="true" maxWidth="36" prefWidth="36"/>
                         <Button fx:id="togglePasswordBtn" onAction="#handleTogglePassword" focusTraversable="false"
-                                style="-fx-background-color: transparent; -fx-cursor: hand; -fx-padding: 4 10 4 6;"/>
+                                StackPane.alignment="CENTER_RIGHT"
+                                style="-fx-background-color: transparent; -fx-cursor: hand; -fx-padding: 6 10 6 6;"/>
                     </StackPane>
                 </VBox>
 
                 <HBox alignment="CENTER_LEFT">
-                    <CheckBox text="Se souvenir de moi" selected="true" style="-fx-font-size: 12px; -fx-text-fill: #4B5563;"/>
+                    <CheckBox text="Se souvenir de moi" selected="true" style="-fx-font-size: 12px; -fx-text-fill: #475569;"/>
                     <Region HBox.hgrow="ALWAYS"/>
-                    <Label text="Mot de passe oublié ?" style="-fx-font-size: 12px; -fx-text-fill: #134E46; -fx-font-weight: bold;"/>
+                    <Hyperlink text="Mot de passe oublié ?" onAction="#handleForgotPassword"/>
                 </HBox>
 
                 <Label fx:id="errorLabel" styleClass="alert-danger-box" wrapText="true" maxWidth="Infinity" visible="false" managed="false"/>
 
-                <Button text="🔒  Se connecter" onAction="#handleLogin" styleClass="btn-primary" maxWidth="Infinity"
-                        style="-fx-padding: 10 16 10 16; -fx-font-size: 14px;"/>
+                <Button fx:id="loginSubmitBtn" text="Se connecter" onAction="#handleLogin" styleClass="btn-primary"
+                        maxWidth="Infinity" prefHeight="42" style="-fx-font-size: 14px;"/>
 
-                <Separator/>
+                <Separator opacity="0.6"/>
 
-                <VBox spacing="6">
-                    <Label text="Accès rapide démo (mot de passe : allocamion2026) :" wrapText="true"
-                           style="-fx-font-size: 11px; -fx-text-fill: #6B7280; -fx-font-weight: bold;"/>
-                    <FlowPane hgap="6" vgap="6">
-                        <Button text="Admin" onAction="#fillAdmin" styleClass="btn-secondary"/>
-                        <Button text="Gestion" onAction="#fillGestion" styleClass="btn-secondary"/>
-                        <Button text="Logistique" onAction="#fillLogistique" styleClass="btn-secondary"/>
-                        <Button text="Finance" onAction="#fillFinance" styleClass="btn-secondary"/>
-                    </FlowPane>
+                <VBox spacing="8">
+                    <Label text="Accès rapide démo (mot de passe : allocamion2026)" wrapText="true"
+                           style="-fx-font-size: 11px; -fx-text-fill: #64748B; -fx-font-weight: bold;"/>
+                    <GridPane hgap="8" vgap="8">
+                        <columnConstraints>
+                            <ColumnConstraints percentWidth="50"/>
+                            <ColumnConstraints percentWidth="50"/>
+                        </columnConstraints>
+                        <Button text="Administrateur" onAction="#fillAdmin" styleClass="demo-chip" maxWidth="Infinity" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+                        <Button text="Agent de gestion" onAction="#fillGestion" styleClass="demo-chip" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+                        <Button text="Resp. logistique" onAction="#fillLogistique" styleClass="demo-chip" maxWidth="Infinity" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+                        <Button text="Agent financier" onAction="#fillFinance" styleClass="demo-chip" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                    </GridPane>
                 </VBox>
             </VBox>
         </StackPane>
