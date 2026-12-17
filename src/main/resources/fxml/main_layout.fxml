@@ -28,7 +28,7 @@
             </ScrollPane>
 
             <Separator opacity="0.2"/>
-            <Button text="Déconnexion" onAction="#handleLogout" styleClass="btn-accent" maxWidth="Infinity"/>
+            <Button fx:id="logoutBtn" text="Déconnexion" onAction="#handleLogout" styleClass="btn-accent" maxWidth="Infinity"/>
         </VBox>
     </left>
 

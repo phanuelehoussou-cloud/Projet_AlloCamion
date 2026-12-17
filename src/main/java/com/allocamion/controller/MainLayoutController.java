@@ -25,6 +25,7 @@ public class MainLayoutController {
     @FXML private BorderPane mainRoot;
     @FXML private VBox sidebar;
     @FXML private VBox navMenuBox;
+    @FXML private Button logoutBtn;
     @FXML private Label pageTitleLabel;
     @FXML private Label breadcrumbLabel;
     @FXML private TextField globalSearchField;
@@ -47,6 +48,10 @@ public class MainLayoutController {
             avatarInitials.setText(init.toUpperCase());
         }
         buildNavigationMenu();
+        if (logoutBtn != null) {
+            logoutBtn.setGraphic(UiIcons.whiteIcon("logout"));
+            logoutBtn.setGraphicTextGap(10);
+        }
         navigateTo("dashboard");
 
         mainRoot.widthProperty().addListener((obs, oldW, newW) -> {
@@ -76,29 +81,29 @@ public class MainLayoutController {
         navButtons.clear();
 
         addSection("PRINCIPAL");
-        addNavItem("dashboard", "◫   Tableau de bord");
-        addNavItem("demandes", "☰   Demandes");
-        addNavItem("reservations", "◷   Réservations");
-        addNavItem("calendrier", "▦   Calendrier");
-        addNavItem("prestations", "◈   Suivi des prestations");
+        addNavItem("dashboard", "Tableau de bord");
+        addNavItem("demandes", "Demandes");
+        addNavItem("reservations", "Réservations");
+        addNavItem("calendrier", "Calendrier");
+        addNavItem("prestations", "Suivi des prestations");
 
         addSection("GESTION");
-        addNavItem("clients", "◉   Clients");
-        addNavItem("transporteurs", "➤   Transporteurs");
-        addNavItem("vehicules", "▣   Véhicules");
-        addNavItem("manutentionnaires", "✦   Manutentionnaires");
+        addNavItem("clients", "Clients");
+        addNavItem("transporteurs", "Transporteurs");
+        addNavItem("vehicules", "Véhicules");
+        addNavItem("manutentionnaires", "Manutentionnaires");
 
         addSection("FINANCES");
-        addNavItem("devis", "▤   Devis");
-        addNavItem("paiements", "◈   Paiements");
-        addNavItem("reclamations", "⚑   Réclamations");
-        addNavItem("stats", "◩   Statistiques");
+        addNavItem("devis", "Devis");
+        addNavItem("paiements", "Paiements");
+        addNavItem("reclamations", "Réclamations");
+        addNavItem("stats", "Statistiques");
 
         if (SessionManager.canAccessModule("utilisateurs")) {
             addSection("ADMINISTRATION");
-            addNavItem("utilisateurs", "◎   Utilisateurs");
-            addNavItem("roles", "⛨   Rôles");
-            addNavItem("parametres", "⚙   Paramètres");
+            addNavItem("utilisateurs", "Utilisateurs");
+            addNavItem("roles", "Rôles");
+            addNavItem("parametres", "Paramètres");
         }
     }
 
@@ -114,6 +119,8 @@ public class MainLayoutController {
         }
         Button btn = new Button(label);
         btn.getStyleClass().add("nav-btn");
+        btn.setGraphic(UiIcons.navIcon(key, false));
+        btn.setGraphicTextGap(12);
         btn.setOnAction(e -> navigateTo(key));
         navButtons.put(key, btn);
         navMenuBox.getChildren().add(btn);
@@ -121,10 +128,12 @@ public class MainLayoutController {
 
     public void navigateTo(String moduleKey) {
         navButtons.forEach((k, btn) -> {
+            boolean isActive = k.equals(moduleKey);
             btn.getStyleClass().remove("nav-btn-active");
-            if (k.equals(moduleKey)) {
+            if (isActive) {
                 btn.getStyleClass().add("nav-btn-active");
             }
+            btn.setGraphic(UiIcons.navIcon(k, isActive));
         });
 
         Node view;
