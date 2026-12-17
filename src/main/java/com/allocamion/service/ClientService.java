@@ -25,12 +25,12 @@ public class ClientService {
         ValidationUtil.exigerNonNull(client.getTypeClient(), "typeClient");
         ValidationUtil.exigerTelephone(client.getTelephone());
 
-        // Le prénom n'est obligatoire que pour un particulier
+        // Le prénom n'est obligatoire que pour un particulier.
         if (client.getTypeClient() == TypeClient.PARTICULIER) {
             ValidationUtil.exigerNonVide(client.getPrenom(), "prenom");
         }
 
-        // Email facultatif, mais s'il est renseigné il doit être valide
+        // Email facultatif, mais s'il est renseigné, il doit être valide
         String email = client.getEmail();
         if (email != null && !email.trim().isEmpty()) {
             ValidationUtil.exigerEmail(email);
