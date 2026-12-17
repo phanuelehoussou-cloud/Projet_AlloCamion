@@ -194,7 +194,7 @@ public class MainLayoutController {
                     .filter(v -> (v.getImmatriculation() + " " + v.getMarque() + " " + v.getModele())
                             .toLowerCase(Locale.ROOT).contains(query))
                     .limit(2)
-                    .forEach(v -> addSearchItem("Véhicule : " + v.getImmatriculation() + " — " + v.getMarque(), "vehicules"));
+                    .forEach(v -> addSearchItem("Véhicule : " + v.getImmatriculation() + " - " + v.getMarque(), "vehicules"));
         }
         if (SessionManager.canAccessModule("transporteurs")) {
             store.getTransporteurs().stream()

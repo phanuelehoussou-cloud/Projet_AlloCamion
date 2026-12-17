@@ -470,7 +470,7 @@ final class CommercialViews {
         demandeCb.setCellFactory(lv -> new ListCell<>() {
             @Override protected void updateItem(DemandeDemenagement item, boolean empty) {
                 super.updateItem(item, empty);
-                setText(empty || item == null ? "" : item.getReference() + " — " + store.getClientNameById(item.getIdClient()));
+                setText(empty || item == null ? "" : item.getReference() + " - " + store.getClientNameById(item.getIdClient()));
             }
         });
         demandeCb.setButtonCell(demandeCb.getCellFactory().call(null));

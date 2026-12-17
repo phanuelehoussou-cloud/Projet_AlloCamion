@@ -1,5 +1,5 @@
 /* =====================================================================
-   ALLÔCAMION — Design System JavaFX Haute Finition
+   ALLÔCAMION - Design System JavaFX Haute Finition
    Charte officielle : #17524E | #226C65 | #EBF7F5 | #FDE9A0 | #D2955A
    Supprime les styles Modena par défaut (halos bleus, scrollbars, etc.)
    ===================================================================== */
@@ -668,12 +668,14 @@
 .modal-close-btn {
     -fx-background-color: #F1F6F5;
     -fx-text-fill: #475569;
-    -fx-font-size: 13px;
+    -fx-font-size: 12px;
     -fx-font-weight: bold;
-    -fx-min-width: 30;
-    -fx-min-height: 30;
-    -fx-max-width: 30;
-    -fx-max-height: 30;
+    -fx-padding: 0;
+    -fx-alignment: CENTER;
+    -fx-min-width: 28;
+    -fx-min-height: 28;
+    -fx-max-width: 28;
+    -fx-max-height: 28;
     -fx-background-radius: 999;
     -fx-cursor: hand;
 }
@@ -873,19 +875,30 @@
 
 /* ---------- KANBAN & CALENDRIER ---------- */
 .kanban-column {
-    -fx-background-color: #EBF4F2;
+    -fx-background-color: #EDF5F3;
     -fx-border-color: #D7E8E4;
-    -fx-border-radius: 12;
-    -fx-background-radius: 12;
+    -fx-border-radius: 14;
+    -fx-background-radius: 14;
     -fx-padding: 12;
+}
+
+.kanban-empty-slot {
+    -fx-background-color: rgba(255, 255, 255, 0.45);
+    -fx-border-color: #C7DDD8;
+    -fx-border-style: dashed;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-padding: 24 12 24 12;
+    -fx-alignment: CENTER;
 }
 
 .kanban-card {
     -fx-background-color: #FFFFFF;
-    -fx-background-radius: 10;
+    -fx-background-radius: 11;
     -fx-border-color: #E2ECE9;
-    -fx-border-radius: 10;
-    -fx-padding: 12 14 12 14;
+    -fx-border-radius: 11;
+    -fx-padding: 12 13 12 13;
+    -fx-cursor: hand;
     -fx-effect: dropshadow(gaussian, rgba(23, 82, 78, 0.06), 8, 0, 0, 2);
 }
 .kanban-card:hover {

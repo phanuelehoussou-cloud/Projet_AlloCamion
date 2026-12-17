@@ -442,7 +442,7 @@ final class LogisticsViews {
             demCb.setCellFactory(lv -> new ListCell<>() {
                 @Override protected void updateItem(DemandeDemenagement item, boolean empty) {
                     super.updateItem(item, empty);
-                    setText(empty || item == null ? "" : item.getReference() + " — " + store.getClientNameById(item.getIdClient()));
+                    setText(empty || item == null ? "" : item.getReference() + " - " + store.getClientNameById(item.getIdClient()));
                 }
             });
             demCb.setButtonCell(demCb.getCellFactory().call(null));
@@ -587,7 +587,23 @@ final class LogisticsViews {
     // ==================== KANBAN PRESTATIONS (Écran 22) ====================
     static Node buildPrestationsKanbanView() {
         MockDataStore store = MockDataStore.getInstance();
-        VBox root = new VBox(14);
+        VBox root = new VBox(12);
+
+        Label totalBadge = new Label();
+        totalBadge.getStyleClass().add("pill-info");
+        CheckBox showCancelledCb = new CheckBox("Afficher annulées");
+        showCancelledCb.setStyle("-fx-font-size: 12px; -fx-text-fill: #475569;");
+
+        Button addBtn = new Button("+ Nouvelle prestation");
+        addBtn.getStyleClass().add("btn-primary");
+        ModuleViews.keepFullWidth(totalBadge, showCancelledCb, addBtn);
+
+        Region barSpacer = new Region();
+        HBox.setHgrow(barSpacer, Priority.ALWAYS);
+        HBox toolbar = new HBox(12, new Label("Suivi opérationnel"), totalBadge, showCancelledCb, barSpacer, addBtn);
+        toolbar.setAlignment(Pos.CENTER_LEFT);
+        toolbar.getStyleClass().add("card");
+        toolbar.setStyle("-fx-padding: 12 16 12 16;");
 
         HBox board = new HBox(12);
         board.setFillHeight(true);
@@ -595,15 +611,34 @@ final class LogisticsViews {
         ScrollPane horizontalScroll = new ScrollPane(board);
         horizontalScroll.setFitToHeight(true);
         horizontalScroll.setFitToWidth(true);
+        horizontalScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        horizontalScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         VBox.setVgrow(horizontalScroll, Priority.ALWAYS);
 
         Runnable[] rebuild = new Runnable[1];
         rebuild[0] = () -> {
             board.getChildren().clear();
-            for (Prestation.EtatPrestation etat : Prestation.EtatPrestation.values()) {
+            long totalCount = store.getPrestations().size();
+            long cancelledCount = store.getPrestations().stream()
+                    .filter(p -> p.getEtat() == Prestation.EtatPrestation.ANNULEE).count();
+            totalBadge.setText(totalCount + (totalCount > 1 ? " prestations" : " prestation"));
+            showCancelledCb.setText("Afficher annulées (" + cancelledCount + ")");
+
+            java.util.List<Prestation.EtatPrestation> columnsToShow = new java.util.ArrayList<>();
+            columnsToShow.add(Prestation.EtatPrestation.PLANIFIEE);
+            columnsToShow.add(Prestation.EtatPrestation.EN_PREPARATION);
+            columnsToShow.add(Prestation.EtatPrestation.EN_COURS);
+            columnsToShow.add(Prestation.EtatPrestation.TERMINEE);
+            if (showCancelledCb.isSelected()) {
+                columnsToShow.add(Prestation.EtatPrestation.ANNULEE);
+            }
+
+            java.util.List<VBox> colNodes = new java.util.ArrayList<>();
+            for (Prestation.EtatPrestation etat : columnsToShow) {
                 VBox colBox = new VBox(10);
                 colBox.getStyleClass().add("kanban-column");
-                colBox.setMinWidth(210);
+                colBox.setMinWidth(178);
+                colBox.setPrefWidth(210);
                 HBox.setHgrow(colBox, Priority.ALWAYS);
 
                 long count = store.getPrestations().stream().filter(p -> p.getEtat() == etat).count();
@@ -614,33 +649,63 @@ final class LogisticsViews {
                 HBox.setHgrow(header.getChildren().get(1), Priority.ALWAYS);
                 colBox.getChildren().add(header);
 
+                String accentColor = switch (etat) {
+                    case PLANIFIEE -> "#17524E";
+                    case EN_PREPARATION -> "#D2955A";
+                    case EN_COURS -> "#D97706";
+                    case TERMINEE -> "#059669";
+                    case ANNULEE -> "#DC2626";
+                };
+
+                boolean hasCards = false;
                 for (Prestation p : store.getPrestations()) {
                     if (p.getEtat() != etat) continue;
+                    hasCards = true;
+
                     VBox card = new VBox(7);
                     card.getStyleClass().add("kanban-card");
+                    card.setStyle("-fx-border-color: #E2ECE9 #E2ECE9 #E2ECE9 " + accentColor + "; -fx-border-width: 1 1 1 3.5;");
                     UiAnimations.addHoverLift(card);
 
-                    Label title = new Label("PRE-" + String.format("%04d", p.getId()) + " • " + store.getClientNameById(p.getIdClient()));
-                    title.setStyle("-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #111827;");
-                    title.setWrapText(true);
+                    Label refLbl = new Label("PRE-" + String.format("%04d", p.getId()));
+                    refLbl.getStyleClass().add("pill-info");
+                    refLbl.setStyle("-fx-font-size: 10.5px; -fx-padding: 2 8 2 8;");
+                    String shortDate = p.getDateDebut() != null
+                            ? p.getDateDebut().format(java.time.format.DateTimeFormatter.ofPattern("dd MMM", Locale.FRANCE))
+                            : "-";
+                    Label dateLbl = new Label(shortDate);
+                    dateLbl.setStyle("-fx-font-size: 10.5px; -fx-text-fill: #64748B; -fx-font-weight: bold;");
+                    ModuleViews.keepFullWidth(refLbl, dateLbl);
+                    Region topSpacer = new Region();
+                    HBox.setHgrow(topSpacer, Priority.ALWAYS);
+                    HBox topRow = new HBox(4, refLbl, topSpacer, dateLbl);
+                    topRow.setAlignment(Pos.CENTER_LEFT);
+
+                    Label clientLbl = new Label(store.getClientNameById(p.getIdClient()));
+                    clientLbl.setStyle("-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #0F172A;");
+                    clientLbl.setWrapText(true);
 
                     Label vehLbl = new Label(store.getVehiculeLabelById(p.getIdVehicule()));
                     vehLbl.setStyle("-fx-font-size: 11px; -fx-text-fill: #17524E; -fx-font-weight: bold;");
                     vehLbl.setWrapText(true);
                     HBox vehRow = new HBox(6, UiIcons.coloredIcon("vehicules", "#17524E"), vehLbl);
                     vehRow.setAlignment(Pos.CENTER_LEFT);
+                    vehRow.setStyle("-fx-background-color: #F4F8F7; -fx-background-radius: 7; -fx-padding: 5 8 5 8;");
 
-                    Label obs = new Label(p.getObservations() != null ? p.getObservations() : "");
-                    obs.setStyle("-fx-font-size: 11px; -fx-text-fill: #6B7280;");
+                    Label obs = new Label(p.getObservations() != null && !p.getObservations().isBlank()
+                            ? p.getObservations() : "Aucune observation");
+                    obs.setStyle("-fx-font-size: 11px; -fx-text-fill: #64748B;");
                     obs.setWrapText(true);
 
-                    card.getChildren().addAll(title, vehRow, obs);
+                    card.getChildren().addAll(topRow, clientLbl, vehRow, obs);
 
                     if (etat != Prestation.EtatPrestation.TERMINEE && etat != Prestation.EtatPrestation.ANNULEE) {
-                        Button nextBtn = new Button("Avancer →");
+                        Button nextBtn = new Button(etat == Prestation.EtatPrestation.EN_COURS ? "Clôturer ✓" : "Avancer →");
                         nextBtn.getStyleClass().add("btn-secondary");
-                        nextBtn.setStyle("-fx-font-size: 11px; -fx-padding: 4 10 4 10;");
+                        nextBtn.setStyle("-fx-font-size: 11px; -fx-padding: 5 10 5 10;");
+                        ModuleViews.keepFullWidth(nextBtn);
                         nextBtn.setOnAction(ev -> {
+                            ev.consume();
                             if (p.getEtat() == Prestation.EtatPrestation.PLANIFIEE) p.setEtat(Prestation.EtatPrestation.EN_PREPARATION);
                             else if (p.getEtat() == Prestation.EtatPrestation.EN_PREPARATION) p.setEtat(Prestation.EtatPrestation.EN_COURS);
                             else if (p.getEtat() == Prestation.EtatPrestation.EN_COURS) {
@@ -649,16 +714,113 @@ final class LogisticsViews {
                             }
                             rebuild[0].run();
                         });
-                        card.getChildren().add(nextBtn);
+
+                        Button cancelBtn = new Button("✕");
+                        cancelBtn.getStyleClass().add("modal-close-btn");
+                        cancelBtn.setTooltip(new Tooltip("Annuler cette prestation"));
+                        cancelBtn.setOnAction(ev -> {
+                            ev.consume();
+                            if (UiDialogs.confirm("Annuler la prestation ?",
+                                    "La prestation PRE-" + String.format("%04d", p.getId()) + " passera en statut Annulée.",
+                                    "Annuler la prestation", "Retour", "reclamations", true)) {
+                                p.setEtat(Prestation.EtatPrestation.ANNULEE);
+                                rebuild[0].run();
+                            }
+                        });
+
+                        Region actSpacer = new Region();
+                        HBox.setHgrow(actSpacer, Priority.ALWAYS);
+                        HBox actions = new HBox(6, nextBtn, actSpacer, cancelBtn);
+                        actions.setAlignment(Pos.CENTER_LEFT);
+                        actions.setStyle("-fx-padding: 6 0 0 0; -fx-border-color: #EEF4F2 transparent transparent transparent; -fx-border-width: 1 0 0 0;");
+                        card.getChildren().add(actions);
                     }
+
+                    card.setOnMouseClicked(ev -> {
+                        if (ev.getClickCount() == 2) {
+                            ModuleViews.showInfo("Prestation PRE-" + String.format("%04d", p.getId()),
+                                    "Client : " + store.getClientNameById(p.getIdClient())
+                                            + "\nVéhicule : " + store.getVehiculeLabelById(p.getIdVehicule())
+                                            + "\nDébut : " + ModuleViews.formatDateTime(p.getDateDebut())
+                                            + "\nFin : " + ModuleViews.formatDateTime(p.getDateFin())
+                                            + "\nÉtat : " + ModuleViews.formatStatusLabel(p.getEtat().name())
+                                            + "\nObservations : " + (p.getObservations() != null ? p.getObservations() : "-"));
+                        }
+                    });
+
                     colBox.getChildren().add(card);
                 }
+
+                if (!hasCards) {
+                    VBox emptySlot = new VBox(4);
+                    emptySlot.getStyleClass().add("kanban-empty-slot");
+                    Label emptyLbl = new Label("Aucune prestation");
+                    emptyLbl.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #94A3B8; -fx-font-weight: bold;");
+                    emptySlot.getChildren().add(emptyLbl);
+                    colBox.getChildren().add(emptySlot);
+                }
+
+                colNodes.add(colBox);
                 board.getChildren().add(colBox);
             }
+            UiAnimations.staggerFadeSlideIn(colNodes, 35);
         };
+
+        showCancelledCb.selectedProperty().addListener((o, ov, nv) -> rebuild[0].run());
+
+        addBtn.setOnAction(e -> {
+            java.util.List<Vehicule> dispoVehs = store.getVehicules().stream()
+                    .filter(Vehicule::isDisponible).toList();
+            if (dispoVehs.isEmpty()) {
+                ModuleViews.showError("Aucun véhicule disponible (RG05)",
+                        "Tous les véhicules sont actuellement indisponibles. Libérez un véhicule avant de planifier une prestation.");
+                return;
+            }
+            GridPane g = new GridPane();
+            ComboBox<Client> clientCb = new ComboBox<>(store.getClients());
+            clientCb.setCellFactory(lv -> new ListCell<>() {
+                @Override protected void updateItem(Client item, boolean empty) {
+                    super.updateItem(item, empty);
+                    setText(empty || item == null ? "" : item.getNom() + " " + item.getPrenom());
+                }
+            });
+            clientCb.setButtonCell(clientCb.getCellFactory().call(null));
+            if (!store.getClients().isEmpty()) clientCb.setValue(store.getClients().get(0));
+
+            ComboBox<Vehicule> vehCb = new ComboBox<>(javafx.collections.FXCollections.observableArrayList(dispoVehs));
+            vehCb.setCellFactory(lv -> new ListCell<>() {
+                @Override protected void updateItem(Vehicule item, boolean empty) {
+                    super.updateItem(item, empty);
+                    setText(empty || item == null ? "" : item.getImmatriculation() + " - " + item.getMarque() + " " + item.getModele());
+                }
+            });
+            vehCb.setButtonCell(vehCb.getCellFactory().call(null));
+            vehCb.setValue(dispoVehs.get(0));
+
+            TextArea obsF = new TextArea();
+            obsF.setPromptText("Instructions équipe terrain...");
+            obsF.setPrefRowCount(3);
+            obsF.setWrapText(true);
+
+            g.addRow(0, new Label("Client *"), clientCb);
+            g.addRow(1, new Label("Véhicule disponible (RG05) *"), vehCb);
+            g.addRow(2, new Label("Observations"), obsF);
+
+            UiDialogs.showForm("Nouvelle prestation", g, () -> {
+                if (clientCb.getValue() == null) return "Veuillez sélectionner un client.";
+                if (vehCb.getValue() == null) return "Veuillez sélectionner un véhicule disponible.";
+                int idRes = store.getReservations().isEmpty() ? 1 : store.getReservations().get(0).getId();
+                store.getPrestations().add(new Prestation(
+                        store.nextId(), clientCb.getValue().getId(), idRes, vehCb.getValue().getId(),
+                        LocalDateTime.now(), null, Prestation.EtatPrestation.PLANIFIEE, obsF.getText().trim()));
+                rebuild[0].run();
+                return null;
+            });
+        });
+
         rebuild[0].run();
 
-        root.getChildren().addAll(horizontalScroll,
+        root.getChildren().addAll(toolbar, horizontalScroll,
                 ModuleViews.rgCallout("RG11 : Une prestation terminée ne peut pas repasser en cours."));
         return root;
     }

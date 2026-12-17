@@ -194,23 +194,47 @@ final class FinanceAdminViews {
     static Node buildReclamationsView() {
         MockDataStore store = MockDataStore.getInstance();
         SplitPane split = new SplitPane();
-        split.setDividerPositions(0.62);
+        split.setDividerPositions(0.56);
 
         VBox leftCard = new VBox(12);
         leftCard.getStyleClass().add("card");
 
         TableView<Reclamation> table = ModuleViews.styledTable();
         table.setItems(store.getReclamations());
-        TableColumn<Reclamation, String> colStat = ModuleViews.statusCol("Statut", r -> r.getStatut() != null ? r.getStatut().name() : "-");
-        colStat.setMinWidth(105); colStat.setPrefWidth(118); colStat.setMaxWidth(135);
+        table.setPlaceholder(new Label("Aucune réclamation enregistrée."));
 
-        table.getColumns().addAll(
-                ModuleViews.col("Référence", Reclamation::getReference, 105, 118, 135),
-                ModuleViews.col("Client", r -> store.getClientNameById(r.getIdClient()), 120, 145, 0),
-                ModuleViews.col("Problème", Reclamation::getDescription, 160, 220, 0),
-                ModuleViews.col("Date", r -> ModuleViews.formatDate(r.getDateEnregistrement()), 88, 96, 110),
-                colStat
-        );
+        TableColumn<Reclamation, String> colRec =
+                ModuleViews.col("Réclamation", r -> r.getReference() + "\n" + store.getClientNameById(r.getIdClient()), 175, 220, 0);
+        colRec.setCellFactory(tc -> new TableCell<>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setGraphic(null);
+                    setText(null);
+                } else {
+                    String[] parts = item.split("\n", 2);
+                    Label refLbl = new Label(parts[0]);
+                    refLbl.setStyle("-fx-font-weight: bold; -fx-font-size: 12.5px; -fx-text-fill: #17524E;");
+                    Label cliLbl = new Label(parts.length > 1 ? parts[1] : "");
+                    cliLbl.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #475569;");
+                    VBox box = new VBox(1, refLbl, cliLbl);
+                    box.setAlignment(Pos.CENTER_LEFT);
+                    setText(null);
+                    setGraphic(box);
+                }
+            }
+        });
+
+        TableColumn<Reclamation, String> colDate =
+                ModuleViews.col("Date", r -> ModuleViews.formatDate(r.getDateEnregistrement()), 92, 98, 112);
+        TableColumn<Reclamation, String> colStat =
+                ModuleViews.statusCol("Statut", r -> r.getStatut() != null ? r.getStatut().name() : "-");
+        colStat.setMinWidth(105);
+        colStat.setPrefWidth(116);
+        colStat.setMaxWidth(135);
+
+        table.getColumns().addAll(colRec, colDate, colStat);
         VBox.setVgrow(table, Priority.ALWAYS);
 
         Button addRecBtn = new Button("+ Nouvelle");
@@ -275,15 +299,28 @@ final class FinanceAdminViews {
         // Panneau droit de traitement (Figma Écran 23)
         VBox detailCard = new VBox(12);
         detailCard.getStyleClass().add("card");
+
         Label refTitle = new Label("Sélectionnez une réclamation");
         refTitle.getStyleClass().add("section-title");
+        StackPane statusBadgeSlot = new StackPane();
+        Region titleSpacer = new Region();
+        HBox.setHgrow(titleSpacer, Priority.ALWAYS);
+        HBox detailHeader = new HBox(8, refTitle, titleSpacer, statusBadgeSlot);
+        detailHeader.setAlignment(Pos.CENTER_LEFT);
+
         Label clientInfo = new Label("");
         clientInfo.setStyle("-fx-font-size: 12px; -fx-text-fill: #64748B;");
+
+        Label descTitle = new Label("Problème signalé");
+        descTitle.getStyleClass().add("form-label");
         Label descInfo = new Label("");
         descInfo.setWrapText(true);
-        TextArea commentArea = new TextArea();
-        commentArea.setPromptText("Commentaire de traitement...");
-        commentArea.setPrefRowCount(4);
+        descInfo.setStyle("-fx-font-size: 13px; -fx-text-fill: #1E293B;");
+        VBox descBox = new VBox(4, descTitle, descInfo);
+        descBox.setStyle("-fx-background-color: #F8FBFA; -fx-border-color: #E2ECE9; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 12 14 12 14;");
+
+        Label statutLbl = new Label("Changer le statut");
+        statutLbl.getStyleClass().add("form-label");
         ComboBox<Reclamation.StatutReclamation> statutCb = new ComboBox<>();
         statutCb.getItems().setAll(Reclamation.StatutReclamation.values());
         statutCb.setMaxWidth(Double.MAX_VALUE);
@@ -295,6 +332,14 @@ final class FinanceAdminViews {
         });
         statutCb.setButtonCell(statutCb.getCellFactory().call(null));
 
+        Label commentLbl = new Label("Commentaire de traitement");
+        commentLbl.getStyleClass().add("form-label");
+        TextArea commentArea = new TextArea();
+        commentArea.setPromptText("Commentaire de traitement...");
+        commentArea.setPrefRowCount(4);
+        commentArea.setWrapText(true);
+        VBox.setVgrow(commentArea, Priority.SOMETIMES);
+
         Button saveBtn = new Button("Enregistrer le traitement");
         saveBtn.getStyleClass().add("btn-primary");
         saveBtn.setGraphic(UiIcons.whiteIcon("check-circle"));
@@ -303,8 +348,16 @@ final class FinanceAdminViews {
         saveBtn.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
 
         table.getSelectionModel().selectedItemProperty().addListener((obs, o, r) -> {
-            if (r == null) return;
+            if (r == null) {
+                refTitle.setText("Sélectionnez une réclamation");
+                statusBadgeSlot.getChildren().clear();
+                clientInfo.setText("");
+                descInfo.setText("");
+                commentArea.clear();
+                return;
+            }
             refTitle.setText(r.getReference());
+            statusBadgeSlot.getChildren().setAll(ModuleViews.statusPill(r.getStatut() != null ? r.getStatut().name() : "-"));
             clientInfo.setText("Client : " + store.getClientNameById(r.getIdClient()) + " • " + ModuleViews.formatDate(r.getDateEnregistrement()));
             descInfo.setText(r.getDescription());
             commentArea.setText(r.getCommentaireTraitement() != null ? r.getCommentaireTraitement() : "");
@@ -313,9 +366,10 @@ final class FinanceAdminViews {
 
         saveBtn.setOnAction(e -> {
             Reclamation r = table.getSelectionModel().getSelectedItem();
-            if (r == null) { ModuleViews.showInfo("Sélection requise", "Sélectionnez une réclamation."); return; }
+            if (r == null) return;
             r.setStatut(statutCb.getValue());
             r.setCommentaireTraitement(commentArea.getText().trim());
+            statusBadgeSlot.getChildren().setAll(ModuleViews.statusPill(r.getStatut() != null ? r.getStatut().name() : "-"));
             table.refresh();
             ModuleViews.showInfo("Traitement enregistré", "La réclamation " + r.getReference() + " a été mise à jour.");
         });
@@ -324,9 +378,8 @@ final class FinanceAdminViews {
             table.getSelectionModel().select(0);
         }
 
-        detailCard.getChildren().addAll(refTitle, clientInfo, descInfo, new Separator(),
-                new Label("Changer le statut"), statutCb,
-                new Label("Commentaire de traitement"), commentArea, saveBtn);
+        detailCard.getChildren().addAll(detailHeader, clientInfo, descBox, new Separator(),
+                statutLbl, statutCb, commentLbl, commentArea, saveBtn);
 
         split.getItems().addAll(leftCard, detailCard);
         return split;
@@ -567,7 +620,7 @@ final class FinanceAdminViews {
                     rc.getStyleClass().remove("role-card-active");
                 }
                 roleCard.getStyleClass().add("role-card-active");
-                matrixTitle.setText("Permissions — " + ModuleViews.formatStatusLabel(role.getNom()));
+                matrixTitle.setText("Permissions - " + ModuleViews.formatStatusLabel(role.getNom()));
                 matrix.getChildren().clear();
                 matrix.addRow(0, boldLbl("MODULE"), boldLbl("CONSULTER"), boldLbl("AJOUTER"), boldLbl("MODIFIER"), boldLbl("SUPPRIMER"));
                 String[] modules = {"Clients", "Demandes", "Devis", "Réservations", "Flotte & Équipes", "Paiements", "Réclamations", "Administration"};
