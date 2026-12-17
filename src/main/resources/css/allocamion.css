@@ -989,33 +989,76 @@
 
 .calendar-cell {
     -fx-background-color: #FFFFFF;
-    -fx-border-color: #E2ECE9;
-    -fx-border-width: 0.5;
-    -fx-padding: 8;
-    -fx-min-height: 86;
+    -fx-border-color: #E6F0ED;
+    -fx-border-width: 0.6;
+    -fx-padding: 8 8 8 8;
+    -fx-min-height: 96;
+}
+.calendar-cell:hover {
+    -fx-background-color: #FAFCFB;
+}
+.calendar-cell-weekend {
+    -fx-background-color: #F7FAF9;
+}
+.calendar-cell-outside {
+    -fx-background-color: #F3F7F6;
+    -fx-opacity: 0.62;
+}
+.calendar-cell-today {
+    -fx-background-color: #EFF9F6;
+    -fx-border-color: #17524E;
+    -fx-border-width: 1.4;
 }
 
 .calendar-header-cell {
-    -fx-background-color: #F8FBFA;
-    -fx-border-color: #E2ECE9;
-    -fx-border-width: 0.5;
+    -fx-background-color: #F2F8F6;
+    -fx-border-color: #DCECE8;
+    -fx-border-width: 0.6;
     -fx-padding: 10 6 10 6;
     -fx-alignment: CENTER;
     -fx-font-size: 11px;
     -fx-font-weight: bold;
-    -fx-text-fill: #64748B;
+    -fx-text-fill: #17524E;
 }
 
-.calendar-pill {
-    -fx-background-color: #EBF7F5;
-    -fx-text-fill: #17524E;
-    -fx-font-size: 10px;
+.cal-ev {
+    -fx-font-size: 10.5px;
     -fx-font-weight: bold;
     -fx-padding: 4 7 4 7;
     -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-border-width: 0 0 0 3;
     -fx-cursor: hand;
 }
-.calendar-pill:hover {
-    -fx-background-color: #17524E;
-    -fx-text-fill: #FFFFFF;
+.cal-ev-planned {
+    -fx-background-color: #EBF7F5;
+    -fx-border-color: #17524E;
+    -fx-text-fill: #17524E;
+}
+.cal-ev-planned:hover {
+    -fx-background-color: #D5EEE9;
+}
+.cal-ev-progress {
+    -fx-background-color: #FEF3C7;
+    -fx-border-color: #D97706;
+    -fx-text-fill: #92400E;
+}
+.cal-ev-progress:hover {
+    -fx-background-color: #FDE68A;
+}
+.cal-ev-done {
+    -fx-background-color: #ECFDF5;
+    -fx-border-color: #059669;
+    -fx-text-fill: #047857;
+}
+.cal-ev-done:hover {
+    -fx-background-color: #D1FAE5;
+}
+.cal-ev-cancelled {
+    -fx-background-color: #FEF2F2;
+    -fx-border-color: #DC2626;
+    -fx-text-fill: #B91C1C;
+}
+.cal-ev-cancelled:hover {
+    -fx-background-color: #FEE2E2;
 }

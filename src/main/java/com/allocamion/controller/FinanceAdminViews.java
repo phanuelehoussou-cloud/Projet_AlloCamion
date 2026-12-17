@@ -655,7 +655,7 @@ final class FinanceAdminViews {
         VBox barCard = new VBox(8, barHeader, barChart);
         barCard.getStyleClass().add("card");
 
-        TilePane charts = new TilePane(14, 14, donutCard, barCard);
+        TilePane charts = new TilePane(14, 14, barCard, donutCard);
         charts.setPrefColumns(2);
 
         scroll.viewportBoundsProperty().addListener((obs, oldB, newB) -> {

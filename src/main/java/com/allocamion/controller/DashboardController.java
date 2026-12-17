@@ -166,24 +166,26 @@ public class DashboardController {
 
         listTitle.setText("Interventions & Flotte");
         for (Prestation p : store.getPrestations()) {
-            HBox row = new HBox(10);
-            row.setAlignment(Pos.CENTER_LEFT);
+            VBox row = new VBox(5);
             row.getStyleClass().add("recent-op-row");
 
             Label refPill = new Label("PRE-" + String.format("%04d", p.getId()));
             refPill.getStyleClass().add("pill-info");
-
-            VBox info = new VBox(2);
-            Label cliLbl = new Label(store.getClientNameById(p.getIdClient()));
-            cliLbl.setStyle("-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #111827;");
-            Label vehLbl = new Label(store.getVehiculeLabelById(p.getIdVehicule()));
-            vehLbl.setStyle("-fx-font-size: 11px; -fx-text-fill: #64748B;");
-            info.getChildren().addAll(cliLbl, vehLbl);
-
+            ModuleViews.keepFullWidth(refPill);
             Region sp = new Region();
             HBox.setHgrow(sp, Priority.ALWAYS);
             Label statusPill = ModuleViews.statusPill(p.getEtat() != null ? p.getEtat().name() : "-");
-            row.getChildren().addAll(refPill, info, sp, statusPill);
+            HBox topLine = new HBox(8, refPill, sp, statusPill);
+            topLine.setAlignment(Pos.CENTER_LEFT);
+
+            Label cliLbl = new Label(store.getClientNameById(p.getIdClient()));
+            cliLbl.setStyle("-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #0F172A;");
+            cliLbl.setWrapText(true);
+            Label vehLbl = new Label(store.getVehiculeLabelById(p.getIdVehicule()));
+            vehLbl.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #64748B;");
+            vehLbl.setWrapText(true);
+
+            row.getChildren().addAll(topLine, cliLbl, vehLbl);
             row.setOnMouseClicked(e -> MainLayoutController.goTo("prestations"));
             recentOpsList.getChildren().add(row);
         }
@@ -221,25 +223,27 @@ public class DashboardController {
 
         listTitle.setText("Derniers encaissements");
         for (Paiement p : store.getPaiements()) {
-            HBox row = new HBox(10);
-            row.setAlignment(Pos.CENTER_LEFT);
+            VBox row = new VBox(5);
             row.getStyleClass().add("recent-op-row");
 
             Label refPill = new Label(p.getReference());
             refPill.getStyleClass().add("pill-info");
-
-            VBox info = new VBox(2);
-            Label cliLbl = new Label(store.getClientNameById(p.getIdClient()));
-            cliLbl.setStyle("-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #111827;");
-            Label amtLbl = new Label(ModuleViews.formatMoney(p.getMontantPaye()) + " · "
-                    + (p.getModePaiement() != null ? ModuleViews.formatStatusLabel(p.getModePaiement().name()) : "-"));
-            amtLbl.setStyle("-fx-font-size: 11px; -fx-text-fill: #17524E; -fx-font-weight: bold;");
-            info.getChildren().addAll(cliLbl, amtLbl);
-
+            ModuleViews.keepFullWidth(refPill);
             Region sp = new Region();
             HBox.setHgrow(sp, Priority.ALWAYS);
             Label statusPill = ModuleViews.statusPill(p.getStatut() != null ? p.getStatut().name() : "-");
-            row.getChildren().addAll(refPill, info, sp, statusPill);
+            HBox topLine = new HBox(8, refPill, sp, statusPill);
+            topLine.setAlignment(Pos.CENTER_LEFT);
+
+            Label cliLbl = new Label(store.getClientNameById(p.getIdClient()));
+            cliLbl.setStyle("-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #0F172A;");
+            cliLbl.setWrapText(true);
+            Label amtLbl = new Label(ModuleViews.formatMoney(p.getMontantPaye()) + " · "
+                    + (p.getModePaiement() != null ? ModuleViews.formatStatusLabel(p.getModePaiement().name()) : "-"));
+            amtLbl.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #17524E; -fx-font-weight: bold;");
+            amtLbl.setWrapText(true);
+
+            row.getChildren().addAll(topLine, cliLbl, amtLbl);
             row.setOnMouseClicked(e -> MainLayoutController.goTo("paiements"));
             recentOpsList.getChildren().add(row);
         }
@@ -295,25 +299,26 @@ public class DashboardController {
 
     private void populateDemandesRows(MockDataStore store) {
         for (DemandeDemenagement d : store.getDemandes()) {
-            HBox row = new HBox(10);
-            row.setAlignment(Pos.CENTER_LEFT);
+            VBox row = new VBox(5);
             row.getStyleClass().add("recent-op-row");
 
             Label refPill = new Label(d.getReference());
             refPill.getStyleClass().add("pill-info");
-
-            VBox info = new VBox(2);
-            Label clientLbl = new Label(store.getClientNameById(d.getIdClient()));
-            clientLbl.setStyle("-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #111827;");
-            Label routeLbl = new Label(d.getAdresseDepart() + " → " + d.getAdresseArrivee());
-            routeLbl.setStyle("-fx-font-size: 11px; -fx-text-fill: #6B7280;");
-            info.getChildren().addAll(clientLbl, routeLbl);
-
+            ModuleViews.keepFullWidth(refPill);
             Region spacer = new Region();
             HBox.setHgrow(spacer, Priority.ALWAYS);
-
             Label statusPill = ModuleViews.statusPill(d.getStatut() != null ? d.getStatut().name() : "-");
-            row.getChildren().addAll(refPill, info, spacer, statusPill);
+            HBox topLine = new HBox(8, refPill, spacer, statusPill);
+            topLine.setAlignment(Pos.CENTER_LEFT);
+
+            Label clientLbl = new Label(store.getClientNameById(d.getIdClient()));
+            clientLbl.setStyle("-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #0F172A;");
+            clientLbl.setWrapText(true);
+            Label routeLbl = new Label(d.getAdresseDepart() + " → " + d.getAdresseArrivee());
+            routeLbl.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #64748B;");
+            routeLbl.setWrapText(true);
+
+            row.getChildren().addAll(topLine, clientLbl, routeLbl);
 
             if (SessionManager.canAccessModule("demandes")) {
                 Tooltip.install(row, new Tooltip("Voir la demande " + d.getReference()));

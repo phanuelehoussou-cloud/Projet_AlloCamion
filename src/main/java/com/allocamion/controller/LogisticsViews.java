@@ -524,18 +524,39 @@ final class LogisticsViews {
 
         final YearMonth[] currentMonth = { YearMonth.now() };
         Label monthTitle = new Label();
-        monthTitle.getStyleClass().add("section-title");
+        monthTitle.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #17524E;");
+        Label monthCountBadge = new Label();
+        monthCountBadge.getStyleClass().add("pill-info");
 
-        Button prevBtn = new Button("◀"); prevBtn.getStyleClass().add("btn-secondary");
-        Button todayBtn = new Button("Aujourd'hui"); todayBtn.getStyleClass().add("btn-secondary");
-        Button nextBtn = new Button("▶"); nextBtn.getStyleClass().add("btn-secondary");
+        Button prevBtn = new Button("‹");
+        prevBtn.getStyleClass().add("btn-secondary");
+        prevBtn.setStyle("-fx-font-size: 15px; -fx-padding: 4 12 4 12;");
+        Button todayBtn = new Button("Aujourd'hui");
+        todayBtn.getStyleClass().add("btn-secondary");
+        Button nextBtn = new Button("›");
+        nextBtn.getStyleClass().add("btn-secondary");
+        nextBtn.setStyle("-fx-font-size: 15px; -fx-padding: 4 12 4 12;");
+        ModuleViews.keepFullWidth(prevBtn, todayBtn, nextBtn, monthCountBadge);
 
-        HBox topBar = new HBox(8, prevBtn, todayBtn, nextBtn, monthTitle, new Region(),
-                ModuleViews.statusPill("PLANIFIEE"), ModuleViews.statusPill("EN_COURS"));
+        HBox navGroup = new HBox(6, prevBtn, todayBtn, nextBtn);
+        navGroup.setAlignment(Pos.CENTER_LEFT);
+
+        // Légende claire par statut (Planifiée, En cours, Terminée, Annulée)
+        HBox legend = new HBox(8,
+                ModuleViews.statusPill("PLANIFIEE"),
+                ModuleViews.statusPill("EN_COURS"),
+                ModuleViews.statusPill("TERMINEE"),
+                ModuleViews.statusPill("ANNULEE")
+        );
+        legend.setAlignment(Pos.CENTER_RIGHT);
+
+        Region topSpacer = new Region();
+        HBox.setHgrow(topSpacer, Priority.ALWAYS);
+        HBox topBar = new HBox(12, navGroup, monthTitle, monthCountBadge, topSpacer, legend);
         topBar.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(topBar.getChildren().get(4), Priority.ALWAYS);
 
         GridPane grid = new GridPane();
+        grid.setStyle("-fx-background-color: #E6F0ED; -fx-background-radius: 12; -fx-border-color: #DCECE8; -fx-border-radius: 12;");
         for (int i = 0; i < 7; i++) {
             ColumnConstraints cc = new ColumnConstraints();
             cc.setPercentWidth(100.0 / 7.0);
@@ -548,7 +569,7 @@ final class LogisticsViews {
             String mName = ym.getMonth().getDisplayName(TextStyle.FULL, Locale.FRANCE);
             monthTitle.setText(mName.substring(0, 1).toUpperCase() + mName.substring(1) + " " + ym.getYear());
 
-            String[] days = {"LUN.", "MAR.", "MER.", "JEU.", "VEN.", "SAM.", "DIM."};
+            String[] days = {"LUN", "MAR", "MER", "JEU", "VEN", "SAM", "DIM"};
             for (int c = 0; c < 7; c++) {
                 Label h = new Label(days[c]);
                 h.getStyleClass().add("calendar-header-cell");
@@ -556,30 +577,89 @@ final class LogisticsViews {
                 grid.add(h, c, 0);
             }
 
-            LocalDate first = ym.atDay(1);
-            int offset = first.getDayOfWeek().getValue() - 1;
-            int totalDays = ym.lengthOfMonth();
-            int row = 1;
-            int col = offset;
+            LocalDate firstOfMonth = ym.atDay(1);
+            int offset = firstOfMonth.getDayOfWeek().getValue() - 1;
+            LocalDate startCell = firstOfMonth.minusDays(offset);
+            int totalCells = ((offset + ym.lengthOfMonth() + 6) / 7) * 7;
 
-            for (int day = 1; day <= totalDays; day++) {
-                LocalDate date = ym.atDay(day);
-                VBox cell = new VBox(4);
+            int monthEvents = 0;
+            for (int i = 0; i < totalCells; i++) {
+                LocalDate date = startCell.plusDays(i);
+                int row = (i / 7) + 1;
+                int col = i % 7;
+                boolean inMonth = YearMonth.from(date).equals(ym);
+                boolean isToday = date.equals(LocalDate.now());
+                boolean isWeekend = col >= 5;
+
+                VBox cell = new VBox(5);
                 cell.getStyleClass().add("calendar-cell");
-                Label dayNum = new Label(String.valueOf(day));
-                dayNum.setStyle(date.equals(LocalDate.now())
-                        ? "-fx-font-weight: bold; -fx-text-fill: #FFFFFF; -fx-background-color: #134E46; -fx-padding: 2 6 2 6; -fx-background-radius: 999;"
-                        : "-fx-font-weight: bold; -fx-text-fill: #374151;");
-                cell.getChildren().add(dayNum);
+                if (!inMonth) cell.getStyleClass().add("calendar-cell-outside");
+                else if (isToday) cell.getStyleClass().add("calendar-cell-today");
+                else if (isWeekend) cell.getStyleClass().add("calendar-cell-weekend");
 
+                Label dayNum = new Label(String.valueOf(date.getDayOfMonth()));
+                if (isToday) {
+                    dayNum.setStyle("-fx-font-weight: bold; -fx-font-size: 11px; -fx-text-fill: #FFFFFF; -fx-background-color: #17524E; -fx-padding: 2 7 2 7; -fx-background-radius: 999;");
+                } else {
+                    dayNum.setStyle("-fx-font-weight: bold; -fx-font-size: 11.5px; -fx-text-fill: " + (inMonth ? "#1E293B;" : "#94A3B8;"));
+                }
+                HBox dayHeader = new HBox(dayNum);
+                dayHeader.setAlignment(Pos.CENTER_LEFT);
+                cell.getChildren().add(dayHeader);
+
+                // 1. Prestations du jour (En cours, Terminée, Planifiée, Annulée)
+                for (Prestation p : store.getPrestations()) {
+                    if (p.getDateDebut() != null && p.getDateDebut().toLocalDate().equals(date)) {
+                        if (inMonth) monthEvents++;
+                        String etatName = p.getEtat() != null ? p.getEtat().name() : "PLANIFIEE";
+                        String prefix = switch (etatName) {
+                            case "EN_COURS" -> "● ";
+                            case "TERMINEE" -> "✓ ";
+                            case "ANNULEE" -> "✕ ";
+                            default -> "○ ";
+                        };
+                        String styleCls = switch (etatName) {
+                            case "EN_COURS", "EN_PREPARATION" -> "cal-ev-progress";
+                            case "TERMINEE" -> "cal-ev-done";
+                            case "ANNULEE" -> "cal-ev-cancelled";
+                            default -> "cal-ev-planned";
+                        };
+                        String client = store.getClientNameById(p.getIdClient());
+                        Label evPill = new Label(prefix + client);
+                        evPill.getStyleClass().addAll("cal-ev", styleCls);
+                        evPill.setMaxWidth(Double.MAX_VALUE);
+                        String statutFr = ModuleViews.formatStatusLabel(etatName);
+                        Tooltip.install(evPill, new Tooltip("PRE-" + String.format("%04d", p.getId()) + " · " + statutFr
+                                + "\nClient : " + client
+                                + "\nVéhicule : " + store.getVehiculeLabelById(p.getIdVehicule())));
+                        evPill.setOnMouseClicked(ev -> ModuleViews.showInfo("Prestation PRE-" + String.format("%04d", p.getId()),
+                                "Statut : " + statutFr
+                                        + "\nClient : " + client
+                                        + "\nVéhicule : " + store.getVehiculeLabelById(p.getIdVehicule())
+                                        + "\nDébut : " + ModuleViews.formatDateTime(p.getDateDebut())
+                                        + "\nFin : " + ModuleViews.formatDateTime(p.getDateFin())
+                                        + "\nObservations : " + (p.getObservations() != null ? p.getObservations() : "-")));
+                        cell.getChildren().add(evPill);
+                    }
+                }
+
+                // 2. Réservations du jour
                 for (Reservation r : store.getReservations()) {
                     if (r.getDateHeureDebut() != null && r.getDateHeureDebut().toLocalDate().equals(date)) {
+                        if (inMonth) monthEvents++;
                         String hhmm = String.format("%02d:%02d", r.getDateHeureDebut().getHour(), r.getDateHeureDebut().getMinute());
-                        Label pill = new Label(r.getReference() + " · " + hhmm);
-                        pill.getStyleClass().add("calendar-pill");
+                        String stName = r.getStatut() != null ? r.getStatut().name() : "EN_ATTENTE";
+                        String styleCls = switch (stName) {
+                            case "CONFIRMEE" -> "cal-ev-done";
+                            case "ANNULEE" -> "cal-ev-cancelled";
+                            default -> "cal-ev-planned";
+                        };
+                        String prefix = "CONFIRMEE".equals(stName) ? "✓ " : ("ANNULEE".equals(stName) ? "✕ " : "○ ");
+                        Label pill = new Label(prefix + hhmm + " · " + r.getReference());
+                        pill.getStyleClass().addAll("cal-ev", styleCls);
                         pill.setMaxWidth(Double.MAX_VALUE);
-                        String statutFr = r.getStatut() != null ? ModuleViews.formatStatusLabel(r.getStatut().name()) : "-";
-                        Tooltip.install(pill, new Tooltip(r.getReference() + " (" + statutFr + ")\nCliquez pour voir le détail"));
+                        String statutFr = ModuleViews.formatStatusLabel(stName);
+                        Tooltip.install(pill, new Tooltip(r.getReference() + " (" + statutFr + ")\nHoraire : " + hhmm + "\nCliquez pour le détail"));
                         pill.setOnMouseClicked(ev -> ModuleViews.showInfo("Réservation " + r.getReference(),
                                 "Demande : " + store.getDemandeRefById(r.getIdDemande())
                                         + "\nDébut : " + ModuleViews.formatDateTime(r.getDateHeureDebut())
@@ -588,10 +668,11 @@ final class LogisticsViews {
                         cell.getChildren().add(pill);
                     }
                 }
+
                 grid.add(cell, col, row);
-                col++;
-                if (col == 7) { col = 0; row++; }
             }
+            monthCountBadge.setText(monthEvents + (monthEvents > 1 ? " événements ce mois" : " événement ce mois"));
+            UiAnimations.fadeSlideIn(grid, 6, 160);
         };
 
         prevBtn.setOnAction(e -> { currentMonth[0] = currentMonth[0].minusMonths(1); renderMonth.run(); });
@@ -682,14 +763,14 @@ final class LogisticsViews {
                     if (p.getEtat() != etat) continue;
                     hasCards = true;
 
-                    VBox card = new VBox(7);
+                    VBox card = new VBox(8);
                     card.getStyleClass().add("kanban-card");
-                    card.setStyle("-fx-border-color: #E2ECE9 #E2ECE9 #E2ECE9 " + accentColor + "; -fx-border-width: 1 1 1 3.5;");
+                    card.setStyle("-fx-border-color: #E2ECE9 #E2ECE9 #E2ECE9 " + accentColor + "; -fx-border-width: 1 1 1 4; -fx-padding: 13 14 13 14;");
                     UiAnimations.addHoverLift(card);
 
                     Label refLbl = new Label("PRE-" + String.format("%04d", p.getId()));
                     refLbl.getStyleClass().add("pill-info");
-                    refLbl.setStyle("-fx-font-size: 10.5px; -fx-padding: 2 8 2 8;");
+                    refLbl.setStyle("-fx-font-size: 10px; -fx-padding: 2 8 2 8;");
                     String shortDate = p.getDateDebut() != null
                             ? p.getDateDebut().format(java.time.format.DateTimeFormatter.ofPattern("dd MMM", Locale.FRANCE))
                             : "-";
@@ -701,28 +782,59 @@ final class LogisticsViews {
                     HBox topRow = new HBox(4, refLbl, topSpacer, dateLbl);
                     topRow.setAlignment(Pos.CENTER_LEFT);
 
-                    Label clientLbl = new Label(store.getClientNameById(p.getIdClient()));
+                    // Avatar initiales + Nom client
+                    String clientName = store.getClientNameById(p.getIdClient());
+                    String[] words = clientName.trim().split("\\s+");
+                    String initials = words.length >= 2
+                            ? (words[0].substring(0, 1) + words[1].substring(0, 1)).toUpperCase()
+                            : (clientName.length() >= 2 ? clientName.substring(0, 2).toUpperCase() : "CL");
+                    Label avatar = new Label(initials);
+                    avatar.setMinSize(28, 28);
+                    avatar.setPrefSize(28, 28);
+                    avatar.setMaxSize(28, 28);
+                    avatar.setAlignment(Pos.CENTER);
+                    avatar.setStyle("-fx-background-color: " + accentColor + "; -fx-text-fill: #FFFFFF; -fx-font-size: 10.5px; -fx-font-weight: bold; -fx-background-radius: 999;");
+
+                    Label clientLbl = new Label(clientName);
                     clientLbl.setStyle("-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #0F172A;");
                     clientLbl.setWrapText(true);
+                    HBox clientRow = new HBox(8, avatar, clientLbl);
+                    clientRow.setAlignment(Pos.CENTER_LEFT);
 
                     Label vehLbl = new Label(store.getVehiculeLabelById(p.getIdVehicule()));
                     vehLbl.setStyle("-fx-font-size: 11px; -fx-text-fill: #17524E; -fx-font-weight: bold;");
                     vehLbl.setWrapText(true);
                     HBox vehRow = new HBox(6, UiIcons.coloredIcon("vehicules", "#17524E"), vehLbl);
                     vehRow.setAlignment(Pos.CENTER_LEFT);
-                    vehRow.setStyle("-fx-background-color: #F4F8F7; -fx-background-radius: 7; -fx-padding: 5 8 5 8;");
+                    vehRow.setStyle("-fx-background-color: #F4F8F7; -fx-border-color: #E2ECE9; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 6 9 6 9;");
 
                     Label obs = new Label(p.getObservations() != null && !p.getObservations().isBlank()
                             ? p.getObservations() : "Aucune observation");
-                    obs.setStyle("-fx-font-size: 11px; -fx-text-fill: #64748B;");
+                    obs.setStyle("-fx-font-size: 11px; -fx-text-fill: #64748B; -fx-line-spacing: 2;");
                     obs.setWrapText(true);
 
-                    card.getChildren().addAll(topRow, clientLbl, vehRow, obs);
+                    // Mini barre d'avancement visuel
+                    double stepProgress = switch (etat) {
+                        case PLANIFIEE -> 0.25;
+                        case EN_PREPARATION -> 0.50;
+                        case EN_COURS -> 0.75;
+                        case TERMINEE -> 1.0;
+                        case ANNULEE -> 0.0;
+                    };
+                    ProgressBar stepBar = new ProgressBar(stepProgress);
+                    stepBar.setMaxWidth(Double.MAX_VALUE);
+                    stepBar.setPrefHeight(5);
+                    stepBar.setMinHeight(5);
+                    stepBar.setMaxHeight(5);
+                    stepBar.setStyle("-fx-accent: " + accentColor + ";");
+
+                    card.getChildren().addAll(topRow, clientRow, vehRow, obs, stepBar);
 
                     if (etat != Prestation.EtatPrestation.TERMINEE && etat != Prestation.EtatPrestation.ANNULEE) {
-                        Button nextBtn = new Button(etat == Prestation.EtatPrestation.EN_COURS ? "Clôturer ✓" : "Avancer →");
-                        nextBtn.getStyleClass().add("btn-secondary");
-                        nextBtn.setStyle("-fx-font-size: 11px; -fx-padding: 5 10 5 10;");
+                        boolean isClosing = etat == Prestation.EtatPrestation.EN_COURS;
+                        Button nextBtn = new Button(isClosing ? "Clôturer ✓" : "Avancer →");
+                        nextBtn.getStyleClass().add(isClosing ? "btn-primary" : "btn-secondary");
+                        nextBtn.setStyle("-fx-font-size: 11px; -fx-padding: 5 11 5 11;");
                         ModuleViews.keepFullWidth(nextBtn);
                         nextBtn.setOnAction(ev -> {
                             ev.consume();

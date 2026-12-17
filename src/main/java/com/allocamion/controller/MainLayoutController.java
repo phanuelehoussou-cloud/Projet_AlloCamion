@@ -5,6 +5,8 @@ import com.allocamion.model.*;
 import com.allocamion.service.MockDataStore;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.control.*;
@@ -13,14 +15,14 @@ import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.Popup;
 
 import java.io.IOException;
-import java.util.LinkedHashMap;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 
 /**
  * Contrôleur du shell principal aligné sur les maquettes Figma (Écrans 02–25).
@@ -51,6 +53,10 @@ public class MainLayoutController {
 
     private final Map<String, Button> navButtons = new LinkedHashMap<>();
     private final ContextMenu searchPopup = new ContextMenu();
+    private final Popup notifPopover = new Popup();
+    private final Set<String> readNotifIds = new HashSet<>();
+    private final Set<String> dismissedNotifIds = new HashSet<>();
+    private Runnable refreshNotifBadge;
     private boolean sidebarManuallyToggled = false;
     private boolean sidebarVisibleState = true;
 
@@ -228,84 +234,210 @@ public class MainLayoutController {
         searchPopup.getItems().add(item);
     }
 
+    private static final class NotifEntry {
+        final String id;
+        final String title;
+        final String detail;
+        final String iconKey;
+        final String color;
+        final String targetModule;
+
+        NotifEntry(String id, String title, String detail, String iconKey, String color, String targetModule) {
+            this.id = id;
+            this.title = title;
+            this.detail = detail;
+            this.iconKey = iconKey;
+            this.color = color;
+            this.targetModule = targetModule;
+        }
+    }
+
+    private List<NotifEntry> collectNotifications() {
+        List<NotifEntry> list = new ArrayList<>();
+        MockDataStore store = MockDataStore.getInstance();
+
+        if (SessionManager.canAccessModule("demandes")) {
+            for (DemandeDemenagement d : store.getDemandes()) {
+                if (d.getStatut() == DemandeDemenagement.StatutDemande.NOUVELLE) {
+                    String id = "DEM-" + d.getId();
+                    if (!dismissedNotifIds.contains(id)) {
+                        list.add(new NotifEntry(id,
+                                "Nouvelle demande " + d.getReference(),
+                                store.getClientNameById(d.getIdClient()) + " · " + d.getAdresseDepart(),
+                                "demandes", "#17524E", "demandes"));
+                    }
+                }
+            }
+        }
+        if (SessionManager.canAccessModule("reclamations")) {
+            for (Reclamation r : store.getReclamations()) {
+                if (r.getStatut() == Reclamation.StatutReclamation.OUVERTE
+                        || r.getStatut() == Reclamation.StatutReclamation.EN_COURS) {
+                    String id = "REC-" + r.getId();
+                    if (!dismissedNotifIds.contains(id)) {
+                        list.add(new NotifEntry(id,
+                                "Réclamation " + r.getReference(),
+                                store.getClientNameById(r.getIdClient()) + " · " + ModuleViews.formatStatusLabel(r.getStatut().name()),
+                                "reclamations", "#D97706", "reclamations"));
+                    }
+                }
+            }
+        }
+        if (SessionManager.canAccessModule("paiements")) {
+            for (Paiement p : store.getPaiements()) {
+                if (p.getStatut() != Paiement.StatutPaiement.PAYE) {
+                    String id = "PAY-" + p.getId();
+                    if (!dismissedNotifIds.contains(id)) {
+                        list.add(new NotifEntry(id,
+                                "Paiement partiel " + p.getReference(),
+                                store.getClientNameById(p.getIdClient()) + " · " + ModuleViews.formatMoney(p.getMontantPaye()),
+                                "paiements", "#D2955A", "paiements"));
+                    }
+                }
+            }
+        }
+        if (SessionManager.canAccessModule("vehicules")) {
+            for (Vehicule v : store.getVehicules()) {
+                if (v.getEtat() != Vehicule.EtatVehicule.BON) {
+                    String id = "VEH-" + v.getId();
+                    if (!dismissedNotifIds.contains(id)) {
+                        list.add(new NotifEntry(id,
+                                "Véhicule " + v.getImmatriculation(),
+                                v.getMarque() + " " + v.getModele() + " · " + ModuleViews.formatStatusLabel(v.getEtat().name()),
+                                "vehicules", "#DC2626", "vehicules"));
+                    }
+                }
+            }
+        }
+        return list;
+    }
+
     private void setupNotifications() {
         if (notifBtn == null) return;
         notifBtn.setGraphic(UiIcons.coloredIcon("bell", "#17524E"));
-        notifBtn.setTooltip(new Tooltip("Notifications et alertes en direct"));
+        notifBtn.setTooltip(new Tooltip("Centre de notifications interactif"));
+        notifPopover.setAutoHide(true);
 
-        ContextMenu notifMenu = new ContextMenu();
-        Runnable refreshBadge = () -> {
-            MockDataStore store = MockDataStore.getInstance();
-            long recs = store.getReclamations().stream()
-                    .filter(r -> r.getStatut() == Reclamation.StatutReclamation.OUVERTE
-                            || r.getStatut() == Reclamation.StatutReclamation.EN_COURS).count();
-            long pays = store.getPaiements().stream()
-                    .filter(p -> p.getStatut() != Paiement.StatutPaiement.PAYE).count();
-            long vehs = store.getVehicules().stream()
-                    .filter(v -> v.getEtat() != Vehicule.EtatVehicule.BON).count();
-            long dems = store.getDemandes().stream()
-                    .filter(d -> d.getStatut() == DemandeDemenagement.StatutDemande.NOUVELLE).count();
-            long total = recs + pays + vehs + dems;
+        refreshNotifBadge = () -> {
+            long unread = collectNotifications().stream()
+                    .filter(n -> !readNotifIds.contains(n.id)).count();
             if (notifBadge != null) {
-                notifBadge.setText(String.valueOf(total));
-                notifBadge.setVisible(total > 0);
+                notifBadge.setText(String.valueOf(unread));
+                notifBadge.setVisible(unread > 0);
             }
         };
-        refreshBadge.run();
+        refreshNotifBadge.run();
 
         notifBtn.setOnAction(e -> {
-            if (notifMenu.isShowing()) {
-                notifMenu.hide();
+            if (notifPopover.isShowing()) {
+                notifPopover.hide();
                 return;
             }
-            notifMenu.getItems().clear();
-            MockDataStore store = MockDataStore.getInstance();
-
-            long dems = store.getDemandes().stream()
-                    .filter(d -> d.getStatut() == DemandeDemenagement.StatutDemande.NOUVELLE).count();
-            if (dems > 0 && SessionManager.canAccessModule("demandes")) {
-                MenuItem it = new MenuItem(dems + " nouvelle(s) demande(s) à traiter");
-                it.setGraphic(UiIcons.coloredIcon("demandes", "#17524E"));
-                it.setOnAction(ev -> navigateTo("demandes"));
-                notifMenu.getItems().add(it);
-            }
-
-            long recs = store.getReclamations().stream()
-                    .filter(r -> r.getStatut() == Reclamation.StatutReclamation.OUVERTE
-                            || r.getStatut() == Reclamation.StatutReclamation.EN_COURS).count();
-            if (recs > 0 && SessionManager.canAccessModule("reclamations")) {
-                MenuItem it = new MenuItem(recs + " réclamation(s) en cours de traitement");
-                it.setGraphic(UiIcons.coloredIcon("reclamations", "#D97706"));
-                it.setOnAction(ev -> navigateTo("reclamations"));
-                notifMenu.getItems().add(it);
-            }
-
-            long pays = store.getPaiements().stream()
-                    .filter(p -> p.getStatut() != Paiement.StatutPaiement.PAYE).count();
-            if (pays > 0 && SessionManager.canAccessModule("paiements")) {
-                MenuItem it = new MenuItem(pays + " paiement(s) partiel(s) ou en attente");
-                it.setGraphic(UiIcons.coloredIcon("paiements", "#D2955A"));
-                it.setOnAction(ev -> navigateTo("paiements"));
-                notifMenu.getItems().add(it);
-            }
-
-            long vehs = store.getVehicules().stream()
-                    .filter(v -> v.getEtat() != Vehicule.EtatVehicule.BON).count();
-            if (vehs > 0 && SessionManager.canAccessModule("vehicules")) {
-                MenuItem it = new MenuItem(vehs + " véhicule(s) à réviser ou en panne");
-                it.setGraphic(UiIcons.coloredIcon("vehicules", "#DC2626"));
-                it.setOnAction(ev -> navigateTo("vehicules"));
-                notifMenu.getItems().add(it);
-            }
-
-            if (notifMenu.getItems().isEmpty()) {
-                MenuItem empty = new MenuItem("Aucune alerte en attente");
-                empty.setDisable(true);
-                notifMenu.getItems().add(empty);
-            }
-            refreshBadge.run();
-            notifMenu.show(notifBtn, Side.BOTTOM, -160, 6);
+            showNotificationPopover();
         });
+    }
+
+    private void showNotificationPopover() {
+        List<NotifEntry> items = collectNotifications();
+        long unreadCount = items.stream().filter(n -> !readNotifIds.contains(n.id)).count();
+
+        Label title = new Label("Notifications");
+        title.setStyle("-fx-font-size: 14.5px; -fx-font-weight: bold; -fx-text-fill: #17524E;");
+        Label unreadPill = new Label(unreadCount > 0 ? (unreadCount + " non lue(s)") : "Tout est lu");
+        unreadPill.getStyleClass().add(unreadCount > 0 ? "pill-warning" : "pill-success");
+
+        Hyperlink markAllLink = new Hyperlink("Tout marquer lu");
+        markAllLink.setVisible(unreadCount > 0);
+        markAllLink.setManaged(unreadCount > 0);
+        markAllLink.setOnAction(ev -> {
+            items.forEach(n -> readNotifIds.add(n.id));
+            refreshNotifBadge.run();
+            showNotificationPopover();
+        });
+
+        Region hSp = new Region();
+        HBox.setHgrow(hSp, Priority.ALWAYS);
+        HBox header = new HBox(8, title, unreadPill, hSp, markAllLink);
+        header.setAlignment(Pos.CENTER_LEFT);
+
+        VBox listBox = new VBox(8);
+        if (items.isEmpty()) {
+            VBox emptyBox = new VBox(6);
+            emptyBox.setAlignment(Pos.CENTER);
+            emptyBox.setPadding(new Insets(22, 12, 22, 12));
+            Label emptyLbl = new Label("Aucune notification en attente ✓");
+            emptyLbl.setStyle("-fx-font-weight: bold; -fx-font-size: 12.5px; -fx-text-fill: #047857;");
+            Hyperlink restoreLink = new Hyperlink("Réafficher les alertes masquées");
+            restoreLink.setVisible(!dismissedNotifIds.isEmpty());
+            restoreLink.setManaged(!dismissedNotifIds.isEmpty());
+            restoreLink.setOnAction(ev -> {
+                dismissedNotifIds.clear();
+                readNotifIds.clear();
+                refreshNotifBadge.run();
+                showNotificationPopover();
+            });
+            emptyBox.getChildren().addAll(emptyLbl, restoreLink);
+            listBox.getChildren().add(emptyBox);
+        } else {
+            for (NotifEntry n : items) {
+                boolean isUnread = !readNotifIds.contains(n.id);
+
+                StackPane iconCircle = new StackPane(UiIcons.coloredIcon(n.iconKey, n.color));
+                iconCircle.setMinSize(34, 34);
+                iconCircle.setPrefSize(34, 34);
+                iconCircle.setMaxSize(34, 34);
+                iconCircle.setStyle("-fx-background-color: #EBF7F5; -fx-background-radius: 999;");
+
+                Label tLbl = new Label(n.title);
+                tLbl.setStyle("-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #0F172A;");
+                Label dLbl = new Label(n.detail);
+                dLbl.setStyle("-fx-font-size: 11px; -fx-text-fill: #64748B;");
+                dLbl.setWrapText(true);
+                VBox txt = new VBox(2, tLbl, dLbl);
+                HBox.setHgrow(txt, Priority.ALWAYS);
+
+                javafx.scene.shape.Circle unreadDot = new javafx.scene.shape.Circle(4, javafx.scene.paint.Color.web(n.color));
+                unreadDot.setVisible(isUnread);
+
+                Button dismissBtn = new Button("✕");
+                dismissBtn.getStyleClass().add("modal-close-btn");
+                dismissBtn.setTooltip(new Tooltip("Masquer cette notification"));
+                dismissBtn.setOnAction(ev -> {
+                    ev.consume();
+                    dismissedNotifIds.add(n.id);
+                    readNotifIds.add(n.id);
+                    refreshNotifBadge.run();
+                    showNotificationPopover();
+                });
+
+                HBox row = new HBox(10, iconCircle, txt, unreadDot, dismissBtn);
+                row.setAlignment(Pos.CENTER_LEFT);
+                row.setStyle(isUnread
+                        ? "-fx-background-color: #F2FAF8; -fx-border-color: #C7E2DC; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 9 10 9 10; -fx-cursor: hand;"
+                        : "-fx-background-color: #FFFFFF; -fx-border-color: #EEF4F2; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 9 10 9 10; -fx-cursor: hand; -fx-opacity: 0.78;");
+
+                row.setOnMouseClicked(ev -> {
+                    readNotifIds.add(n.id);
+                    refreshNotifBadge.run();
+                    notifPopover.hide();
+                    navigateTo(n.targetModule);
+                });
+                listBox.getChildren().add(row);
+            }
+        }
+
+        VBox card = new VBox(12, header, new Separator(), listBox);
+        card.getStyleClass().add("modal-card");
+        card.setPrefWidth(365);
+        card.setMaxWidth(385);
+        card.setStyle("-fx-padding: 16 18 16 18;");
+
+        notifPopover.getContent().setAll(card);
+        javafx.geometry.Bounds b = notifBtn.localToScreen(notifBtn.getBoundsInLocal());
+        if (b != null) {
+            notifPopover.show(notifBtn, b.getMaxX() - 365, b.getMaxY() + 8);
+            UiAnimations.fadeSlideIn(card, -6, 140);
+        }
     }
 
     private void setupUserProfileMenu() {
@@ -481,6 +613,9 @@ public class MainLayoutController {
         }
         contentContainer.getChildren().setAll(view);
         UiAnimations.fadeSlideIn(view, 8, 170);
+        if (refreshNotifBadge != null) {
+            refreshNotifBadge.run();
+        }
     }
 
     private void setHeader(String title, String breadcrumb) {
