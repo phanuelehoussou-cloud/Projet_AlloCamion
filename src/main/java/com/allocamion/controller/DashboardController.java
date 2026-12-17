@@ -6,172 +6,294 @@ import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.chart.BarChart;
+import javafx.scene.chart.CategoryAxis;
+import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tooltip;
-import javafx.scene.image.ImageView;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.TilePane;
-import javafx.scene.layout.VBox;
-import javafx.scene.shape.Rectangle;
+import javafx.scene.layout.*;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
+/**
+ * Tableau de bord allégé, 100 % basé sur les données réelles du store,
+ * avec un espace dédié pour chaque rôle (Admin, Gestion / Aya Kouassi, Logistique, Finances).
+ */
 public class DashboardController {
 
     @FXML private ScrollPane dashboardScroll;
     @FXML private Label welcomeTitle;
-    @FXML private ImageView bannerIllustration;
-    @FXML private TilePane kpiRow1;
-    @FXML private TilePane kpiRow2;
+    @FXML private Label welcomeSubtitle;
+    @FXML private Label roleSpaceBadge;
+    @FXML private TilePane kpiRow;
     @FXML private TilePane bottomGrid;
 
-    @FXML private VBox cardClients;
-    @FXML private VBox cardDemandes;
-    @FXML private VBox cardReservations;
-    @FXML private VBox cardEnCours;
-    @FXML private VBox cardTerminees;
-    @FXML private VBox cardVehicules;
-    @FXML private VBox cardCa;
-
-    @FXML private StackPane iconClients;
-    @FXML private StackPane iconDemandes;
-    @FXML private StackPane iconReservations;
-    @FXML private StackPane iconEnCours;
-    @FXML private StackPane iconTerminees;
-    @FXML private StackPane iconVehicules;
-    @FXML private StackPane iconCa;
-
-    @FXML private Label kpiClients;
-    @FXML private Label kpiClientsHint;
-    @FXML private Label kpiDemandes;
-    @FXML private Label kpiReservations;
-    @FXML private Label kpiCa;
-    @FXML private Label kpiEnCours;
-    @FXML private Label kpiTerminees;
-    @FXML private Label kpiVehiculesDispo;
-
+    @FXML private Label listTitle;
     @FXML private VBox recentOpsList;
-    @FXML private BarChart<String, Number> monthlyChart;
+    @FXML private Label chartTitle;
+    @FXML private BarChart<String, Number> realChart;
+    @FXML private CategoryAxis chartXAxis;
+    @FXML private NumberAxis chartYAxis;
 
     @FXML
     public void initialize() {
         MockDataStore store = MockDataStore.getInstance();
-
         Utilisateur u = SessionManager.getCurrentUser();
-        if (welcomeTitle != null && u != null) {
-            welcomeTitle.setText("Bonjour " + u.getPrenom() + ", bienvenue sur ALLÔCAMION");
-        }
-        if (bannerIllustration != null) {
-            Rectangle clip = new Rectangle(168, 88);
-            clip.setArcWidth(16);
-            clip.setArcHeight(16);
-            bannerIllustration.setClip(clip);
-        }
+        String role = SessionManager.getRoleName();
+        String fullName = u != null ? (u.getPrenom() + " " + u.getNom()).trim() : "";
 
-        // Icônes vectorielles dans les badges KPI
-        setBadgeIcon(iconClients, "clients", "#17524E");
-        setBadgeIcon(iconDemandes, "demandes", "#17524E");
-        setBadgeIcon(iconReservations, "reservations", "#17524E");
-        setBadgeIcon(iconEnCours, "prestations", "#B45309");
-        setBadgeIcon(iconTerminees, "check-circle", "#0F766E");
-        setBadgeIcon(iconVehicules, "vehicules", "#17524E");
-        setBadgeIcon(iconCa, "paiements", "#FFFFFF");
+        kpiRow.getChildren().clear();
+        recentOpsList.getChildren().clear();
 
-        // Données KPI dynamiques
-        int totalClients = store.getClients().size();
-        long entreprises = store.getClients().stream()
-                .filter(c -> c.getTypeClient() == Client.TypeClient.ENTREPRISE).count();
-        long particuliers = totalClients - entreprises;
-        kpiClients.setText(String.valueOf(totalClients));
-        if (kpiClientsHint != null) {
-            kpiClientsHint.setText(particuliers + " part. · " + entreprises + " ent.");
+        if (SessionManager.ROLE_GESTION.equalsIgnoreCase(role)) {
+            buildGestionDashboard(store, fullName);
+        } else if (SessionManager.ROLE_LOGISTIQUE.equalsIgnoreCase(role)) {
+            buildLogistiqueDashboard(store, fullName);
+        } else if (SessionManager.ROLE_FINANCIER.equalsIgnoreCase(role)) {
+            buildFinanceDashboard(store, fullName);
+        } else {
+            buildAdminDashboard(store, fullName);
         }
 
-        kpiDemandes.setText(String.valueOf(store.getDemandes().size()));
-
-        long resConfirmees = store.getReservations().stream()
-                .filter(r -> r.getStatut() == Reservation.StatutReservation.CONFIRMEE)
-                .count();
-        kpiReservations.setText(String.valueOf(resConfirmees));
-
-        double ca = store.getPaiements().stream()
-                .mapToDouble(Paiement::getMontantPaye)
-                .sum();
-        kpiCa.setText(ModuleViews.formatMoney(ca));
-
-        long enCours = store.getPrestations().stream()
-                .filter(p -> p.getEtat() == Prestation.EtatPrestation.EN_COURS)
-                .count();
-        kpiEnCours.setText(String.valueOf(enCours));
-
-        long terminees = store.getPrestations().stream()
-                .filter(p -> p.getEtat() == Prestation.EtatPrestation.TERMINEE)
-                .count();
-        kpiTerminees.setText(String.valueOf(terminees));
-
-        long vehiculesDispo = store.getVehicules().stream()
-                .filter(Vehicule::isDisponible)
-                .count();
-        kpiVehiculesDispo.setText(vehiculesDispo + " / " + store.getVehicules().size());
-
-        // Cartes KPI cliquables + micro-interactions
-        bindKpiCard(cardClients, "clients", "Ouvrir la liste des clients");
-        bindKpiCard(cardDemandes, "demandes", "Ouvrir les demandes de déménagement");
-        bindKpiCard(cardReservations, "reservations", "Ouvrir les réservations");
-        bindKpiCard(cardEnCours, "prestations", "Ouvrir le suivi des prestations");
-        bindKpiCard(cardTerminees, "prestations", "Voir les prestations clôturées");
-        bindKpiCard(cardVehicules, "vehicules", "Ouvrir la gestion de la flotte");
-        bindKpiCard(cardCa, "paiements", "Ouvrir les paiements et encaissements");
-
-        UiAnimations.staggerFadeSlideIn(
-                List.of(cardClients, cardDemandes, cardReservations, cardEnCours,
-                        cardTerminees, cardVehicules, cardCa),
-                35
-        );
-
-        populateRecentOperations(store);
-        populateMonthlyChart();
-
+        // Responsive : 4 KPI sur 1 ligne, 2 panneaux en dessous
         dashboardScroll.viewportBoundsProperty().addListener((obs, oldB, newB) -> {
             double w = newB.getWidth();
             if (w <= 0) return;
 
             int cols1 = w >= 720 ? 4 : (w >= 460 ? 2 : 1);
-            kpiRow1.setPrefColumns(cols1);
-            kpiRow1.setPrefTileWidth(Math.max(155, (w - (cols1 - 1) * 12 - 6) / cols1));
+            kpiRow.setPrefColumns(cols1);
+            kpiRow.setPrefTileWidth(Math.max(160, (w - (cols1 - 1) * 12 - 6) / cols1));
 
-            int cols2 = w >= 640 ? 3 : 1;
-            kpiRow2.setPrefColumns(cols2);
-            kpiRow2.setPrefTileWidth(Math.max(190, (w - (cols2 - 1) * 12 - 6) / cols2));
-
-            int bottomCols = w >= 760 ? 2 : 1;
+            int bottomCols = w >= 740 ? 2 : 1;
             bottomGrid.setPrefColumns(bottomCols);
             bottomGrid.setPrefTileWidth(Math.max(290, (w - (bottomCols - 1) * 14 - 6) / bottomCols));
         });
     }
 
-    private void setBadgeIcon(StackPane slot, String iconKey, String color) {
-        if (slot != null) {
-            slot.getChildren().setAll(UiIcons.coloredIcon(iconKey, color));
+    // ==================== 1. ESPACE ADMINISTRATEUR (Allégé) ====================
+    private void buildAdminDashboard(MockDataStore store, String fullName) {
+        welcomeTitle.setText("Bonjour " + fullName);
+        welcomeSubtitle.setText("Vue globale allégée de l'activité ALLÔCAMION en temps réel.");
+        roleSpaceBadge.setText("ESPACE ADMINISTRATEUR");
+
+        long vehDispo = store.getVehicules().stream().filter(Vehicule::isDisponible).count();
+        double ca = store.getPaiements().stream().mapToDouble(Paiement::getMontantPaye).sum();
+
+        addKpis(List.of(
+                kpiCard("Clients", String.valueOf(store.getClients().size()),
+                        store.getClients().size() + " inscrits", "clients", "#17524E", false, "clients"),
+                kpiCard("Demandes", String.valueOf(store.getDemandes().size()),
+                        store.getReservations().size() + " réservation(s)", "demandes", "#17524E", false, "demandes"),
+                kpiCard("Véhicules dispo", vehDispo + " / " + store.getVehicules().size(),
+                        "Flotte opérationnelle", "vehicules", "#17524E", false, "vehicules"),
+                kpiCard("Chiffre d'affaires", ModuleViews.formatMoney(ca),
+                        store.getPaiements().size() + " encaissement(s)", "paiements", "#FFFFFF", true, "paiements")
+        ));
+
+        listTitle.setText("Demandes récentes");
+        populateDemandesRows(store);
+
+        chartTitle.setText("Demandes par statut");
+        Map<String, Number> data = new LinkedHashMap<>();
+        for (DemandeDemenagement.StatutDemande st : DemandeDemenagement.StatutDemande.values()) {
+            long c = store.getDemandes().stream().filter(d -> d.getStatut() == st).count();
+            if (c > 0) data.put(ModuleViews.formatStatusLabel(st.name()), c);
         }
+        populateRealChart(data, "dossiers", false);
     }
 
-    private void bindKpiCard(VBox card, String targetModule, String tooltipText) {
-        if (card == null) return;
+    // ==================== 2. ESPACE DÉDIÉ GESTION (Aya Kouassi) ====================
+    private void buildGestionDashboard(MockDataStore store, String fullName) {
+        welcomeTitle.setText("Espace Gestion - " + fullName);
+        welcomeSubtitle.setText("Votre tableau de bord dédié : clients, demandes, devis et suivi des réclamations.");
+        roleSpaceBadge.setText("ESPACE GESTION");
+
+        long devisAcc = store.getDevisList().stream().filter(d -> d.getStatut() == Devis.StatutDevis.ACCEPTE).count();
+        long recsOuvertes = store.getReclamations().stream()
+                .filter(r -> r.getStatut() != Reclamation.StatutReclamation.RESOLUE
+                        && r.getStatut() != Reclamation.StatutReclamation.REJETEE).count();
+
+        addKpis(List.of(
+                kpiCard("Clients", String.valueOf(store.getClients().size()),
+                        "Portefeuille actif", "clients", "#17524E", false, "clients"),
+                kpiCard("Demandes", String.valueOf(store.getDemandes().size()),
+                        "Dossiers enregistrés", "demandes", "#17524E", false, "demandes"),
+                kpiCard("Devis acceptés", devisAcc + " / " + store.getDevisList().size(),
+                        "Validations clients", "devis", "#FFFFFF", true, "devis"),
+                kpiCard("Réclamations", String.valueOf(recsOuvertes),
+                        "À traiter", "reclamations", "#B45309", false, "reclamations")
+        ));
+
+        listTitle.setText("Mes dossiers récents");
+        populateDemandesRows(store);
+
+        chartTitle.setText("Répartition des demandes");
+        Map<String, Number> data = new LinkedHashMap<>();
+        for (DemandeDemenagement.StatutDemande st : DemandeDemenagement.StatutDemande.values()) {
+            long c = store.getDemandes().stream().filter(d -> d.getStatut() == st).count();
+            if (c > 0) data.put(ModuleViews.formatStatusLabel(st.name()), c);
+        }
+        populateRealChart(data, "demande(s)", false);
+    }
+
+    // ==================== 3. ESPACE DÉDIÉ LOGISTIQUE (Moussa Koné) ====================
+    private void buildLogistiqueDashboard(MockDataStore store, String fullName) {
+        welcomeTitle.setText("Espace Logistique - " + fullName);
+        welcomeSubtitle.setText("Pilotage en direct de la flotte, des transporteurs, manutentionnaires et prestations.");
+        roleSpaceBadge.setText("ESPACE LOGISTIQUE");
+
+        long vehDispo = store.getVehicules().stream().filter(Vehicule::isDisponible).count();
+        long transActifs = store.getTransporteurs().stream().filter(Transporteur::isActif).count();
+        long manutActifs = store.getManutentionnaires().stream()
+                .filter(m -> m.getStatut() == Manutentionnaire.StatutManutentionnaire.ACTIF).count();
+        long enCours = store.getPrestations().stream()
+                .filter(p -> p.getEtat() == Prestation.EtatPrestation.EN_COURS).count();
+
+        addKpis(List.of(
+                kpiCard("Véhicules dispo", vehDispo + " / " + store.getVehicules().size(),
+                        "Prêts au départ", "vehicules", "#FFFFFF", true, "vehicules"),
+                kpiCard("Transporteurs", transActifs + " / " + store.getTransporteurs().size(),
+                        "Comptes actifs", "transporteurs", "#17524E", false, "transporteurs"),
+                kpiCard("Manutentionnaires", manutActifs + " / " + store.getManutentionnaires().size(),
+                        "Agents actifs", "manutentionnaires", "#17524E", false, "manutentionnaires"),
+                kpiCard("En cours", String.valueOf(enCours),
+                        "Équipes sur terrain", "prestations", "#B45309", false, "prestations")
+        ));
+
+        listTitle.setText("Interventions & Flotte");
+        for (Prestation p : store.getPrestations()) {
+            HBox row = new HBox(10);
+            row.setAlignment(Pos.CENTER_LEFT);
+            row.getStyleClass().add("recent-op-row");
+
+            Label refPill = new Label("PRE-" + String.format("%04d", p.getId()));
+            refPill.getStyleClass().add("pill-info");
+
+            VBox info = new VBox(2);
+            Label cliLbl = new Label(store.getClientNameById(p.getIdClient()));
+            cliLbl.setStyle("-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #111827;");
+            Label vehLbl = new Label(store.getVehiculeLabelById(p.getIdVehicule()));
+            vehLbl.setStyle("-fx-font-size: 11px; -fx-text-fill: #64748B;");
+            info.getChildren().addAll(cliLbl, vehLbl);
+
+            Region sp = new Region();
+            HBox.setHgrow(sp, Priority.ALWAYS);
+            Label statusPill = ModuleViews.statusPill(p.getEtat() != null ? p.getEtat().name() : "-");
+            row.getChildren().addAll(refPill, info, sp, statusPill);
+            row.setOnMouseClicked(e -> MainLayoutController.goTo("prestations"));
+            recentOpsList.getChildren().add(row);
+        }
+
+        chartTitle.setText("Prestations par état");
+        Map<String, Number> data = new LinkedHashMap<>();
+        for (Prestation.EtatPrestation etat : Prestation.EtatPrestation.values()) {
+            long c = store.getPrestations().stream().filter(p -> p.getEtat() == etat).count();
+            if (c > 0) data.put(ModuleViews.formatStatusLabel(etat.name()), c);
+        }
+        populateRealChart(data, "prestation(s)", false);
+    }
+
+    // ==================== 4. ESPACE DÉDIÉ FINANCES (Mariam Diallo) ====================
+    private void buildFinanceDashboard(MockDataStore store, String fullName) {
+        welcomeTitle.setText("Espace Finances - " + fullName);
+        welcomeSubtitle.setText("Suivi en temps réel des encaissements, dépenses opérationnelles et solde net.");
+        roleSpaceBadge.setText("ESPACE FINANCES");
+
+        double recu = store.getPaiements().stream().mapToDouble(Paiement::getMontantPaye).sum();
+        double dep = store.getDepenses().stream().mapToDouble(Depense::getMontant).sum();
+        double solde = recu - dep;
+        long partiels = store.getPaiements().stream().filter(p -> p.getStatut() != Paiement.StatutPaiement.PAYE).count();
+
+        addKpis(List.of(
+                kpiCard("Paiements reçus", ModuleViews.formatMoney(recu),
+                        store.getPaiements().size() + " règlement(s)", "paiements", "#17524E", false, "paiements"),
+                kpiCard("Dépenses totales", ModuleViews.formatMoney(dep),
+                        store.getDepenses().size() + " charge(s)", "devis", "#B45309", false, "paiements"),
+                kpiCard("Solde net", ModuleViews.formatMoney(solde),
+                        "Marge nette", "stats", "#FFFFFF", true, "stats"),
+                kpiCard("Partiels / Attente", String.valueOf(partiels),
+                        "À solder", "reclamations", "#B45309", false, "paiements")
+        ));
+
+        listTitle.setText("Derniers encaissements");
+        for (Paiement p : store.getPaiements()) {
+            HBox row = new HBox(10);
+            row.setAlignment(Pos.CENTER_LEFT);
+            row.getStyleClass().add("recent-op-row");
+
+            Label refPill = new Label(p.getReference());
+            refPill.getStyleClass().add("pill-info");
+
+            VBox info = new VBox(2);
+            Label cliLbl = new Label(store.getClientNameById(p.getIdClient()));
+            cliLbl.setStyle("-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #111827;");
+            Label amtLbl = new Label(ModuleViews.formatMoney(p.getMontantPaye()) + " · "
+                    + (p.getModePaiement() != null ? ModuleViews.formatStatusLabel(p.getModePaiement().name()) : "-"));
+            amtLbl.setStyle("-fx-font-size: 11px; -fx-text-fill: #17524E; -fx-font-weight: bold;");
+            info.getChildren().addAll(cliLbl, amtLbl);
+
+            Region sp = new Region();
+            HBox.setHgrow(sp, Priority.ALWAYS);
+            Label statusPill = ModuleViews.statusPill(p.getStatut() != null ? p.getStatut().name() : "-");
+            row.getChildren().addAll(refPill, info, sp, statusPill);
+            row.setOnMouseClicked(e -> MainLayoutController.goTo("paiements"));
+            recentOpsList.getChildren().add(row);
+        }
+
+        chartTitle.setText("Encaissements par mode (FCFA)");
+        Map<String, Number> data = new LinkedHashMap<>();
+        store.getPaiements().forEach(p -> {
+            String k = p.getModePaiement() != null ? ModuleViews.formatStatusLabel(p.getModePaiement().name()) : "Autre";
+            data.merge(k, p.getMontantPaye(), (a, b) -> a.doubleValue() + b.doubleValue());
+        });
+        populateRealChart(data, "FCFA", true);
+    }
+
+    // ==================== HELPERS ====================
+    private void addKpis(List<VBox> cards) {
+        kpiRow.getChildren().setAll(cards);
+        UiAnimations.staggerFadeSlideIn(cards, 40);
+    }
+
+    private VBox kpiCard(String label, String value, String hint, String iconKey,
+                         String iconColor, boolean accent, String targetModule) {
+        VBox card = new VBox(6);
+        card.getStyleClass().addAll("kpi-card", "kpi-card-clickable");
+        if (accent) card.getStyleClass().add("kpi-card-accent");
+
+        StackPane badge = new StackPane(UiIcons.coloredIcon(iconKey, iconColor));
+        badge.getStyleClass().add("kpi-icon-badge");
+        if (accent) badge.getStyleClass().add("kpi-icon-badge-accent");
+        else if ("#B45309".equals(iconColor)) badge.getStyleClass().add("kpi-icon-badge-amber");
+
+        Label lbl = new Label(label);
+        lbl.getStyleClass().add("kpi-label");
+        Region sp = new Region();
+        HBox.setHgrow(sp, Priority.ALWAYS);
+        HBox top = new HBox(6, lbl, sp, badge);
+        top.setAlignment(Pos.CENTER_LEFT);
+
+        Label val = new Label(value);
+        val.getStyleClass().add("kpi-value");
+        if (value.length() > 10) val.setStyle("-fx-font-size: 20px;");
+
+        Label h = new Label(hint);
+        h.getStyleClass().add("kpi-hint");
+
+        card.getChildren().addAll(top, val, h);
         UiAnimations.addHoverLift(card);
         if (SessionManager.canAccessModule(targetModule)) {
-            Tooltip.install(card, new Tooltip(tooltipText));
+            Tooltip.install(card, new Tooltip("Ouvrir " + label));
             card.setOnMouseClicked(e -> MainLayoutController.goTo(targetModule));
         }
+        return card;
     }
 
-    private void populateRecentOperations(MockDataStore store) {
-        recentOpsList.getChildren().clear();
+    private void populateDemandesRows(MockDataStore store) {
         for (DemandeDemenagement d : store.getDemandes()) {
             HBox row = new HBox(10);
             row.setAlignment(Pos.CENTER_LEFT);
@@ -201,40 +323,31 @@ public class DashboardController {
         }
     }
 
-    private void populateMonthlyChart() {
+    private void populateRealChart(Map<String, Number> dataMap, String unit, boolean isMoney) {
+        realChart.setCategoryGap(48);
         XYChart.Series<String, Number> series = new XYChart.Series<>();
-        XYChart.Data<String, Number> novBar = new XYChart.Data<>("Nov.", 29);
-        series.getData().addAll(
-                new XYChart.Data<>("Juil.", 14),
-                new XYChart.Data<>("Août", 18),
-                new XYChart.Data<>("Sept.", 21),
-                new XYChart.Data<>("Oct.", 19),
-                novBar,
-                new XYChart.Data<>("Déc.", 24)
-        );
-        monthlyChart.getData().setAll(series);
+        String[] palette = {"#17524E", "#D2955A", "#2B9A8E", "#EAB308", "#64748B"};
+        List<XYChart.Data<String, Number>> items = new ArrayList<>();
 
-        for (XYChart.Data<String, Number> data : series.getData()) {
-            boolean isPeak = data == novBar;
-            data.nodeProperty().addListener((obs, oldNode, newNode) -> {
-                if (newNode != null) {
-                    decorateBarNode(newNode, data, isPeak);
+        int idx = 0;
+        for (Map.Entry<String, Number> entry : dataMap.entrySet()) {
+            String color = palette[idx++ % palette.length];
+            XYChart.Data<String, Number> item = new XYChart.Data<>(entry.getKey(), entry.getValue());
+            items.add(item);
+            String tooltipTxt = entry.getKey() + " : " + (isMoney
+                    ? ModuleViews.formatMoney(entry.getValue().doubleValue())
+                    : entry.getValue().intValue() + " " + unit);
+
+            item.nodeProperty().addListener((o, ov, nv) -> {
+                if (nv != null) {
+                    nv.setStyle("-fx-bar-fill: " + color + "; -fx-background-radius: 7 7 0 0; -fx-cursor: hand;");
+                    Tooltip.install(nv, new Tooltip(tooltipTxt));
+                    nv.setOnMouseEntered(ev -> nv.setOpacity(0.86));
+                    nv.setOnMouseExited(ev -> nv.setOpacity(1.0));
                 }
             });
-            if (data.getNode() != null) {
-                decorateBarNode(data.getNode(), data, isPeak);
-            }
+            series.getData().add(item);
         }
-    }
-
-    private void decorateBarNode(Node node, XYChart.Data<String, Number> data, boolean isPeak) {
-        if (isPeak) {
-            node.setStyle("-fx-bar-fill: #D2955A; -fx-background-radius: 6 6 0 0; -fx-cursor: hand;");
-        } else {
-            node.setStyle("-fx-cursor: hand;");
-        }
-        Tooltip.install(node, new Tooltip(data.getXValue() + " : " + data.getYValue() + " déménagements"));
-        node.setOnMouseEntered(e -> node.setOpacity(0.85));
-        node.setOnMouseExited(e -> node.setOpacity(1.0));
+        realChart.getData().setAll(series);
     }
 }

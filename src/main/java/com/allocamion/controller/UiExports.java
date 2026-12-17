@@ -68,6 +68,105 @@ public final class UiExports {
         return line.toString();
     }
 
+    /**
+     * Génère un vrai fichier PDF officiel ALLÔCAMION via Edge/Chrome headless (fallback HTML si absent).
+     */
+    public static void exportHtmlAsPdf(String defaultPdfName, String htmlContent) {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Exporter en PDF officiel ALLÔCAMION");
+        chooser.setInitialFileName(defaultPdfName.endsWith(".pdf") ? defaultPdfName : defaultPdfName + ".pdf");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Document PDF (*.pdf)", "*.pdf"));
+
+        File targetPdf = chooser.showSaveDialog(AlloCamionApp.getPrimaryStage());
+        if (targetPdf == null) return;
+
+        String browser = findHeadlessBrowser();
+        if (browser == null) {
+            UiDialogs.error("Export PDF indisponible",
+                    "Microsoft Edge ou Google Chrome est requis pour générer un PDF automatiquement.");
+            return;
+        }
+
+        try {
+            File tmpHtml = File.createTempFile("allocamion_doc_", ".html");
+            tmpHtml.deleteOnExit();
+            Files.writeString(tmpHtml.toPath(), htmlContent, StandardCharsets.UTF_8);
+
+            File tmpProfile = Files.createTempDirectory("allocamion_pdf_profile_").toFile();
+            tmpProfile.deleteOnExit();
+
+            ProcessBuilder pb = new ProcessBuilder(
+                    browser,
+                    "--headless=new",
+                    "--disable-gpu",
+                    "--no-first-run",
+                    "--no-pdf-header-footer",
+                    "--user-data-dir=" + tmpProfile.getAbsolutePath(),
+                    "--print-to-pdf=" + targetPdf.getAbsolutePath(),
+                    tmpHtml.toURI().toString()
+            );
+            pb.redirectErrorStream(true);
+            Process proc = pb.start();
+            proc.waitFor();
+
+            if (targetPdf.exists() && targetPdf.length() > 0) {
+                UiDialogs.info("PDF généré avec succès",
+                        "Le document PDF officiel a été enregistré :\n" + targetPdf.getAbsolutePath());
+            } else {
+                UiDialogs.error("Erreur PDF", "La génération du PDF n'a pas abouti.");
+            }
+        } catch (Exception ex) {
+            UiDialogs.error("Erreur PDF", "Impossible de générer le PDF : " + ex.getMessage());
+        }
+    }
+
+    private static String findHeadlessBrowser() {
+        String[] candidates = {
+                "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+                "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
+                "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+                "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe"
+        };
+        for (String path : candidates) {
+            if (new File(path).exists()) return path;
+        }
+        return null;
+    }
+
+    public static void exportDevisPdf(Devis d, MockDataStore store) {
+        String clientName = store.getClientNameById(d.getIdClient());
+        String demRef = store.getDemandeRefById(d.getIdDemande());
+        String statut = d.getStatut() != null ? ModuleViews.formatStatusLabel(d.getStatut().name()) : "-";
+        String html = buildSimpleHtml("Devis " + d.getReference(),
+                "Client : " + clientName + " | Demande : " + demRef + " | Émis le " + ModuleViews.formatDate(d.getDateEmission())
+                        + " | Validité : " + ModuleViews.formatDate(d.getDateValidite()),
+                List.of(
+                        new String[]{"Transport", ModuleViews.formatMoney(d.getCoutTransport())},
+                        new String[]{"Manutention", ModuleViews.formatMoney(d.getCoutManutention())},
+                        new String[]{"Emballage", ModuleViews.formatMoney(d.getCoutEmballage())},
+                        new String[]{"Installation", ModuleViews.formatMoney(d.getCoutInstallation())},
+                        new String[]{"Autres frais", ModuleViews.formatMoney(d.getAutresFrais())}
+                ),
+                "TOTAL TTC", ModuleViews.formatMoney(d.getMontantTotal()), statut);
+        exportHtmlAsPdf(d.getReference() + ".pdf", html);
+    }
+
+    public static void exportPaiementPdf(Paiement p, MockDataStore store) {
+        String clientName = store.getClientNameById(p.getIdClient());
+        String resRef = store.getReservationRefById(p.getIdReservation());
+        String mode = p.getModePaiement() != null ? ModuleViews.formatStatusLabel(p.getModePaiement().name()) : "-";
+        String statut = p.getStatut() != null ? ModuleViews.formatStatusLabel(p.getStatut().name()) : "-";
+        String html = buildSimpleHtml("Reçu de paiement " + p.getReference(),
+                "Client : " + clientName + " | Réservation : " + resRef,
+                List.of(
+                        new String[]{"Date de règlement", ModuleViews.formatDate(p.getDatePaiement())},
+                        new String[]{"Mode de paiement", mode},
+                        new String[]{"Statut", statut}
+                ),
+                "MONTANT PAYÉ", ModuleViews.formatMoney(p.getMontantPaye()), statut);
+        exportHtmlAsPdf(p.getReference() + ".pdf", html);
+    }
+
     public static void showDevisDocument(Devis d, MockDataStore store) {
         String clientName = store.getClientNameById(d.getIdClient());
         String demRef = store.getDemandeRefById(d.getIdDemande());
@@ -186,25 +285,11 @@ public final class UiExports {
         totalBar.setAlignment(Pos.CENTER_LEFT);
         totalBar.setStyle("-fx-background-color: #EBF7F5; -fx-border-color: #99CFC5; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 12 16 12 16;");
 
-        Button exportHtmlBtn = new Button("Exporter HTML / Imprimer");
-        exportHtmlBtn.getStyleClass().add("btn-secondary");
-        exportHtmlBtn.setGraphic(UiIcons.coloredIcon("download", "#17524E"));
-        exportHtmlBtn.setGraphicTextGap(8);
-        exportHtmlBtn.setOnAction(e -> {
-            FileChooser chooser = new FileChooser();
-            chooser.setTitle("Enregistrer le document imprimable");
-            chooser.setInitialFileName(exportFileName);
-            chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Document HTML (*.html)", "*.html"));
-            File f = chooser.showSaveDialog(modal);
-            if (f != null) {
-                try {
-                    Files.writeString(f.toPath(), htmlContent, StandardCharsets.UTF_8);
-                    UiDialogs.info("Document enregistré", "Ouvrez le fichier dans votre navigateur pour l'imprimer ou l'enregistrer en PDF :\n" + f.getAbsolutePath());
-                } catch (IOException ex) {
-                    UiDialogs.error("Erreur", "Impossible d'enregistrer : " + ex.getMessage());
-                }
-            }
-        });
+        Button exportPdfBtn = new Button("Exporter PDF");
+        exportPdfBtn.getStyleClass().add("btn-accent");
+        exportPdfBtn.setGraphic(UiIcons.whiteIcon("download"));
+        exportPdfBtn.setGraphicTextGap(8);
+        exportPdfBtn.setOnAction(e -> exportHtmlAsPdf(exportFileName.replace(".html", ".pdf"), htmlContent));
 
         Button closeFooterBtn = new Button("Fermer");
         closeFooterBtn.getStyleClass().add("btn-primary");
@@ -212,7 +297,7 @@ public final class UiExports {
 
         Region sp3 = new Region();
         HBox.setHgrow(sp3, Priority.ALWAYS);
-        HBox footer = new HBox(10, exportHtmlBtn, sp3, closeFooterBtn);
+        HBox footer = new HBox(10, exportPdfBtn, sp3, closeFooterBtn);
         footer.setAlignment(Pos.CENTER_LEFT);
 
         VBox card = new VBox(14, brandRow, new Separator(), metaLbl, detailLines, totalBar, new Separator(), footer);

@@ -412,16 +412,16 @@ final class CommercialViews {
         Label countBadge = new Label();
         countBadge.getStyleClass().add("pill-info");
 
-        Button previewBtn = new Button("Aperçu");
-        previewBtn.getStyleClass().add("btn-secondary");
-        previewBtn.setGraphic(UiIcons.coloredIcon("file-text", "#17524E"));
-        previewBtn.setGraphicTextGap(6);
-        previewBtn.setTooltip(new Tooltip("Ouvrir la fiche pro du devis (ou double-clic)"));
+        Button pdfBtn = new Button("PDF");
+        pdfBtn.getStyleClass().add("btn-secondary");
+        pdfBtn.setGraphic(UiIcons.coloredIcon("file-text", "#DC2626"));
+        pdfBtn.setGraphicTextGap(5);
+        pdfBtn.setTooltip(new Tooltip("Exporter le devis sélectionné en PDF officiel"));
 
         Button csvBtn = new Button("CSV");
         csvBtn.getStyleClass().add("btn-secondary");
         csvBtn.setGraphic(UiIcons.coloredIcon("download", "#17524E"));
-        csvBtn.setGraphicTextGap(6);
+        csvBtn.setGraphicTextGap(5);
         csvBtn.setTooltip(new Tooltip("Exporter les devis affichés en CSV (Excel)"));
 
         Button acceptBtn = new Button("Accepter");
@@ -430,11 +430,11 @@ final class CommercialViews {
 
         Button addBtn = new Button("+ Nouveau devis");
         addBtn.getStyleClass().add("btn-primary");
-        ModuleViews.keepFullWidth(countBadge, previewBtn, csvBtn, acceptBtn, addBtn);
+        ModuleViews.keepFullWidth(countBadge, pdfBtn, csvBtn, acceptBtn, addBtn);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox toolbar = new HBox(8, statutFilter, countBadge, spacer, csvBtn, previewBtn, acceptBtn, addBtn);
+        HBox toolbar = new HBox(8, statutFilter, countBadge, spacer, csvBtn, pdfBtn, acceptBtn, addBtn);
         toolbar.setAlignment(Pos.CENTER_LEFT);
 
         FilteredList<Devis> filtered = new FilteredList<>(store.getDevisList(), d -> true);
@@ -511,12 +511,12 @@ final class CommercialViews {
             return row;
         });
 
-        previewBtn.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
+        pdfBtn.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
         acceptBtn.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
 
-        previewBtn.setOnAction(e -> {
+        pdfBtn.setOnAction(e -> {
             Devis sel = table.getSelectionModel().getSelectedItem();
-            if (sel != null) UiExports.showDevisDocument(sel, store);
+            if (sel != null) UiExports.exportDevisPdf(sel, store);
         });
         csvBtn.setOnAction(e -> {
             java.util.List<java.util.List<String>> rows = filtered.stream().map(d -> java.util.List.of(

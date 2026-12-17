@@ -2,8 +2,6 @@
 
 <?import javafx.scene.chart.*?>
 <?import javafx.scene.control.*?>
-<?import javafx.scene.image.Image?>
-<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.*?>
 
 <ScrollPane fx:id="dashboardScroll" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
@@ -11,113 +9,39 @@
             fitToWidth="true" hbarPolicy="NEVER">
 
     <VBox spacing="14">
-        <!-- Bannière d'accueil ALLÔCAMION avec illustration encadrée -->
-        <HBox alignment="CENTER_LEFT" spacing="18" styleClass="dashboard-banner">
-            <VBox spacing="5" HBox.hgrow="ALWAYS">
-                <Label fx:id="welcomeTitle" text="Bonjour !" style="-fx-font-size: 19px; -fx-font-weight: bold; -fx-text-fill: #FFFFFF;"/>
-                <Label text="Voici l'état en temps réel de vos demandes, réservations, véhicules et encaissements."
-                       wrapText="true" style="-fx-font-size: 12.5px; -fx-text-fill: #D8EEEA;"/>
+        <!-- Bannière d'accueil allégée et personnalisée par rôle -->
+        <HBox alignment="CENTER_LEFT" spacing="16" styleClass="dashboard-banner" style="-fx-padding: 14 20 14 20;">
+            <VBox spacing="4" HBox.hgrow="ALWAYS">
+                <Label fx:id="welcomeTitle" text="Bonjour !" style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #FFFFFF;"/>
+                <Label fx:id="welcomeSubtitle" text="Vue synthétique en temps réel."
+                       wrapText="true" style="-fx-font-size: 12px; -fx-text-fill: #D8EEEA;"/>
             </VBox>
-            <StackPane styleClass="banner-illustration-frame">
-                <ImageView fx:id="bannerIllustration" fitWidth="168" fitHeight="88" preserveRatio="true" smooth="true">
-                    <image>
-                        <Image url="@/images/login_illustration.jpg"/>
-                    </image>
-                </ImageView>
-            </StackPane>
+            <Label fx:id="roleSpaceBadge" text="ESPACE" styleClass="hero-eyebrow-pill"/>
         </HBox>
 
-        <!-- Ligne 1 : 4 KPI principaux (responsive, cliquables) -->
-        <TilePane fx:id="kpiRow1" hgap="12" vgap="12" prefColumns="4" tileAlignment="TOP_LEFT">
-            <VBox fx:id="cardClients" styleClass="kpi-card, kpi-card-clickable" spacing="6">
-                <HBox alignment="CENTER_LEFT">
-                    <Label text="Clients" styleClass="kpi-label"/>
-                    <Region HBox.hgrow="ALWAYS"/>
-                    <StackPane fx:id="iconClients" styleClass="kpi-icon-badge"/>
-                </HBox>
-                <Label fx:id="kpiClients" text="0" styleClass="kpi-value"/>
-                <Label fx:id="kpiClientsHint" text="Clients actifs" styleClass="kpi-hint"/>
-            </VBox>
-            <VBox fx:id="cardDemandes" styleClass="kpi-card, kpi-card-clickable" spacing="6">
-                <HBox alignment="CENTER_LEFT">
-                    <Label text="Demandes" styleClass="kpi-label"/>
-                    <Region HBox.hgrow="ALWAYS"/>
-                    <StackPane fx:id="iconDemandes" styleClass="kpi-icon-badge"/>
-                </HBox>
-                <Label fx:id="kpiDemandes" text="0" styleClass="kpi-value"/>
-                <Label text="Dossiers enregistrés" styleClass="kpi-hint"/>
-            </VBox>
-            <VBox fx:id="cardReservations" styleClass="kpi-card, kpi-card-clickable" spacing="6">
-                <HBox alignment="CENTER_LEFT">
-                    <Label text="Réservations" styleClass="kpi-label"/>
-                    <Region HBox.hgrow="ALWAYS"/>
-                    <StackPane fx:id="iconReservations" styleClass="kpi-icon-badge"/>
-                </HBox>
-                <Label fx:id="kpiReservations" text="0" styleClass="kpi-value"/>
-                <Label text="Interventions confirmées" styleClass="kpi-hint"/>
-            </VBox>
-            <VBox fx:id="cardEnCours" styleClass="kpi-card, kpi-card-clickable" spacing="6">
-                <HBox alignment="CENTER_LEFT">
-                    <Label text="En cours" styleClass="kpi-label"/>
-                    <Region HBox.hgrow="ALWAYS"/>
-                    <StackPane fx:id="iconEnCours" styleClass="kpi-icon-badge, kpi-icon-badge-amber"/>
-                </HBox>
-                <Label fx:id="kpiEnCours" text="0" styleClass="kpi-value"/>
-                <Label text="Équipes sur terrain" style="-fx-font-size: 11px; -fx-text-fill: #B45309; -fx-font-weight: bold;"/>
-            </VBox>
-        </TilePane>
+        <!-- Ligne unique : 4 KPI essentiels (100 % données réelles, dédiés au rôle) -->
+        <TilePane fx:id="kpiRow" hgap="12" vgap="12" prefColumns="4" tileAlignment="TOP_LEFT"/>
 
-        <!-- Ligne 2 : 3 KPI (Prestations terminées, Véhicules dispo, Chiffre d'affaires) -->
-        <TilePane fx:id="kpiRow2" hgap="12" vgap="12" prefColumns="3" tileAlignment="TOP_LEFT">
-            <VBox fx:id="cardTerminees" styleClass="kpi-card, kpi-card-clickable" spacing="6">
-                <HBox alignment="CENTER_LEFT">
-                    <Label text="Prestations terminées" styleClass="kpi-label"/>
-                    <Region HBox.hgrow="ALWAYS"/>
-                    <StackPane fx:id="iconTerminees" styleClass="kpi-icon-badge"/>
-                </HBox>
-                <Label fx:id="kpiTerminees" text="0" styleClass="kpi-value"/>
-                <Label text="Opérations clôturées" styleClass="kpi-hint"/>
-            </VBox>
-            <VBox fx:id="cardVehicules" styleClass="kpi-card, kpi-card-clickable" spacing="6">
-                <HBox alignment="CENTER_LEFT">
-                    <Label text="Véhicules disponibles" styleClass="kpi-label"/>
-                    <Region HBox.hgrow="ALWAYS"/>
-                    <StackPane fx:id="iconVehicules" styleClass="kpi-icon-badge"/>
-                </HBox>
-                <Label fx:id="kpiVehiculesDispo" text="0 / 0" styleClass="kpi-value"/>
-                <Label text="Flotte prête au départ" styleClass="kpi-hint"/>
-            </VBox>
-            <VBox fx:id="cardCa" styleClass="kpi-card, kpi-card-clickable, kpi-card-accent" spacing="6">
-                <HBox alignment="CENTER_LEFT">
-                    <Label text="Chiffre d'affaires" styleClass="kpi-label"/>
-                    <Region HBox.hgrow="ALWAYS"/>
-                    <StackPane fx:id="iconCa" styleClass="kpi-icon-badge, kpi-icon-badge-accent"/>
-                </HBox>
-                <Label fx:id="kpiCa" text="0 FCFA" styleClass="kpi-value" wrapText="true"/>
-                <Label text="Total des paiements reçus" styleClass="kpi-hint"/>
-            </VBox>
-        </TilePane>
-
-        <!-- Ligne 3 : Dernières opérations (gauche) + Graphique 6 mois (droite) -->
+        <!-- Ligne 2 : Liste dédiée au rôle (gauche) + Graphique réel (droite) -->
         <TilePane fx:id="bottomGrid" hgap="14" vgap="14" prefColumns="2" tileAlignment="TOP_LEFT">
             <VBox styleClass="card" spacing="12">
                 <HBox alignment="CENTER_LEFT">
-                    <Label text="Dernières opérations" styleClass="section-title"/>
+                    <Label fx:id="listTitle" text="Activités récentes" styleClass="section-title"/>
                     <Region HBox.hgrow="ALWAYS"/>
-                    <Label text="En direct" styleClass="pill-success"/>
+                    <Label text="Temps réel" styleClass="pill-success"/>
                 </HBox>
                 <VBox fx:id="recentOpsList" spacing="8"/>
             </VBox>
 
             <VBox styleClass="card" spacing="10">
                 <HBox alignment="CENTER_LEFT">
-                    <Label text="Déménagements réalisés (6 mois)" styleClass="section-title"/>
+                    <Label fx:id="chartTitle" text="Statistiques réelles" styleClass="section-title"/>
                     <Region HBox.hgrow="ALWAYS"/>
-                    <Label text="2026" styleClass="pill-info"/>
+                    <Label text="Données réelles" styleClass="pill-info"/>
                 </HBox>
-                <BarChart fx:id="monthlyChart" legendVisible="false" prefHeight="240" animated="true">
-                    <xAxis><CategoryAxis label="Mois"/></xAxis>
-                    <yAxis><NumberAxis label="Opérations"/></yAxis>
+                <BarChart fx:id="realChart" legendVisible="false" prefHeight="250" animated="true">
+                    <xAxis><CategoryAxis fx:id="chartXAxis"/></xAxis>
+                    <yAxis><NumberAxis fx:id="chartYAxis" minorTickVisible="false"/></yAxis>
                 </BarChart>
             </VBox>
         </TilePane>

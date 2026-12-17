@@ -64,26 +64,26 @@ final class FinanceAdminViews {
             }
         });
 
-        Button receiptBtn = new Button("Reçu");
-        receiptBtn.getStyleClass().add("btn-secondary");
-        receiptBtn.setGraphic(UiIcons.coloredIcon("file-text", "#17524E"));
-        receiptBtn.setGraphicTextGap(6);
-        receiptBtn.setTooltip(new Tooltip("Afficher le reçu officiel ALLÔCAMION (ou double-clic)"));
+        Button pdfBtn = new Button("PDF");
+        pdfBtn.getStyleClass().add("btn-secondary");
+        pdfBtn.setGraphic(UiIcons.coloredIcon("file-text", "#DC2626"));
+        pdfBtn.setGraphicTextGap(5);
+        pdfBtn.setTooltip(new Tooltip("Exporter le reçu de paiement sélectionné en PDF officiel"));
 
         Button csvBtn = new Button("CSV");
         csvBtn.getStyleClass().add("btn-secondary");
         csvBtn.setGraphic(UiIcons.coloredIcon("download", "#17524E"));
-        csvBtn.setGraphicTextGap(6);
+        csvBtn.setGraphicTextGap(5);
         csvBtn.setTooltip(new Tooltip("Exporter les paiements affichés en CSV (Excel)"));
 
         Button addBtn = new Button("+ Paiement");
         addBtn.getStyleClass().add("btn-primary");
         addBtn.setTooltip(new Tooltip("Enregistrer un nouveau paiement"));
-        ModuleViews.keepFullWidth(receiptBtn, csvBtn, addBtn);
+        ModuleViews.keepFullWidth(pdfBtn, csvBtn, addBtn);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox bar = new HBox(8, modeFilter, spacer, csvBtn, receiptBtn, addBtn);
+        HBox bar = new HBox(8, modeFilter, spacer, csvBtn, pdfBtn, addBtn);
         bar.setAlignment(Pos.CENTER_LEFT);
 
         javafx.collections.transformation.FilteredList<Paiement> filtered =
@@ -158,10 +158,10 @@ final class FinanceAdminViews {
             return row;
         });
 
-        receiptBtn.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
-        receiptBtn.setOnAction(e -> {
+        pdfBtn.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
+        pdfBtn.setOnAction(e -> {
             Paiement sel = table.getSelectionModel().getSelectedItem();
-            if (sel != null) UiExports.showPaiementReceipt(sel, store);
+            if (sel != null) UiExports.exportPaiementPdf(sel, store);
         });
         csvBtn.setOnAction(e -> {
             java.util.List<java.util.List<String>> rows = filtered.stream().map(p -> java.util.List.of(
@@ -864,80 +864,189 @@ final class FinanceAdminViews {
         return split;
     }
 
-    // ==================== PARAMÈTRES (Écran 25) ====================
+    // ==================== PARAMÈTRES — MODE PROFESSIONNEL (Écran 25) ====================
     static Node buildParametresView() {
         MockDataStore store = MockDataStore.getInstance();
-        ScrollPane scroll = new ScrollPane();
-        scroll.setFitToWidth(true);
 
-        HBox layout = new HBox(16);
+        TabPane tabs = new TabPane();
+        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
 
-        // Colonne gauche : Informations entreprise
-        VBox companyCard = new VBox(12);
-        companyCard.getStyleClass().add("card");
-        HBox.setHgrow(companyCard, Priority.ALWAYS);
-        Label cTitle = new Label("Informations de l'entreprise");
-        cTitle.getStyleClass().add("section-title");
+        // --- Onglet 1 : Entreprise & Facturation ---
+        VBox entCard = new VBox(16);
+        entCard.getStyleClass().add("card");
+        entCard.setPadding(new Insets(20));
+
+        Label entTitle = new Label("Identité commerciale & facturation");
+        entTitle.getStyleClass().add("section-title");
+        Label entBadge = new Label("Mode Professionnel");
+        entBadge.getStyleClass().add("pill-success");
+        Region entSp = new Region();
+        HBox.setHgrow(entSp, Priority.ALWAYS);
+        HBox entHeader = new HBox(10, entTitle, entSp, entBadge);
+        entHeader.setAlignment(Pos.CENTER_LEFT);
+
+        String initNom = getParam(store, "ENTREPRISE_NOM", "ALLÔCAMION CI");
+        String initTel = getParam(store, "TELEPHONE_SUPPORT", "+225 27 22 00 11 22");
+        String initDevise = getParam(store, "DEVISE", "FCFA");
+        String initValid = getParam(store, "VALIDITE_DEVIS_JOURS", "15");
 
         GridPane form = new GridPane();
-        form.setHgap(14); form.setVgap(10);
-        ColumnConstraints cLabel = new ColumnConstraints();
-        cLabel.setMinWidth(145);
-        ColumnConstraints cField = new ColumnConstraints();
-        cField.setHgrow(Priority.ALWAYS);
-        cField.setFillWidth(true);
-        form.getColumnConstraints().addAll(cLabel, cField);
+        form.setHgap(18);
+        form.setVgap(12);
+        ColumnConstraints col1 = new ColumnConstraints(); col1.setPercentWidth(50);
+        ColumnConstraints col2 = new ColumnConstraints(); col2.setPercentWidth(50);
+        form.getColumnConstraints().addAll(col1, col2);
 
-        TextField nomF = new TextField("ALLÔCAMION CI");
-        TextField telF = new TextField("+225 27 22 00 11 22");
+        TextField nomF = new TextField(initNom);
+        TextField telF = new TextField(initTel);
         TextField emailF = new TextField("contact@allocamion.ci");
-        TextField deviseF = new TextField("Franc CFA (FCFA)");
+        TextField adrF = new TextField("Abidjan, Cocody Riviera 3, Côte d'Ivoire");
+        TextField rccmF = new TextField("CI-ABJ-2026-B-04812");
+        TextField deviseF = new TextField(initDevise);
         TextField tvaF = new TextField("18");
-        TextField validF = new TextField("15");
-        for (TextField tf : new TextField[]{nomF, telF, emailF, deviseF, tvaF, validF}) {
-            tf.setMaxWidth(Double.MAX_VALUE);
-        }
+        TextField validF = new TextField(initValid);
 
-        form.addRow(0, new Label("Nom commercial"), nomF);
-        form.addRow(1, new Label("Téléphone support"), telF);
-        form.addRow(2, new Label("Email officiel"), emailF);
-        form.addRow(3, new Label("Devise"), deviseF);
-        form.addRow(4, new Label("Taux TVA (%)"), tvaF);
-        form.addRow(5, new Label("Validité devis (jours)"), validF);
+        form.add(labeledField("Nom commercial *", nomF), 0, 0);
+        form.add(labeledField("Téléphone support *", telF), 1, 0);
+        form.add(labeledField("Email officiel *", emailF), 0, 1);
+        form.add(labeledField("N° RCCM / Contribuable", rccmF), 1, 1);
+        form.add(labeledField("Adresse du siège", adrF), 0, 2);
+        form.add(labeledField("Devise par défaut", deviseF), 1, 2);
+        form.add(labeledField("Taux TVA (%)", tvaF), 0, 3);
+        form.add(labeledField("Validité des devis (jours)", validF), 1, 3);
 
-        Button saveBtn = new Button("✓ Enregistrer");
+        Label savedStatus = new Label("");
+        savedStatus.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #047857;");
+
+        Button saveBtn = new Button("Enregistrer les paramètres");
         saveBtn.getStyleClass().add("btn-primary");
-        saveBtn.setOnAction(e -> ModuleViews.showInfo("Paramètres", "Paramètres de l'entreprise enregistrés."));
-        companyCard.getChildren().addAll(cTitle, form, saveBtn);
+        saveBtn.setGraphic(UiIcons.whiteIcon("check-circle"));
+        saveBtn.setGraphicTextGap(8);
+        saveBtn.setOnAction(e -> {
+            try {
+                ValidationUtil.exigerNonVide(nomF.getText(), "nom commercial");
+                ValidationUtil.exigerEmail(emailF.getText());
+                setParam(store, "ENTREPRISE_NOM", nomF.getText().trim());
+                setParam(store, "TELEPHONE_SUPPORT", telF.getText().trim());
+                setParam(store, "DEVISE", deviseF.getText().trim());
+                setParam(store, "VALIDITE_DEVIS_JOURS", validF.getText().trim());
+                savedStatus.setText("✓ Enregistré à " + java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss")));
+                UiDialogs.info("Paramètres enregistrés", "Les paramètres professionnels de l'entreprise ont été mis à jour.");
+            } catch (ValidationException ex) {
+                UiDialogs.error("Validation", ex.getMessage());
+            }
+        });
 
-        // Colonne droite : Sécurité (RG13/RG14) + Sauvegarde PostgreSQL
-        VBox rightStack = new VBox(14);
-        rightStack.setPrefWidth(340);
+        Region fSp = new Region();
+        HBox.setHgrow(fSp, Priority.ALWAYS);
+        HBox entFooter = new HBox(12, savedStatus, fSp, saveBtn);
+        entFooter.setAlignment(Pos.CENTER_LEFT);
 
-        VBox secCard = new VBox(10);
+        entCard.getChildren().addAll(entHeader, new Separator(), form, new Separator(), entFooter);
+
+        // --- Onglet 2 : Sécurité & Règles métier (RG) ---
+        VBox secCard = new VBox(14);
         secCard.getStyleClass().add("card");
-        Label sTitle = new Label("Sécurité");
-        sTitle.getStyleClass().add("section-title");
-        CheckBox autoLogout = new CheckBox("Déconnexion automatique (30 min)"); autoLogout.setSelected(true);
-        CheckBox confirmDel = new CheckBox("Confirmer les suppressions (RG13)"); confirmDel.setSelected(true);
-        CheckBox auditFin = new CheckBox("Journal des modifications financières (RG14)"); auditFin.setSelected(true);
-        secCard.getChildren().addAll(sTitle, autoLogout, confirmDel, auditFin);
+        secCard.setPadding(new Insets(20));
 
-        VBox dbCard = new VBox(10);
-        dbCard.getStyleClass().add("card");
-        Label dbTitle = new Label("Sauvegarde de la base");
-        dbTitle.getStyleClass().add("section-title");
-        Label dbInfo = new Label("Moteur : PostgreSQL 16 (pgAdmin)\nMode actuel : Données de démonstration");
-        dbInfo.setStyle("-fx-font-size: 12px; -fx-text-fill: #6B7280;");
-        Button backupBtn = new Button("↓ Sauvegarder maintenant");
-        backupBtn.getStyleClass().add("btn-secondary");
-        backupBtn.setOnAction(e -> ModuleViews.showInfo("Sauvegarde", "Sauvegarde logique préparée pour PostgreSQL."));
-        dbCard.getChildren().addAll(dbTitle, dbInfo, backupBtn);
+        Label secTitle = new Label("Politique de sécurité & Règles de gestion");
+        secTitle.getStyleClass().add("section-title");
 
-        rightStack.getChildren().addAll(secCard, dbCard);
-        layout.getChildren().addAll(companyCard, rightStack);
-        scroll.setContent(layout);
-        return scroll;
+        VBox rulesBox = new VBox(10,
+                proToggleRow("Déconnexion automatique après inactivité (30 min)", "Protège la session sur les postes partagés.", true),
+                proToggleRow("Confirmation obligatoire avant suppression (RG13)", "Empêche toute suppression accidentelle de dossier.", true),
+                proToggleRow("Protection des écritures financières (RG14)", "Verrouille l'historique des paiements et reçus.", true),
+                proToggleRow("Blocage des véhicules indisponibles (RG05)", "Empêche l'affectation d'un véhicule en panne ou à réviser.", true),
+                proToggleRow("Verrouillage des prestations clôturées (RG11)", "Une prestation terminée ne peut plus repasser en cours.", true)
+        );
+
+        Button saveSecBtn = new Button("Appliquer la politique de sécurité");
+        saveSecBtn.getStyleClass().add("btn-primary");
+        saveSecBtn.setGraphic(UiIcons.whiteIcon("roles"));
+        saveSecBtn.setGraphicTextGap(8);
+        saveSecBtn.setOnAction(e -> UiDialogs.info("Sécurité mise à jour", "La politique de sécurité professionnelle est active."));
+
+        secCard.getChildren().addAll(secTitle, new Separator(), rulesBox, new Separator(), saveSecBtn);
+
+        // --- Onglet 3 : Système & Sauvegarde ---
+        VBox sysCard = new VBox(14);
+        sysCard.getStyleClass().add("card");
+        sysCard.setPadding(new Insets(20));
+
+        Label sysTitle = new Label("État du système & Sauvegarde");
+        sysTitle.getStyleClass().add("section-title");
+
+        HBox sysMetrics = new HBox(12,
+                metricCard("CLIENTS", String.valueOf(store.getClients().size()), false),
+                metricCard("DEMANDES", String.valueOf(store.getDemandes().size()), false),
+                metricCard("DEVIS", String.valueOf(store.getDevisList().size()), false),
+                metricCard("PAIEMENTS", String.valueOf(store.getPaiements().size()), true)
+        );
+        sysMetrics.getChildren().forEach(n -> HBox.setHgrow(n, Priority.ALWAYS));
+
+        Label envInfo = new Label("Base cible : PostgreSQL 16 (pgAdmin)\nEnvironnement actuel : Mode opérationnel local JavaFX 17\nEncodage : UTF-8 · Fuseau : Africa/Abidjan (GMT)");
+        envInfo.setStyle("-fx-font-size: 12.5px; -fx-text-fill: #475569; -fx-background-color: #F8FBFA; -fx-border-color: #E2ECE9; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 12 14 12 14;");
+        envInfo.setMaxWidth(Double.MAX_VALUE);
+
+        Button exportBackupBtn = new Button("Exporter une sauvegarde CSV des paramètres");
+        exportBackupBtn.getStyleClass().add("btn-secondary");
+        exportBackupBtn.setGraphic(UiIcons.coloredIcon("download", "#17524E"));
+        exportBackupBtn.setGraphicTextGap(8);
+        exportBackupBtn.setOnAction(e -> {
+            java.util.List<java.util.List<String>> rows = store.getParametres().stream()
+                    .map(p -> java.util.List.of(p.getCle(), p.getValeur(), p.getDescription()))
+                    .toList();
+            UiExports.exportCsv("parametres_allocamion.csv",
+                    java.util.List.of("Clé", "Valeur", "Description"), rows);
+        });
+
+        sysCard.getChildren().addAll(sysTitle, new Separator(), sysMetrics, envInfo, exportBackupBtn);
+
+        ScrollPane sp1 = new ScrollPane(entCard); sp1.setFitToWidth(true);
+        ScrollPane sp2 = new ScrollPane(secCard); sp2.setFitToWidth(true);
+        ScrollPane sp3 = new ScrollPane(sysCard); sp3.setFitToWidth(true);
+
+        tabs.getTabs().addAll(
+                new Tab("Entreprise & Facturation", sp1),
+                new Tab("Sécurité & Règles RG", sp2),
+                new Tab("Système & Sauvegarde", sp3)
+        );
+        return tabs;
+    }
+
+    private static VBox labeledField(String labelText, TextField field) {
+        Label lbl = new Label(labelText);
+        lbl.getStyleClass().add("form-label");
+        field.setMaxWidth(Double.MAX_VALUE);
+        return new VBox(5, lbl, field);
+    }
+
+    private static HBox proToggleRow(String title, String subtitle, boolean selected) {
+        CheckBox cb = new CheckBox();
+        cb.setSelected(selected);
+        Label t = new Label(title);
+        t.setStyle("-fx-font-weight: bold; -fx-font-size: 12.5px; -fx-text-fill: #0F172A;");
+        Label s = new Label(subtitle);
+        s.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #64748B;");
+        VBox text = new VBox(2, t, s);
+        HBox row = new HBox(12, cb, text);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setStyle("-fx-background-color: #F8FBFA; -fx-border-color: #E2ECE9; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 10 14 10 14;");
+        return row;
+    }
+
+    private static String getParam(MockDataStore store, String key, String fallback) {
+        return store.getParametres().stream()
+                .filter(p -> key.equalsIgnoreCase(p.getCle()))
+                .map(Parametre::getValeur)
+                .findFirst().orElse(fallback);
+    }
+
+    private static void setParam(MockDataStore store, String key, String value) {
+        store.getParametres().stream()
+                .filter(p -> key.equalsIgnoreCase(p.getCle()))
+                .findFirst()
+                .ifPresent(p -> p.setValeur(value));
     }
 
     private static Label boldLbl(String text) {

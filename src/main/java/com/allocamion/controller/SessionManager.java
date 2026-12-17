@@ -70,7 +70,6 @@ public final class SessionManager {
             case "stats":
                 return ROLE_FINANCIER.equals(role) || ROLE_GESTION.equals(role) || ROLE_LOGISTIQUE.equals(role);
             case "utilisateurs":
-            case "roles":
             case "parametres":
                 return false;
             default:

@@ -294,13 +294,16 @@ final class LogisticsViews {
         addBtn.getStyleClass().add("btn-primary");
         Button editBtn = new Button("Modifier");
         editBtn.getStyleClass().add("btn-secondary");
-        Button toggleBtn = new Button("Disponibilité");
-        toggleBtn.getStyleClass().add("btn-secondary");
+        Button toggleDispoBtn = new Button("Disponibilité");
+        toggleDispoBtn.getStyleClass().add("btn-secondary");
+        Button toggleActifBtn = new Button("Actif / Inactif");
+        toggleActifBtn.getStyleClass().add("btn-secondary");
+        toggleActifBtn.setTooltip(new Tooltip("Activer ou désactiver le statut du manutentionnaire"));
         Button deleteBtn = new Button("Supprimer");
         deleteBtn.getStyleClass().add("btn-danger");
-        ModuleViews.keepFullWidth(countBadge, addBtn, editBtn, toggleBtn, deleteBtn);
+        ModuleViews.keepFullWidth(countBadge, addBtn, editBtn, toggleDispoBtn, toggleActifBtn, deleteBtn);
 
-        HBox bar = new HBox(8, new Label("Manutentionnaires"), countBadge, new Region(), deleteBtn, toggleBtn, editBtn, addBtn);
+        HBox bar = new HBox(8, new Label("Manutentionnaires"), countBadge, new Region(), deleteBtn, toggleActifBtn, toggleDispoBtn, editBtn, addBtn);
         bar.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(bar.getChildren().get(2), Priority.ALWAYS);
 
@@ -323,7 +326,8 @@ final class LogisticsViews {
         VBox.setVgrow(table, Priority.ALWAYS);
 
         editBtn.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
-        toggleBtn.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
+        toggleDispoBtn.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
+        toggleActifBtn.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
         deleteBtn.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
 
         addBtn.setOnAction(e -> openManutentionnaireForm(null, store, table, updateCount));
@@ -331,9 +335,25 @@ final class LogisticsViews {
             Manutentionnaire m = table.getSelectionModel().getSelectedItem();
             if (m != null) openManutentionnaireForm(m, store, table, updateCount);
         });
-        toggleBtn.setOnAction(e -> {
+        toggleDispoBtn.setOnAction(e -> {
             Manutentionnaire m = table.getSelectionModel().getSelectedItem();
-            if (m != null) { m.setDisponible(!m.isDisponible()); table.refresh(); }
+            if (m == null) return;
+            if (m.getStatut() == Manutentionnaire.StatutManutentionnaire.INACTIF) {
+                ModuleViews.showError("Agent inactif", "Réactivez d'abord ce manutentionnaire avant de le déclarer disponible.");
+                return;
+            }
+            m.setDisponible(!m.isDisponible());
+            table.refresh();
+        });
+        toggleActifBtn.setOnAction(e -> {
+            Manutentionnaire m = table.getSelectionModel().getSelectedItem();
+            if (m == null) return;
+            boolean actif = m.getStatut() == Manutentionnaire.StatutManutentionnaire.ACTIF;
+            m.setStatut(actif ? Manutentionnaire.StatutManutentionnaire.INACTIF : Manutentionnaire.StatutManutentionnaire.ACTIF);
+            if (actif) {
+                m.setDisponible(false);
+            }
+            table.refresh();
         });
         deleteBtn.setOnAction(e -> {
             Manutentionnaire m = table.getSelectionModel().getSelectedItem();

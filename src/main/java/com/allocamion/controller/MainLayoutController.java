@@ -375,7 +375,6 @@ public class MainLayoutController {
         if (SessionManager.canAccessModule("utilisateurs")) {
             addSection("ADMINISTRATION");
             addNavItem("utilisateurs", "Utilisateurs");
-            addNavItem("roles", "Rôles");
             addNavItem("parametres", "Paramètres");
         }
     }
