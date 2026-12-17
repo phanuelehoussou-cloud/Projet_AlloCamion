@@ -535,16 +535,34 @@
 }
 
 /* ---------- INPUTS & DIALOGS ---------- */
-.text-field, .password-field, .text-area, .combo-box, .date-picker {
+.text-field, .password-field, .text-area {
     -fx-background-color: #FAFCFB;
     -fx-border-color: #D1E2DE;
     -fx-border-radius: 10;
     -fx-background-radius: 10;
-    -fx-padding: 8 12 8 12;
+    -fx-padding: 9 12 9 12;
     -fx-text-fill: #0F172A;
 }
 
-.text-field:focused, .password-field:focused, .text-area:focused, .combo-box:focused, .date-picker:focused {
+.combo-box, .date-picker, .spinner {
+    -fx-background-color: #FAFCFB;
+    -fx-border-color: #D1E2DE;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-padding: 2 6 2 6;
+    -fx-text-fill: #0F172A;
+}
+.combo-box .list-cell {
+    -fx-padding: 6 8 6 8;
+    -fx-text-fill: #0F172A;
+}
+.date-picker .text-field, .spinner .text-field {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 6 8 6 8;
+}
+
+.text-field:focused, .password-field:focused, .text-area:focused, .combo-box:focused, .date-picker:focused, .spinner:focused {
     -fx-background-color: #FFFFFF;
     -fx-border-color: #17524E;
     -fx-border-width: 1.6;
@@ -639,18 +657,40 @@
 
 .modal-card {
     -fx-background-color: #FFFFFF;
-    -fx-background-radius: 16;
-    -fx-border-color: #D7E8E4;
-    -fx-border-radius: 16;
+    -fx-background-radius: 18;
+    -fx-border-color: #D4E6E2;
+    -fx-border-radius: 18;
     -fx-border-width: 1.2;
-    -fx-padding: 22 24 20 24;
-    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.24), 28, 0, 0, 10);
+    -fx-padding: 22 26 22 26;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.26), 32, 0, 0, 12);
+}
+
+.modal-close-btn {
+    -fx-background-color: #F1F6F5;
+    -fx-text-fill: #475569;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-min-width: 30;
+    -fx-min-height: 30;
+    -fx-max-width: 30;
+    -fx-max-height: 30;
+    -fx-background-radius: 999;
+    -fx-cursor: hand;
+}
+.modal-close-btn:hover {
+    -fx-background-color: #FEE2E2;
+    -fx-text-fill: #DC2626;
 }
 
 .modal-title {
-    -fx-font-size: 16px;
+    -fx-font-size: 17px;
     -fx-font-weight: bold;
-    -fx-text-fill: #0F172A;
+    -fx-text-fill: #17524E;
+}
+
+.modal-subtitle {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: #64748B;
 }
 
 .modal-message {
@@ -686,17 +726,17 @@
     -fx-font-weight: bold;
     -fx-font-size: 11px;
     -fx-alignment: CENTER_LEFT;
-    -fx-padding: 0 12 0 12;
+    -fx-padding: 0 8 0 8;
 }
 
 .table-view .table-cell {
-    -fx-padding: 0 12 0 12;
+    -fx-padding: 0 8 0 8;
     -fx-alignment: CENTER_LEFT;
     -fx-text-fill: #1E293B;
 }
 
 .table-row-cell {
-    -fx-cell-size: 44px;
+    -fx-cell-size: 48px;
     -fx-background-color: #FFFFFF;
     -fx-border-color: transparent transparent #F1F6F5 transparent;
 }

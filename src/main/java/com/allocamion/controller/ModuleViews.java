@@ -3,10 +3,12 @@ package com.allocamion.controller;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.layout.Region;
 
 import java.text.NumberFormat;
 import java.time.LocalDate;
@@ -84,6 +86,17 @@ public final class ModuleViews {
         TableView<T> table = new TableView<>();
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         return table;
+    }
+
+    /**
+     * Empêche la troncature (« ... ») sur les boutons, badges et contrôles de barre d'outils.
+     */
+    public static void keepFullWidth(Region... nodes) {
+        for (Region r : nodes) {
+            if (r != null) {
+                r.setMinWidth(Region.USE_PREF_SIZE);
+            }
+        }
     }
 
     public static Label statusPill(String status) {

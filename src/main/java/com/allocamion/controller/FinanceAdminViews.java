@@ -2,6 +2,8 @@ package com.allocamion.controller;
 
 import com.allocamion.model.*;
 import com.allocamion.service.MockDataStore;
+import com.allocamion.util.ValidationException;
+import com.allocamion.util.ValidationUtil;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -11,6 +13,7 @@ import javafx.scene.control.*;
 import javafx.scene.layout.*;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -42,7 +45,8 @@ final class FinanceAdminViews {
 
         Button addBtn = new Button("+ Enregistrer un paiement");
         addBtn.getStyleClass().add("btn-primary");
-        HBox bar = new HBox(10, new Label("Suivi des encaissements (Espèces, Virement, Chèque, Mobile Money — RG10)"), new Region(), addBtn);
+        ModuleViews.keepFullWidth(addBtn);
+        HBox bar = new HBox(10, new Label("Encaissements (RG10)"), new Region(), addBtn);
         bar.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(bar.getChildren().get(1), Priority.ALWAYS);
 
@@ -52,23 +56,19 @@ final class FinanceAdminViews {
         colStat.setMinWidth(100); colStat.setPrefWidth(112); colStat.setMaxWidth(130);
 
         table.getColumns().addAll(
-                ModuleViews.col("Référence", Paiement::getReference, 110, 120, 138),
+                ModuleViews.col("Référence", Paiement::getReference, 114, 122, 138),
                 ModuleViews.col("Client", p -> store.getClientNameById(p.getIdClient()), 130, 165, 0),
-                ModuleViews.col("Réservation", p -> store.getReservationRefById(p.getIdReservation()), 108, 120, 138),
-                ModuleViews.col("Montant payé", p -> ModuleViews.formatMoney(p.getMontantPaye()), 105, 120, 140),
-                ModuleViews.col("Date", p -> ModuleViews.formatDate(p.getDatePaiement()), 88, 96, 110),
-                ModuleViews.col("Mode", p -> p.getModePaiement() != null ? ModuleViews.formatStatusLabel(p.getModePaiement().name()) : "-", 105, 120, 140),
+                ModuleViews.col("Réservation", p -> store.getReservationRefById(p.getIdReservation()), 114, 122, 138),
+                ModuleViews.col("Montant", p -> ModuleViews.formatMoney(p.getMontantPaye()), 108, 122, 140),
+                ModuleViews.col("Date", p -> ModuleViews.formatDate(p.getDatePaiement()), 92, 98, 112),
+                ModuleViews.col("Mode", p -> p.getModePaiement() != null ? ModuleViews.formatStatusLabel(p.getModePaiement().name()) : "-", 108, 120, 140),
                 colStat
         );
         VBox.setVgrow(table, Priority.ALWAYS);
 
         addBtn.setOnAction(e -> {
-            Dialog<ButtonType> dlg = new Dialog<>();
-            dlg.setTitle("Enregistrer un paiement");
-            dlg.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
-
             GridPane g = new GridPane();
-            g.setHgap(10); g.setVgap(10); g.setPadding(new Insets(16));
+            g.setHgap(12); g.setVgap(10); g.setPadding(new Insets(12));
 
             ComboBox<Client> clientCb = new ComboBox<>(store.getClients());
             clientCb.setCellFactory(lv -> new ListCell<>() {
@@ -92,21 +92,22 @@ final class FinanceAdminViews {
             g.addRow(1, new Label("Montant (FCFA) *"), montantF);
             g.addRow(2, new Label("Mode de paiement"), modeCb);
             g.addRow(3, new Label("Statut"), statutCb);
-            dlg.getDialogPane().setContent(g);
-            UiDialogs.styleFormDialog(dlg);
 
-            dlg.showAndWait().ifPresent(btn -> {
-                if (btn == ButtonType.OK && clientCb.getValue() != null) {
-                    try {
-                        double m = Double.parseDouble(montantF.getText().trim().replace(",", "."));
-                        int id = store.nextId();
-                        int idRes = store.getReservations().isEmpty() ? 1 : store.getReservations().get(0).getId();
-                        store.getPaiements().add(new Paiement(id, String.format("PAY-2026-%03d", id),
-                                clientCb.getValue().getId(), idRes, null, m, LocalDate.now(),
-                                modeCb.getValue(), statutCb.getValue()));
-                    } catch (NumberFormatException ex) {
-                        ModuleViews.showError("Erreur", "Montant invalide.");
-                    }
+            UiDialogs.showForm("Enregistrer un paiement", g, () -> {
+                try {
+                    ValidationUtil.exigerNonNull(clientCb.getValue(), "client");
+                    double m = Double.parseDouble(montantF.getText().trim().replace(",", "."));
+                    ValidationUtil.exigerMontantPositif(m, "montant");
+                    int id = store.nextId();
+                    int idRes = store.getReservations().isEmpty() ? 1 : store.getReservations().get(0).getId();
+                    store.getPaiements().add(new Paiement(id, String.format("PAY-2026-%03d", id),
+                            clientCb.getValue().getId(), idRes, null, m, LocalDate.now(),
+                            modeCb.getValue(), statutCb.getValue()));
+                    return null;
+                } catch (NumberFormatException ex) {
+                    return "Le montant doit être un nombre valide.";
+                } catch (ValidationException ex) {
+                    return ex.getMessage();
                 }
             });
         });
@@ -121,6 +122,16 @@ final class FinanceAdminViews {
         box.getStyleClass().add("card");
         box.setPadding(new Insets(16));
 
+        Button addBtn = new Button("+ Nouvelle dépense");
+        addBtn.getStyleClass().add("btn-primary");
+        Button deleteBtn = new Button("Supprimer");
+        deleteBtn.getStyleClass().add("btn-danger");
+        ModuleViews.keepFullWidth(addBtn, deleteBtn);
+
+        HBox bar = new HBox(8, new Label("Dépenses opérationnelles"), new Region(), deleteBtn, addBtn);
+        bar.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(bar.getChildren().get(1), Priority.ALWAYS);
+
         TableView<Depense> table = ModuleViews.styledTable();
         table.setItems(store.getDepenses());
         table.getColumns().addAll(
@@ -130,7 +141,52 @@ final class FinanceAdminViews {
                 ModuleViews.col("Date", d -> ModuleViews.formatDate(d.getDateDepense()), 88, 98, 115)
         );
         VBox.setVgrow(table, Priority.ALWAYS);
-        box.getChildren().addAll(new Label("Dépenses opérationnelles liées aux prestations"), table);
+
+        deleteBtn.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
+        deleteBtn.setOnAction(e -> {
+            Depense d = table.getSelectionModel().getSelectedItem();
+            if (d != null && UiDialogs.confirmDelete("la dépense « " + d.getLibelle() + " »")) {
+                store.getDepenses().remove(d);
+            }
+        });
+
+        addBtn.setOnAction(e -> {
+            GridPane g = new GridPane();
+            g.setHgap(12); g.setVgap(10); g.setPadding(new Insets(12));
+            TextField libF = new TextField();
+            libF.setPromptText("Ex : Carburant camion Isuzu");
+            ComboBox<String> catCb = new ComboBox<>();
+            catCb.getItems().addAll("Carburant", "Péage", "Emballage", "Entretien véhicule", "Main d'œuvre", "Autre");
+            catCb.setValue("Carburant");
+            catCb.setEditable(true);
+            TextField montantF = new TextField("25000");
+            DatePicker datePicker = new DatePicker(LocalDate.now());
+
+            g.addRow(0, new Label("Libellé *"), libF);
+            g.addRow(1, new Label("Catégorie *"), catCb);
+            g.addRow(2, new Label("Montant (FCFA) *"), montantF);
+            g.addRow(3, new Label("Date *"), datePicker);
+
+            UiDialogs.showForm("Nouvelle dépense", g, () -> {
+                try {
+                    ValidationUtil.exigerNonVide(libF.getText(), "libellé");
+                    ValidationUtil.exigerNonVide(catCb.getValue(), "catégorie");
+                    ValidationUtil.exigerNonNull(datePicker.getValue(), "date");
+                    double m = Double.parseDouble(montantF.getText().trim().replace(",", "."));
+                    ValidationUtil.exigerMontantPositif(m, "montant");
+                    int userId = SessionManager.getCurrentUser() != null ? SessionManager.getCurrentUser().getId() : 1;
+                    store.getDepenses().add(new Depense(store.nextId(), libF.getText().trim(), m,
+                            datePicker.getValue(), catCb.getValue().trim(), null, userId));
+                    return null;
+                } catch (NumberFormatException ex) {
+                    return "Le montant doit être un nombre valide.";
+                } catch (ValidationException ex) {
+                    return ex.getMessage();
+                }
+            });
+        });
+
+        box.getChildren().addAll(bar, table);
         return box;
     }
 
@@ -156,7 +212,65 @@ final class FinanceAdminViews {
                 colStat
         );
         VBox.setVgrow(table, Priority.ALWAYS);
-        leftCard.getChildren().addAll(new Label("Liste des réclamations"), table);
+
+        Button addRecBtn = new Button("+ Nouvelle");
+        addRecBtn.getStyleClass().add("btn-primary");
+        addRecBtn.setTooltip(new Tooltip("Enregistrer une nouvelle réclamation"));
+        Button delRecBtn = new Button("Supprimer");
+        delRecBtn.getStyleClass().add("btn-danger");
+        delRecBtn.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
+        ModuleViews.keepFullWidth(addRecBtn, delRecBtn);
+
+        HBox leftBar = new HBox(8, new Label("Réclamations"), new Region(), delRecBtn, addRecBtn);
+        leftBar.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(leftBar.getChildren().get(1), Priority.ALWAYS);
+
+        addRecBtn.setOnAction(e -> {
+            GridPane g = new GridPane();
+            g.setHgap(12); g.setVgap(10); g.setPadding(new Insets(12));
+            ComboBox<Client> clientCb = new ComboBox<>(store.getClients());
+            clientCb.setCellFactory(lv -> new ListCell<>() {
+                @Override protected void updateItem(Client item, boolean empty) {
+                    super.updateItem(item, empty);
+                    setText(empty || item == null ? "" : item.getNom() + " " + item.getPrenom());
+                }
+            });
+            clientCb.setButtonCell(clientCb.getCellFactory().call(null));
+            if (!store.getClients().isEmpty()) clientCb.setValue(store.getClients().get(0));
+
+            TextArea descF = new TextArea();
+            descF.setPromptText("Décrivez l'incident ou le problème signalé...");
+            descF.setPrefRowCount(3);
+            descF.setWrapText(true);
+
+            g.addRow(0, new Label("Client *"), clientCb);
+            g.addRow(1, new Label("Description *"), descF);
+
+            UiDialogs.showForm("Nouvelle réclamation", g, () -> {
+                try {
+                    ValidationUtil.exigerNonNull(clientCb.getValue(), "client");
+                    ValidationUtil.exigerNonVide(descF.getText(), "description");
+                    int id = store.nextId();
+                    int idPres = store.getPrestations().isEmpty() ? 1 : store.getPrestations().get(0).getId();
+                    Reclamation rec = new Reclamation(id, String.format("REC-2026-%03d", id),
+                            clientCb.getValue().getId(), idPres, descF.getText().trim(),
+                            LocalDate.now(), Reclamation.StatutReclamation.OUVERTE, "");
+                    store.getReclamations().add(rec);
+                    table.getSelectionModel().select(rec);
+                    return null;
+                } catch (ValidationException ex) {
+                    return ex.getMessage();
+                }
+            });
+        });
+        delRecBtn.setOnAction(e -> {
+            Reclamation r = table.getSelectionModel().getSelectedItem();
+            if (r != null && UiDialogs.confirmDelete("la réclamation " + r.getReference())) {
+                store.getReclamations().remove(r);
+            }
+        });
+
+        leftCard.getChildren().addAll(leftBar, table);
 
         // Panneau droit de traitement (Figma Écran 23)
         VBox detailCard = new VBox(12);
@@ -305,6 +419,18 @@ final class FinanceAdminViews {
         VBox box = new VBox(12);
         box.getStyleClass().add("card");
 
+        Button addBtn = new Button("+ Nouvel utilisateur");
+        addBtn.getStyleClass().add("btn-primary");
+        Button toggleBtn = new Button("Actif / Inactif");
+        toggleBtn.getStyleClass().add("btn-secondary");
+        Button deleteBtn = new Button("Supprimer");
+        deleteBtn.getStyleClass().add("btn-danger");
+        ModuleViews.keepFullWidth(addBtn, toggleBtn, deleteBtn);
+
+        HBox bar = new HBox(8, new Label("Comptes utilisateurs"), new Region(), deleteBtn, toggleBtn, addBtn);
+        bar.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(bar.getChildren().get(1), Priority.ALWAYS);
+
         TableView<Utilisateur> table = ModuleViews.styledTable();
         table.setItems(store.getUtilisateurs());
         table.getColumns().addAll(
@@ -318,7 +444,88 @@ final class FinanceAdminViews {
                 ModuleViews.statusCol("Statut", u -> u.isActif() ? "ACTIF" : "INACTIF")
         );
         VBox.setVgrow(table, Priority.ALWAYS);
-        box.getChildren().addAll(new Label("Comptes utilisateurs ALLÔCAMION"), table);
+
+        toggleBtn.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
+        deleteBtn.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
+
+        toggleBtn.setOnAction(e -> {
+            Utilisateur u = table.getSelectionModel().getSelectedItem();
+            if (u == null) return;
+            if (SessionManager.getCurrentUser() != null && u.getId() == SessionManager.getCurrentUser().getId()) {
+                ModuleViews.showError("Action refusée", "Vous ne pouvez pas désactiver votre propre compte connecté.");
+                return;
+            }
+            u.setActif(!u.isActif());
+            table.refresh();
+        });
+
+        deleteBtn.setOnAction(e -> {
+            Utilisateur u = table.getSelectionModel().getSelectedItem();
+            if (u == null) return;
+            if (SessionManager.getCurrentUser() != null && u.getId() == SessionManager.getCurrentUser().getId()) {
+                ModuleViews.showError("Action refusée", "Vous ne pouvez pas supprimer votre propre compte connecté.");
+                return;
+            }
+            if (UiDialogs.confirmDelete("l'utilisateur " + u.getPrenom() + " " + u.getNom())) {
+                store.getUtilisateurs().remove(u);
+            }
+        });
+
+        addBtn.setOnAction(e -> {
+            GridPane g = new GridPane();
+            g.setHgap(12); g.setVgap(10); g.setPadding(new Insets(12));
+            TextField nomF = new TextField();
+            TextField prenomF = new TextField();
+            TextField loginF = new TextField();
+            PasswordField pwdF = new PasswordField();
+            pwdF.setPromptText("Minimum 8 caractères");
+            TextField emailF = new TextField();
+            TextField telF = new TextField();
+            telF.setPromptText("Ex : 0708112233");
+            ComboBox<Role> roleCb = new ComboBox<>(store.getRoles());
+            roleCb.setCellFactory(lv -> new ListCell<>() {
+                @Override protected void updateItem(Role item, boolean empty) {
+                    super.updateItem(item, empty);
+                    setText(empty || item == null ? "" : ModuleViews.formatStatusLabel(item.getNom()));
+                }
+            });
+            roleCb.setButtonCell(roleCb.getCellFactory().call(null));
+            if (!store.getRoles().isEmpty()) roleCb.setValue(store.getRoles().get(1));
+
+            g.addRow(0, new Label("Nom *"), nomF);
+            g.addRow(1, new Label("Prénom *"), prenomF);
+            g.addRow(2, new Label("Identifiant *"), loginF);
+            g.addRow(3, new Label("Mot de passe *"), pwdF);
+            g.addRow(4, new Label("Email *"), emailF);
+            g.addRow(5, new Label("Téléphone *"), telF);
+            g.addRow(6, new Label("Rôle *"), roleCb);
+
+            UiDialogs.showForm("Nouvel utilisateur", g, () -> {
+                try {
+                    ValidationUtil.exigerNonVide(nomF.getText(), "nom");
+                    ValidationUtil.exigerNonVide(prenomF.getText(), "prénom");
+                    ValidationUtil.exigerNonVide(loginF.getText(), "identifiant");
+                    boolean exists = store.getUtilisateurs().stream()
+                            .anyMatch(u -> u.getLogin().equalsIgnoreCase(loginF.getText().trim()));
+                    if (exists) return "Cet identifiant est déjà utilisé.";
+                    ValidationUtil.exigerMotDePasseValide(pwdF.getText());
+                    ValidationUtil.exigerEmail(emailF.getText());
+                    ValidationUtil.exigerTelephone(telF.getText());
+                    ValidationUtil.exigerNonNull(roleCb.getValue(), "rôle");
+
+                    store.getUtilisateurs().add(new Utilisateur(
+                            store.nextId(), nomF.getText().trim().toUpperCase(), prenomF.getText().trim(),
+                            loginF.getText().trim().toLowerCase(), pwdF.getText(),
+                            emailF.getText().trim(), telF.getText().trim(),
+                            roleCb.getValue().getId(), true, LocalDateTime.now(), null));
+                    return null;
+                } catch (ValidationException ex) {
+                    return ex.getMessage();
+                }
+            });
+        });
+
+        box.getChildren().addAll(bar, table);
         return box;
     }
 

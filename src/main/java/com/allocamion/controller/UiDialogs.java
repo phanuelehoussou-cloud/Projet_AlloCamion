@@ -5,16 +5,23 @@ import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
 import javafx.animation.ParallelTransition;
 import javafx.animation.ScaleTransition;
+import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Control;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
+import javafx.scene.control.Separator;
 import javafx.scene.input.KeyCode;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -28,6 +35,7 @@ import javafx.util.Duration;
 
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 
 /**
  * Modales personnalisées ALLÔCAMION (remplacent les Alert JavaFX Modena par défaut).
@@ -157,6 +165,158 @@ public final class UiDialogs {
                 }
             }
         }
+    }
+
+    /**
+     * Affiche une modale de formulaire personnalisée ALLÔCAMION (sans bordure Windows),
+     * avec alignement automatique des champs, en-tête stylisé et validation sans perte de saisie.
+     *
+     * @param onSubmit retourne null si tout est valide et enregistré, sinon le message d'erreur.
+     */
+    public static void showForm(String title, Node formContent, Supplier<String> onSubmit) {
+        Stage owner = AlloCamionApp.getPrimaryStage();
+
+        Stage modal = new Stage(StageStyle.TRANSPARENT);
+        modal.initModality(Modality.APPLICATION_MODAL);
+        if (owner != null) {
+            modal.initOwner(owner);
+        }
+
+        // Normalise automatiquement les GridPane de formulaires (labels + largeur uniforme des champs)
+        if (formContent instanceof GridPane grid) {
+            grid.setHgap(16);
+            grid.setVgap(12);
+            grid.setPadding(new Insets(4, 0, 4, 0));
+            grid.getColumnConstraints().clear();
+            ColumnConstraints labelCol = new ColumnConstraints();
+            labelCol.setMinWidth(145);
+            labelCol.setPrefWidth(155);
+            ColumnConstraints fieldCol = new ColumnConstraints();
+            fieldCol.setMinWidth(240);
+            fieldCol.setPrefWidth(285);
+            fieldCol.setHgrow(Priority.ALWAYS);
+            fieldCol.setFillWidth(true);
+            grid.getColumnConstraints().addAll(labelCol, fieldCol);
+
+            for (Node child : grid.getChildren()) {
+                Integer colIdx = GridPane.getColumnIndex(child);
+                if (colIdx == null || colIdx == 0) {
+                    if (child instanceof Label lbl && !lbl.getStyleClass().contains("form-label")) {
+                        lbl.getStyleClass().add("form-label");
+                    }
+                } else if (child instanceof Control ctrl) {
+                    ctrl.setMaxWidth(Double.MAX_VALUE);
+                }
+            }
+        }
+
+        // En-tête moderne avec badge icône, titre, sous-titre et bouton fermer
+        StackPane iconBadge = new StackPane(UiIcons.coloredIcon("demandes", "#17524E"));
+        iconBadge.setMinSize(40, 40);
+        iconBadge.setPrefSize(40, 40);
+        iconBadge.setMaxSize(40, 40);
+        iconBadge.setStyle("-fx-background-color: #EBF7F5; -fx-background-radius: 12;");
+
+        Label titleLbl = new Label(title);
+        titleLbl.getStyleClass().add("modal-title");
+        Label subLbl = new Label("Renseignez les informations ci-dessous (* champs obligatoires)");
+        subLbl.getStyleClass().add("modal-subtitle");
+        VBox titleBox = new VBox(2, titleLbl, subLbl);
+
+        Button closeBtn = new Button("✕");
+        closeBtn.getStyleClass().add("modal-close-btn");
+        closeBtn.setOnAction(e -> modal.close());
+
+        Region headerSpacer = new Region();
+        HBox.setHgrow(headerSpacer, Priority.ALWAYS);
+        HBox header = new HBox(12, iconBadge, titleBox, headerSpacer, closeBtn);
+        header.setAlignment(Pos.CENTER_LEFT);
+
+        // Permet de déplacer la modale par l'en-tête
+        final double[] dragOffset = new double[2];
+        header.setOnMousePressed(e -> {
+            dragOffset[0] = e.getSceneX();
+            dragOffset[1] = e.getSceneY();
+        });
+        header.setOnMouseDragged(e -> {
+            modal.setX(e.getScreenX() - dragOffset[0]);
+            modal.setY(e.getScreenY() - dragOffset[1]);
+        });
+
+        Label errorBanner = new Label();
+        errorBanner.getStyleClass().add("alert-danger-box");
+        errorBanner.setWrapText(true);
+        errorBanner.setMaxWidth(Double.MAX_VALUE);
+        errorBanner.setVisible(false);
+        errorBanner.setManaged(false);
+
+        Button cancelBtn = new Button("Annuler");
+        cancelBtn.getStyleClass().add("btn-secondary");
+        cancelBtn.setMinWidth(104);
+        cancelBtn.setOnAction(e -> modal.close());
+
+        Button saveBtn = new Button("Enregistrer");
+        saveBtn.getStyleClass().add("btn-primary");
+        saveBtn.setGraphic(UiIcons.whiteIcon("check-circle"));
+        saveBtn.setGraphicTextGap(8);
+        saveBtn.setMinWidth(134);
+        saveBtn.setDefaultButton(true);
+
+        Region footerSpacer = new Region();
+        HBox.setHgrow(footerSpacer, Priority.ALWAYS);
+        HBox footer = new HBox(10, footerSpacer, cancelBtn, saveBtn);
+        footer.setAlignment(Pos.CENTER_RIGHT);
+
+        VBox card = new VBox(16, header, new Separator(), formContent, errorBanner, new Separator(), footer);
+        card.getStyleClass().add("modal-card");
+        card.setMinWidth(480);
+
+        saveBtn.setOnAction(e -> {
+            String error = onSubmit.get();
+            if (error != null && !error.isBlank()) {
+                errorBanner.setText(error);
+                errorBanner.setVisible(true);
+                errorBanner.setManaged(true);
+                modal.sizeToScene();
+                UiAnimations.shake(card);
+            } else {
+                modal.close();
+            }
+        });
+
+        StackPane wrapper = new StackPane(card);
+        wrapper.setPadding(new Insets(26));
+        wrapper.setStyle("-fx-background-color: transparent;");
+
+        Scene scene = new Scene(wrapper);
+        scene.setFill(Color.TRANSPARENT);
+        scene.getStylesheets().add(Objects.requireNonNull(
+                AlloCamionApp.class.getResource("/css/allocamion.css")).toExternalForm());
+
+        scene.setOnKeyPressed(e -> {
+            if (e.getCode() == KeyCode.ESCAPE) {
+                modal.close();
+            }
+        });
+
+        modal.setScene(scene);
+        centerOnOwner(modal, owner);
+        playModalEntrance(card);
+        modal.showAndWait();
+    }
+
+    /**
+     * Confirmation de suppression standardisée (RG13).
+     */
+    public static boolean confirmDelete(String itemDescription) {
+        return confirm(
+                "Confirmer la suppression (RG13)",
+                "Voulez-vous vraiment supprimer " + itemDescription + " ?\nCette action est irréversible.",
+                "Supprimer",
+                "Annuler",
+                "reclamations",
+                true
+        );
     }
 
     private static void showSimple(String title, String message, String iconKey, boolean isError) {
