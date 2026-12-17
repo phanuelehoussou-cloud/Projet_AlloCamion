@@ -43,21 +43,6 @@
 
         <Region VBox.vgrow="ALWAYS"/>
 
-        <HBox spacing="10">
-            <VBox styleClass="brand-stat-pill" HBox.hgrow="ALWAYS" spacing="2">
-                <Label text="13" style="-fx-text-fill: #FDE9A0; -fx-font-size: 16px; -fx-font-weight: bold;"/>
-                <Label text="Modules" style="-fx-text-fill: #CFE6E2; -fx-font-size: 11px;"/>
-            </VBox>
-            <VBox styleClass="brand-stat-pill" HBox.hgrow="ALWAYS" spacing="2">
-                <Label text="4" style="-fx-text-fill: #FDE9A0; -fx-font-size: 16px; -fx-font-weight: bold;"/>
-                <Label text="Rôles RG12" style="-fx-text-fill: #CFE6E2; -fx-font-size: 11px;"/>
-            </VBox>
-            <VBox styleClass="brand-stat-pill" HBox.hgrow="ALWAYS" spacing="2">
-                <Label text="100%" style="-fx-text-fill: #FDE9A0; -fx-font-size: 16px; -fx-font-weight: bold;"/>
-                <Label text="JavaFX" style="-fx-text-fill: #CFE6E2; -fx-font-size: 11px;"/>
-            </VBox>
-        </HBox>
-
         <Label text="© 2026 ALLÔCAMION — Groupe 4 • Côte d'Ivoire" style="-fx-text-fill: #8FB3AC; -fx-font-size: 11px;"/>
     </VBox>
 
