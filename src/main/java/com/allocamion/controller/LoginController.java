@@ -30,6 +30,10 @@ public class LoginController {
     @FXML private StackPane lockIconSlot;
     @FXML private Button togglePasswordBtn;
     @FXML private Button loginSubmitBtn;
+    @FXML private Button btnRoleAdmin;
+    @FXML private Button btnRoleGestion;
+    @FXML private Button btnRoleLogistique;
+    @FXML private Button btnRoleFinance;
     @FXML private Label errorLabel;
 
     private boolean passwordVisible = false;
@@ -45,6 +49,12 @@ public class LoginController {
         togglePasswordBtn.setGraphic(UiIcons.coloredIcon("eye", "#226C65"));
         loginSubmitBtn.setGraphic(UiIcons.whiteIcon("lock"));
         loginSubmitBtn.setGraphicTextGap(10);
+
+        setupRoleButton(btnRoleAdmin, "roles");
+        setupRoleButton(btnRoleGestion, "clients");
+        setupRoleButton(btnRoleLogistique, "vehicules");
+        setupRoleButton(btnRoleFinance, "paiements");
+        highlightActiveRole(btnRoleAdmin);
 
         loginRoot.widthProperty().addListener((obs, oldW, newW) -> applyResponsiveLayout(newW.doubleValue()));
         applyResponsiveLayout(loginRoot.getWidth() > 0 ? loginRoot.getWidth() : 1080);
@@ -102,14 +112,32 @@ public class LoginController {
         AlloCamionApp.showMainView();
     }
 
-    @FXML private void fillAdmin() { fillDemo("admin"); }
-    @FXML private void fillGestion() { fillDemo("gestion"); }
-    @FXML private void fillLogistique() { fillDemo("logistique"); }
-    @FXML private void fillFinance() { fillDemo("finance"); }
+    @FXML private void fillAdmin() { fillDemo("admin", btnRoleAdmin); }
+    @FXML private void fillGestion() { fillDemo("gestion", btnRoleGestion); }
+    @FXML private void fillLogistique() { fillDemo("logistique", btnRoleLogistique); }
+    @FXML private void fillFinance() { fillDemo("finance", btnRoleFinance); }
 
-    private void fillDemo(String login) {
+    private void setupRoleButton(Button btn, String iconKey) {
+        if (btn == null) return;
+        btn.setGraphic(UiIcons.coloredIcon(iconKey, "#17524E"));
+        btn.setGraphicTextGap(9);
+    }
+
+    private void highlightActiveRole(Button activeBtn) {
+        for (Button b : new Button[]{btnRoleAdmin, btnRoleGestion, btnRoleLogistique, btnRoleFinance}) {
+            if (b != null) {
+                b.getStyleClass().remove("demo-chip-active");
+            }
+        }
+        if (activeBtn != null) {
+            activeBtn.getStyleClass().add("demo-chip-active");
+        }
+    }
+
+    private void fillDemo(String login, Button activeBtn) {
         loginField.setText(login);
         passwordField.setText("allocamion2026");
+        highlightActiveRole(activeBtn);
         errorLabel.setVisible(false);
         errorLabel.setManaged(false);
     }
