@@ -4,6 +4,7 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 
@@ -42,6 +43,24 @@ public final class ModuleViews {
         column.setCellValueFactory(data -> {
             String value = extractor.apply(data.getValue());
             return new SimpleStringProperty(value != null ? value : "-");
+        });
+        return column;
+    }
+
+    public static <T> TableColumn<T, String> statusCol(String title, Function<T, String> extractor) {
+        TableColumn<T, String> column = col(title, extractor);
+        column.setCellFactory(tc -> new TableCell<>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setGraphic(null);
+                    setText(null);
+                } else {
+                    setText(null);
+                    setGraphic(statusPill(item));
+                }
+            }
         });
         return column;
     }

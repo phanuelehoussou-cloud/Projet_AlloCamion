@@ -35,9 +35,14 @@ final class LogisticsViews {
         long dispo = store.getVehicules().stream().filter(Vehicule::isDisponible).count();
         long enPanne = store.getVehicules().stream().filter(v -> v.getEtat() != Vehicule.EtatVehicule.BON).count();
 
+        ProgressBar dispoBar = new ProgressBar(total > 0 ? (double) dispo / total : 0);
+        dispoBar.setMaxWidth(Double.MAX_VALUE);
+        VBox dispoCard = miniKpi("Disponibles", dispo + " / " + total);
+        dispoCard.getChildren().add(dispoBar);
+
         HBox kpis = new HBox(12,
                 miniKpi("Total du parc", String.valueOf(total)),
-                miniKpi("Disponibles", String.valueOf(dispo)),
+                dispoCard,
                 miniKpi("En mission", String.valueOf(Math.max(0, total - dispo - enPanne))),
                 miniKpi("À réviser / Panne", String.valueOf(enPanne))
         );
@@ -64,8 +69,8 @@ final class LogisticsViews {
                 ModuleViews.col("Type", v -> v.getTypeVehicule() != null ? v.getTypeVehicule().name() : "-"),
                 ModuleViews.col("Capacité", v -> String.format("%.1f m³", v.getCapaciteChargement())),
                 ModuleViews.col("Transporteur", v -> store.getTransporteurNameById(v.getIdTransporteur())),
-                ModuleViews.col("État", v -> v.getEtat() != null ? v.getEtat().name() : "-"),
-                ModuleViews.col("Disponibilité", v -> v.isDisponible() ? "Disponible" : "Indisponible")
+                ModuleViews.statusCol("État", v -> v.getEtat() != null ? v.getEtat().name() : "-"),
+                ModuleViews.statusCol("Disponibilité", v -> v.isDisponible() ? "DISPONIBLE" : "INDISPONIBLE")
         );
         VBox.setVgrow(table, Priority.ALWAYS);
 
@@ -143,8 +148,8 @@ final class LogisticsViews {
                 ModuleViews.col("Téléphone", Transporteur::getTelephone),
                 ModuleViews.col("Adresse", Transporteur::getAdresse),
                 ModuleViews.col("Permis", Transporteur::getNumeroPermis),
-                ModuleViews.col("Disponibilité", t -> t.getDisponibilite() != null ? t.getDisponibilite().name() : "-"),
-                ModuleViews.col("Compte", t -> t.isActif() ? "Actif" : "Désactivé")
+                ModuleViews.statusCol("Disponibilité", t -> t.getDisponibilite() != null ? t.getDisponibilite().name() : "-"),
+                ModuleViews.statusCol("Compte", t -> t.isActif() ? "ACTIF" : "INACTIF")
         );
         VBox.setVgrow(table, Priority.ALWAYS);
 
@@ -177,8 +182,8 @@ final class LogisticsViews {
                 ModuleViews.col("Compétences", Manutentionnaire::getCompetences),
                 ModuleViews.col("Téléphone", Manutentionnaire::getTelephone),
                 ModuleViews.col("Adresse", Manutentionnaire::getAdresse),
-                ModuleViews.col("Disponibilité", m -> m.isDisponible() ? "Disponible" : "Affecté"),
-                ModuleViews.col("Statut", m -> m.getStatut() != null ? m.getStatut().name() : "-")
+                ModuleViews.statusCol("Disponibilité", m -> m.isDisponible() ? "DISPONIBLE" : "INDISPONIBLE"),
+                ModuleViews.statusCol("Statut", m -> m.getStatut() != null ? m.getStatut().name() : "-")
         );
         VBox.setVgrow(table, Priority.ALWAYS);
 
@@ -210,7 +215,7 @@ final class LogisticsViews {
                 ModuleViews.col("Demande", r -> store.getDemandeRefById(r.getIdDemande())),
                 ModuleViews.col("Début", r -> r.getDateHeureDebut() != null ? r.getDateHeureDebut().toString().replace("T", " ") : "-"),
                 ModuleViews.col("Fin", r -> r.getDateHeureFin() != null ? r.getDateHeureFin().toString().replace("T", " ") : "-"),
-                ModuleViews.col("Statut", r -> r.getStatut() != null ? r.getStatut().name() : "-")
+                ModuleViews.statusCol("Statut", r -> r.getStatut() != null ? r.getStatut().name() : "-")
         );
         VBox.setVgrow(table, Priority.ALWAYS);
 

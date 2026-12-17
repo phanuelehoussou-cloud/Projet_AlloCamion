@@ -59,10 +59,10 @@ final class CommercialViews {
         TableView<Client> table = ModuleViews.styledTable();
         table.setItems(filtered);
         table.getColumns().addAll(
-                ModuleViews.col("ID", c -> String.valueOf(c.getId())),
+                ModuleViews.col("ID", c -> String.format("CLI-%04d", c.getId())),
                 ModuleViews.col("Nom / Raison sociale", Client::getNom),
                 ModuleViews.col("Prénom", Client::getPrenom),
-                ModuleViews.col("Type", c -> c.getTypeClient() != null ? c.getTypeClient().name() : "-"),
+                ModuleViews.statusCol("Type", c -> c.getTypeClient() != null ? c.getTypeClient().name() : "-"),
                 ModuleViews.col("Téléphone", Client::getTelephone),
                 ModuleViews.col("Email", Client::getEmail),
                 ModuleViews.col("Adresse", Client::getAdresse),
@@ -176,7 +176,7 @@ final class CommercialViews {
                 ModuleViews.col("Arrivée", DemandeDemenagement::getAdresseArrivee),
                 ModuleViews.col("Date souhaitée", d -> d.getDateSouhaitee() != null ? d.getDateSouhaitee().toString() : "-"),
                 ModuleViews.col("Volume (m³)", d -> String.format("%.1f m³", d.getVolumeEstimatif())),
-                ModuleViews.col("Statut", d -> d.getStatut() != null ? d.getStatut().name() : "-")
+                ModuleViews.statusCol("Statut", d -> d.getStatut() != null ? d.getStatut().name() : "-")
         );
         VBox.setVgrow(table, Priority.ALWAYS);
 
@@ -286,7 +286,7 @@ final class CommercialViews {
                 ModuleViews.col("Manutention", d -> ModuleViews.formatMoney(d.getCoutManutention())),
                 ModuleViews.col("Total (RG09)", d -> ModuleViews.formatMoney(d.getMontantTotal())),
                 ModuleViews.col("Validité", d -> d.getDateValidite() != null ? d.getDateValidite().toString() : "-"),
-                ModuleViews.col("Statut", d -> d.getStatut() != null ? d.getStatut().name() : "-")
+                ModuleViews.statusCol("Statut", d -> d.getStatut() != null ? d.getStatut().name() : "-")
         );
         VBox.setVgrow(table, Priority.ALWAYS);
 

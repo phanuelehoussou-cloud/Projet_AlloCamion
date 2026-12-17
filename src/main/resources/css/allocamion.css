@@ -7,8 +7,8 @@
 .root {
     -fx-font-family: "Segoe UI", "Inter", "Arial", sans-serif;
     -fx-font-size: 13px;
-    -fx-text-fill: #111827;
-    -fx-background-color: #EFF6F4;
+    -fx-text-fill: #0F172A;
+    -fx-background-color: #F6F9F8;
 }
 
 /* ---------- LOGIN (Écran 01) ---------- */
@@ -88,13 +88,13 @@
 
 /* ---------- SIDEBAR (Écrans 02–25) ---------- */
 .sidebar {
-    -fx-background-color: #134E46;
+    -fx-background-color: #17524E;
     -fx-padding: 16 12 16 12;
 }
 
 .sidebar-tagline {
     -fx-font-size: 11px;
-    -fx-text-fill: #E59E16;
+    -fx-text-fill: #FDE9A0;
 }
 
 .logo-box {
@@ -108,13 +108,13 @@
 .sidebar-section-label {
     -fx-font-size: 10px;
     -fx-font-weight: bold;
-    -fx-text-fill: #8FB3AC;
+    -fx-text-fill: #8FB7B0;
     -fx-padding: 12 10 4 10;
 }
 
 .nav-btn {
     -fx-background-color: transparent;
-    -fx-text-fill: #E5EFEC;
+    -fx-text-fill: #EBF7F5;
     -fx-font-size: 13px;
     -fx-alignment: CENTER_LEFT;
     -fx-padding: 9 12 9 12;
@@ -124,16 +124,29 @@
 }
 
 .nav-btn:hover {
-    -fx-background-color: #1A5B52;
+    -fx-background-color: #1F605A;
     -fx-text-fill: #FFFFFF;
 }
 
 .nav-btn-active {
-    -fx-background-color: #1F6358;
+    -fx-background-color: #226C65;
     -fx-text-fill: #FFFFFF;
     -fx-font-weight: bold;
-    -fx-border-color: transparent transparent transparent #E59E16;
+    -fx-border-color: transparent transparent transparent #D2955A;
     -fx-border-width: 0 0 0 3;
+}
+
+.progress-bar {
+    -fx-pref-height: 8;
+}
+.progress-bar > .track {
+    -fx-background-color: #EBF7F5;
+    -fx-background-radius: 999;
+}
+.progress-bar > .bar {
+    -fx-background-color: #17524E;
+    -fx-background-radius: 999;
+    -fx-background-insets: 0;
 }
 
 /* ---------- TOPBAR ---------- */

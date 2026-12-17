@@ -55,7 +55,7 @@ final class FinanceAdminViews {
                 ModuleViews.col("Montant payé", p -> ModuleViews.formatMoney(p.getMontantPaye())),
                 ModuleViews.col("Date", p -> p.getDatePaiement() != null ? p.getDatePaiement().toString() : "-"),
                 ModuleViews.col("Mode", p -> p.getModePaiement() != null ? p.getModePaiement().name() : "-"),
-                ModuleViews.col("Statut", p -> p.getStatut() != null ? p.getStatut().name() : "-")
+                ModuleViews.statusCol("Statut", p -> p.getStatut() != null ? p.getStatut().name() : "-")
         );
         VBox.setVgrow(table, Priority.ALWAYS);
 
@@ -146,7 +146,7 @@ final class FinanceAdminViews {
                 ModuleViews.col("Client", r -> store.getClientNameById(r.getIdClient())),
                 ModuleViews.col("Problème", Reclamation::getDescription),
                 ModuleViews.col("Date", r -> r.getDateEnregistrement() != null ? r.getDateEnregistrement().toString() : "-"),
-                ModuleViews.col("Statut", r -> r.getStatut() != null ? r.getStatut().name() : "-")
+                ModuleViews.statusCol("Statut", r -> r.getStatut() != null ? r.getStatut().name() : "-")
         );
         VBox.setVgrow(table, Priority.ALWAYS);
         leftCard.getChildren().addAll(new Label("Liste des réclamations"), table);
@@ -274,7 +274,7 @@ final class FinanceAdminViews {
                     Role r = store.findRoleById(u.getIdRole());
                     return r != null ? r.getNom() : "-";
                 }),
-                ModuleViews.col("Statut", u -> u.isActif() ? "Actif" : "Inactif")
+                ModuleViews.statusCol("Statut", u -> u.isActif() ? "ACTIF" : "INACTIF")
         );
         VBox.setVgrow(table, Priority.ALWAYS);
         box.getChildren().addAll(new Label("Comptes utilisateurs ALLÔCAMION"), table);
