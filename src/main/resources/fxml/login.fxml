@@ -40,10 +40,10 @@
         </VBox>
     </StackPane>
 
-    <!-- Panneau droit : carte Connexion compacte et centrée -->
+    <!-- Panneau droit : carte Connexion flottante sur fond lumineux ALLÔCAMION -->
     <ScrollPane fitToWidth="true" fitToHeight="true" hbarPolicy="NEVER" HBox.hgrow="ALWAYS"
-                style="-fx-background: #F4F8F7; -fx-background-color: transparent;">
-        <StackPane alignment="CENTER">
+                styleClass="login-form-pane">
+        <StackPane alignment="CENTER" style="-fx-background-color: transparent;">
             <padding><Insets top="32" right="32" bottom="32" left="32"/></padding>
 
             <VBox styleClass="login-card" maxWidth="430" prefWidth="410" maxHeight="-Infinity" spacing="16">

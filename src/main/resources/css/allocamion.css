@@ -105,14 +105,21 @@
     -fx-background-radius: 999;
 }
 
+.login-form-pane {
+    -fx-background-image: url("../images/login_form_bg.jpg");
+    -fx-background-size: cover;
+    -fx-background-position: center center;
+    -fx-background-repeat: no-repeat;
+}
+
 .login-card {
-    -fx-background-color: #FFFFFF;
+    -fx-background-color: rgba(255, 255, 255, 0.96);
     -fx-background-radius: 16;
-    -fx-border-color: #DFECE9;
+    -fx-border-color: rgba(215, 234, 230, 0.9);
     -fx-border-radius: 16;
     -fx-border-width: 1;
-    -fx-padding: 38 38 34 38;
-    -fx-effect: dropshadow(gaussian, rgba(23, 82, 78, 0.12), 28, 0, 0, 10);
+    -fx-padding: 36 36 32 36;
+    -fx-effect: dropshadow(gaussian, rgba(23, 82, 78, 0.16), 30, 0, 0, 12);
 }
 
 .login-title {
