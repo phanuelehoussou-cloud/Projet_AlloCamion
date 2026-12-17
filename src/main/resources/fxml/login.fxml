@@ -43,6 +43,14 @@
 
         <Region VBox.vgrow="ALWAYS"/>
 
+        <StackPane style="-fx-background-color: #17524E; -fx-background-radius: 12; -fx-border-color: rgba(255,255,255,0.16); -fx-border-radius: 12; -fx-padding: 4;">
+            <ImageView fitWidth="330" preserveRatio="true" smooth="true">
+                <image>
+                    <Image url="@/images/login_illustration.jpg"/>
+                </image>
+            </ImageView>
+        </StackPane>
+
         <Label text="© 2026 ALLÔCAMION — Groupe 4 • Côte d'Ivoire" style="-fx-text-fill: #8FB3AC; -fx-font-size: 11px;"/>
     </VBox>
 
