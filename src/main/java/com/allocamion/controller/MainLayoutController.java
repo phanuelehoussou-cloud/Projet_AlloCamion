@@ -611,11 +611,25 @@ public class MainLayoutController {
                 view = loadFxml("/fxml/dashboard.fxml");
                 break;
         }
+        applySectionBackground(moduleKey);
         contentContainer.getChildren().setAll(view);
         UiAnimations.fadeSlideIn(view, 8, 170);
         if (refreshNotifBadge != null) {
             refreshNotifBadge.run();
         }
+    }
+
+    private void applySectionBackground(String moduleKey) {
+        if (contentContainer == null) return;
+        contentContainer.getStyleClass().removeAll(
+                "content-bg-principal", "content-bg-gestion", "content-bg-finances", "content-bg-admin");
+        String bgClass = switch (moduleKey) {
+            case "clients", "transporteurs", "vehicules", "manutentionnaires" -> "content-bg-gestion";
+            case "devis", "paiements", "reclamations", "stats" -> "content-bg-finances";
+            case "utilisateurs", "roles", "parametres" -> "content-bg-admin";
+            default -> "content-bg-principal";
+        };
+        contentContainer.getStyleClass().add(bgClass);
     }
 
     private void setHeader(String title, String breadcrumb) {

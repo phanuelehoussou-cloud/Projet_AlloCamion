@@ -681,45 +681,74 @@ final class FinanceAdminViews {
         VBox box = new VBox(12);
         box.getStyleClass().add("card");
 
+        javafx.collections.transformation.FilteredList<Utilisateur> visibleUsers =
+                new javafx.collections.transformation.FilteredList<>(store.getUtilisateurs(),
+                        u -> SessionManager.getCurrentUser() == null
+                                || u.getId() != SessionManager.getCurrentUser().getId());
+
+        Label countBadge = new Label(visibleUsers.size() + " comptes");
+        countBadge.getStyleClass().add("pill-info");
+        Runnable updateCount = () -> countBadge.setText(visibleUsers.size() + " comptes");
+
         Button addBtn = new Button("+ Nouvel utilisateur");
         addBtn.getStyleClass().add("btn-primary");
-        Button toggleBtn = new Button("Actif / Inactif");
-        toggleBtn.getStyleClass().add("btn-secondary");
         Button deleteBtn = new Button("Supprimer");
         deleteBtn.getStyleClass().add("btn-danger");
-        ModuleViews.keepFullWidth(addBtn, toggleBtn, deleteBtn);
+        ModuleViews.keepFullWidth(countBadge, addBtn, deleteBtn);
 
-        HBox bar = new HBox(8, new Label("Comptes utilisateurs"), new Region(), deleteBtn, toggleBtn, addBtn);
+        HBox bar = new HBox(8, new Label("Comptes utilisateurs"), countBadge, new Region(), deleteBtn, addBtn);
         bar.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(bar.getChildren().get(1), Priority.ALWAYS);
+        HBox.setHgrow(bar.getChildren().get(2), Priority.ALWAYS);
 
         TableView<Utilisateur> table = ModuleViews.styledTable();
-        table.setItems(store.getUtilisateurs());
+        table.setItems(visibleUsers);
+
+        TableColumn<Utilisateur, String> colStatut = new TableColumn<>("STATUT");
+        colStatut.setMinWidth(128);
+        colStatut.setPrefWidth(136);
+        colStatut.setMaxWidth(155);
+        colStatut.setCellFactory(tc -> new TableCell<>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || getTableRow() == null || getTableRow().getItem() == null) {
+                    setGraphic(null);
+                    setText(null);
+                    return;
+                }
+                Utilisateur u = getTableRow().getItem();
+                boolean isSelf = SessionManager.getCurrentUser() != null
+                        && u.getId() == SessionManager.getCurrentUser().getId();
+                setText(null);
+                if (isSelf) {
+                    Label selfPill = new Label("• Actif (Vous)");
+                    selfPill.getStyleClass().add("pill-success");
+                    Tooltip.install(selfPill, new Tooltip("Votre compte administrateur est protégé"));
+                    setGraphic(selfPill);
+                } else {
+                    setGraphic(createToggleSwitch(u.isActif(), false, u::setActif));
+                }
+            }
+        });
+
         table.getColumns().addAll(
-                ModuleViews.col("Utilisateur", u -> u.getPrenom() + " " + u.getNom(), 140, 175, 0),
+                ModuleViews.col("Utilisateur", u -> u.getPrenom() + " " + u.getNom(), 145, 180, 0),
                 ModuleViews.col("Identifiant", Utilisateur::getLogin, 100, 120, 145),
                 ModuleViews.col("Email", Utilisateur::getEmail, 160, 210, 0),
                 ModuleViews.col("Rôle", u -> {
                     Role r = store.findRoleById(u.getIdRole());
                     return r != null ? ModuleViews.formatStatusLabel(r.getNom()) : "-";
                 }, 130, 155, 180),
-                ModuleViews.statusCol("Statut", u -> u.isActif() ? "ACTIF" : "INACTIF")
+                colStatut
         );
         VBox.setVgrow(table, Priority.ALWAYS);
 
-        toggleBtn.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
-        deleteBtn.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
-
-        toggleBtn.setOnAction(e -> {
-            Utilisateur u = table.getSelectionModel().getSelectedItem();
-            if (u == null) return;
-            if (SessionManager.getCurrentUser() != null && u.getId() == SessionManager.getCurrentUser().getId()) {
-                ModuleViews.showError("Action refusée", "Vous ne pouvez pas désactiver votre propre compte connecté.");
-                return;
-            }
-            u.setActif(!u.isActif());
-            table.refresh();
-        });
+        deleteBtn.disableProperty().bind(javafx.beans.binding.Bindings.createBooleanBinding(() -> {
+            Utilisateur sel = table.getSelectionModel().getSelectedItem();
+            if (sel == null) return true;
+            return SessionManager.getCurrentUser() != null
+                    && sel.getId() == SessionManager.getCurrentUser().getId();
+        }, table.getSelectionModel().selectedItemProperty()));
 
         deleteBtn.setOnAction(e -> {
             Utilisateur u = table.getSelectionModel().getSelectedItem();
@@ -730,6 +759,7 @@ final class FinanceAdminViews {
             }
             if (UiDialogs.confirmDelete("l'utilisateur " + u.getPrenom() + " " + u.getNom())) {
                 store.getUtilisateurs().remove(u);
+                updateCount.run();
             }
         });
 
@@ -780,6 +810,7 @@ final class FinanceAdminViews {
                             loginF.getText().trim().toLowerCase(), pwdF.getText(),
                             emailF.getText().trim(), telF.getText().trim(),
                             roleCb.getValue().getId(), true, LocalDateTime.now(), null));
+                    updateCount.run();
                     return null;
                 } catch (ValidationException ex) {
                     return ex.getMessage();
@@ -789,6 +820,59 @@ final class FinanceAdminViews {
 
         box.getChildren().addAll(bar, table);
         return box;
+    }
+
+    /**
+     * Bouton à bascule (Toggle Switch) moderne et animé pour l'activation des comptes.
+     */
+    private static HBox createToggleSwitch(boolean initialActive, boolean lockedSelf,
+                                           java.util.function.Consumer<Boolean> onChange) {
+        final boolean[] state = { initialActive };
+
+        javafx.scene.shape.Rectangle track = new javafx.scene.shape.Rectangle(38, 20);
+        track.setArcWidth(20);
+        track.setArcHeight(20);
+        track.setFill(javafx.scene.paint.Color.web(initialActive ? "#17524E" : "#CBD5E1"));
+
+        javafx.scene.shape.Circle knob = new javafx.scene.shape.Circle(8, javafx.scene.paint.Color.WHITE);
+        knob.setTranslateX(initialActive ? 9 : -9);
+        knob.setStyle("-fx-effect: dropshadow(gaussian, rgba(15,23,42,0.25), 4, 0, 0, 1);");
+
+        StackPane toggle = new StackPane(track, knob);
+        toggle.setMinSize(38, 20);
+        toggle.setPrefSize(38, 20);
+        toggle.setMaxSize(38, 20);
+        toggle.setStyle(lockedSelf ? "-fx-opacity: 0.55; -fx-cursor: default;" : "-fx-cursor: hand;");
+
+        Label stateLbl = new Label(initialActive ? "Actif" : "Inactif");
+        stateLbl.setStyle(initialActive
+                ? "-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #047857;"
+                : "-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #64748B;");
+
+        HBox container = new HBox(8, toggle, stateLbl);
+        container.setAlignment(Pos.CENTER_LEFT);
+
+        if (lockedSelf) {
+            Tooltip.install(container, new Tooltip("Compte actuellement connecté (non désactivable)"));
+        } else {
+            Tooltip.install(container, new Tooltip("Cliquez pour activer / désactiver ce compte"));
+            toggle.setOnMouseClicked(ev -> {
+                ev.consume();
+                state[0] = !state[0];
+                boolean on = state[0];
+                track.setFill(javafx.scene.paint.Color.web(on ? "#17524E" : "#CBD5E1"));
+                javafx.animation.TranslateTransition tt = new javafx.animation.TranslateTransition(javafx.util.Duration.millis(140), knob);
+                tt.setToX(on ? 9 : -9);
+                tt.setInterpolator(javafx.animation.Interpolator.EASE_OUT);
+                tt.play();
+                stateLbl.setText(on ? "Actif" : "Inactif");
+                stateLbl.setStyle(on
+                        ? "-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #047857;"
+                        : "-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #64748B;");
+                onChange.accept(on);
+            });
+        }
+        return container;
     }
 
     // ==================== RÔLES & PERMISSIONS (Écran 04) ====================

@@ -360,8 +360,36 @@
     -fx-padding: 20 24 24 24;
 }
 
+.content-bg-principal {
+    -fx-background-image: url("../images/bg_principal.jpg");
+    -fx-background-size: cover;
+    -fx-background-position: right bottom;
+    -fx-background-repeat: no-repeat;
+}
+
+.content-bg-gestion {
+    -fx-background-image: url("../images/bg_gestion.jpg");
+    -fx-background-size: cover;
+    -fx-background-position: right bottom;
+    -fx-background-repeat: no-repeat;
+}
+
+.content-bg-finances {
+    -fx-background-image: url("../images/bg_finances.jpg");
+    -fx-background-size: cover;
+    -fx-background-position: right bottom;
+    -fx-background-repeat: no-repeat;
+}
+
+.content-bg-admin {
+    -fx-background-image: url("../images/bg_admin.jpg");
+    -fx-background-size: cover;
+    -fx-background-position: right bottom;
+    -fx-background-repeat: no-repeat;
+}
+
 .card {
-    -fx-background-color: #FFFFFF;
+    -fx-background-color: rgba(255, 255, 255, 0.94);
     -fx-background-radius: 14;
     -fx-border-color: #E2ECE9;
     -fx-border-radius: 14;
@@ -371,7 +399,7 @@
 }
 
 .kpi-card {
-    -fx-background-color: #FFFFFF;
+    -fx-background-color: rgba(255, 255, 255, 0.94);
     -fx-background-radius: 14;
     -fx-border-color: #E2ECE9;
     -fx-border-radius: 14;
