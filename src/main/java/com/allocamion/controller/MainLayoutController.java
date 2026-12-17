@@ -76,29 +76,29 @@ public class MainLayoutController {
         navButtons.clear();
 
         addSection("PRINCIPAL");
-        addNavItem("dashboard", "Tableau de bord");
-        addNavItem("demandes", "Demandes");
-        addNavItem("reservations", "Réservations");
-        addNavItem("calendrier", "Calendrier");
-        addNavItem("prestations", "Suivi des prestations");
+        addNavItem("dashboard", "◫   Tableau de bord");
+        addNavItem("demandes", "☰   Demandes");
+        addNavItem("reservations", "◷   Réservations");
+        addNavItem("calendrier", "▦   Calendrier");
+        addNavItem("prestations", "◈   Suivi des prestations");
 
         addSection("GESTION");
-        addNavItem("clients", "Clients");
-        addNavItem("transporteurs", "Transporteurs");
-        addNavItem("vehicules", "Véhicules");
-        addNavItem("manutentionnaires", "Manutentionnaires");
+        addNavItem("clients", "◉   Clients");
+        addNavItem("transporteurs", "➤   Transporteurs");
+        addNavItem("vehicules", "▣   Véhicules");
+        addNavItem("manutentionnaires", "✦   Manutentionnaires");
 
         addSection("FINANCES");
-        addNavItem("devis", "Devis");
-        addNavItem("paiements", "Paiements");
-        addNavItem("reclamations", "Réclamations");
-        addNavItem("stats", "Statistiques");
+        addNavItem("devis", "▤   Devis");
+        addNavItem("paiements", "◈   Paiements");
+        addNavItem("reclamations", "⚑   Réclamations");
+        addNavItem("stats", "◩   Statistiques");
 
         if (SessionManager.canAccessModule("utilisateurs")) {
             addSection("ADMINISTRATION");
-            addNavItem("utilisateurs", "Utilisateurs");
-            addNavItem("roles", "Rôles");
-            addNavItem("parametres", "Paramètres");
+            addNavItem("utilisateurs", "◎   Utilisateurs");
+            addNavItem("roles", "⛨   Rôles");
+            addNavItem("parametres", "⚙   Paramètres");
         }
     }
 

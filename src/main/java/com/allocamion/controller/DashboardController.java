@@ -113,12 +113,24 @@ public class DashboardController {
 
     private void populateMonthlyChart() {
         XYChart.Series<String, Number> series = new XYChart.Series<>();
-        series.getData().add(new XYChart.Data<>("Juil.", 14));
-        series.getData().add(new XYChart.Data<>("Août", 18));
-        series.getData().add(new XYChart.Data<>("Sept.", 21));
-        series.getData().add(new XYChart.Data<>("Oct.", 19));
-        series.getData().add(new XYChart.Data<>("Nov.", 29));
-        series.getData().add(new XYChart.Data<>("Déc.", 24));
+        XYChart.Data<String, Number> novBar = new XYChart.Data<>("Nov.", 29);
+        series.getData().addAll(
+                new XYChart.Data<>("Juil.", 14),
+                new XYChart.Data<>("Août", 18),
+                new XYChart.Data<>("Sept.", 21),
+                new XYChart.Data<>("Oct.", 19),
+                novBar,
+                new XYChart.Data<>("Déc.", 24)
+        );
         monthlyChart.getData().setAll(series);
+        // Met en valeur le mois record (Nov.) en cuivre #D2955A comme sur Figma
+        novBar.nodeProperty().addListener((obs, oldNode, newNode) -> {
+            if (newNode != null) {
+                newNode.setStyle("-fx-bar-fill: #D2955A; -fx-background-radius: 6 6 0 0;");
+            }
+        });
+        if (novBar.getNode() != null) {
+            novBar.getNode().setStyle("-fx-bar-fill: #D2955A; -fx-background-radius: 6 6 0 0;");
+        }
     }
 }
