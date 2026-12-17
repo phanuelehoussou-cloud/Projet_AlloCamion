@@ -1,8 +1,14 @@
 package com.allocamion.service;
 
 import com.allocamion.dao.ClientDAO;
+import com.allocamion.dao.DemandeDAO;
+import com.allocamion.dao.DevisDAO;
+import com.allocamion.dao.PaiementDAO;
+import com.allocamion.dao.PrestationDAO;
 import com.allocamion.model.Client;
 import com.allocamion.model.Client.TypeClient;
+import com.allocamion.util.RegleGestionException;
+import com.allocamion.util.RegleGestionException.CodeRegle;
 import com.allocamion.util.ValidationException;
 import com.allocamion.util.ValidationUtil;
 
@@ -13,9 +19,22 @@ import java.util.Optional;
 public class ClientService {
 
     private final ClientDAO clientDAO;
+    private final DemandeDAO demandeDAO;
+    private final DevisDAO devisDAO;
+    private final PrestationDAO prestationDAO;
+    private final PaiementDAO paiementDAO;
 
     public ClientService(ClientDAO clientDAO) {
+        this(clientDAO, null, null, null, null);
+    }
+
+    public ClientService(ClientDAO clientDAO, DemandeDAO demandeDAO, DevisDAO devisDAO,
+                         PrestationDAO prestationDAO, PaiementDAO paiementDAO) {
         this.clientDAO = clientDAO;
+        this.demandeDAO = demandeDAO;
+        this.devisDAO = devisDAO;
+        this.prestationDAO = prestationDAO;
+        this.paiementDAO = paiementDAO;
     }
 
     // Validation du format des champs (sans accès à la base)
@@ -82,6 +101,25 @@ public class ClientService {
 
         // Lance "Client introuvable." si l'id n'existe pas
         trouverParId(id);
+
+        // RG13 : contrôle de suppression d'un client lié à des opérations
+        if (demandeDAO != null && !demandeDAO.trouverParClient(id).isEmpty()) {
+            throw new RegleGestionException(CodeRegle.RG13,
+                    "Impossible de supprimer un client ayant des demandes enregistrées.");
+        }
+        if (devisDAO != null && !devisDAO.trouverParClient(id).isEmpty()) {
+            throw new RegleGestionException(CodeRegle.RG13,
+                    "Impossible de supprimer un client ayant des devis enregistrés.");
+        }
+        if (prestationDAO != null && !prestationDAO.trouverParClient(id).isEmpty()) {
+            throw new RegleGestionException(CodeRegle.RG13,
+                    "Impossible de supprimer un client ayant des prestations enregistrées.");
+        }
+        if (paiementDAO != null && !paiementDAO.trouverParClient(id).isEmpty()) {
+            throw new RegleGestionException(CodeRegle.RG13,
+                    "Impossible de supprimer un client ayant des paiements enregistrés.");
+        }
+
         clientDAO.supprimer(id);
     }
 

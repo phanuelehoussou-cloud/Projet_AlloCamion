@@ -2,6 +2,7 @@ package com.allocamion.service;
 
 import com.allocamion.dao.RoleDAO;
 import com.allocamion.dao.UtilisateurDAO;
+import com.allocamion.model.Role;
 import com.allocamion.model.Utilisateur;
 import com.allocamion.util.AccesRefuseException;
 import com.allocamion.util.PasswordUtil;
@@ -70,5 +71,27 @@ public class AuthService {
         }
 
         utilisateurDAO.modifierMotDePasse(idUtilisateur, PasswordUtil.hasher(nouveau));
+    }
+
+    public Role trouverRoleUtilisateur(Utilisateur utilisateur) {
+        ValidationUtil.exigerNonNull(utilisateur, "utilisateur");
+        Optional<Role> roleOpt = roleDAO.trouverParId(utilisateur.getIdRole());
+        if (roleOpt.isEmpty()) {
+            throw new AccesRefuseException("Le rôle associé à cet utilisateur est introuvable.");
+        }
+        return roleOpt.get();
+    }
+
+    public Utilisateur connecter(String login, String motDePasse, SessionService sessionService) {
+        ValidationUtil.exigerNonNull(sessionService, "sessionService");
+        Utilisateur utilisateur = connecter(login, motDePasse);
+        Role role = trouverRoleUtilisateur(utilisateur);
+        sessionService.ouvrirSession(utilisateur, role);
+        return utilisateur;
+    }
+
+    public void deconnecter(SessionService sessionService) {
+        ValidationUtil.exigerNonNull(sessionService, "sessionService");
+        sessionService.fermerSession();
     }
 }
