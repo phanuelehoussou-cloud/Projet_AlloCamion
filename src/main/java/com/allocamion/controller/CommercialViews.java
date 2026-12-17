@@ -72,7 +72,7 @@ final class CommercialViews {
                 ModuleViews.col("Téléphone", Client::getTelephone, 96, 105, 118),
                 ModuleViews.col("Email", Client::getEmail, 145, 175, 0),
                 ModuleViews.col("Adresse", Client::getAdresse, 150, 195, 0),
-                ModuleViews.col("Inscription", c -> ModuleViews.formatDate(c.getDateInscription()), 92, 98, 110)
+                ModuleViews.col("Inscription", c -> ModuleViews.formatDate(c.getDateInscription()), 104, 110, 122)
         );
         VBox.setVgrow(table, Priority.ALWAYS);
 
@@ -267,7 +267,7 @@ final class CommercialViews {
         });
 
         TableColumn<DemandeDemenagement, String> colDate =
-                ModuleViews.col("Date", d -> ModuleViews.formatDate(d.getDateSouhaitee()), 94, 100, 112);
+                ModuleViews.col("Date", d -> ModuleViews.formatDate(d.getDateSouhaitee()), 104, 110, 122);
         TableColumn<DemandeDemenagement, String> colVol =
                 ModuleViews.col("Volume", d -> String.format("%.1f m³", d.getVolumeEstimatif()), 78, 84, 96);
         TableColumn<DemandeDemenagement, String> colStatut =
@@ -385,78 +385,165 @@ final class CommercialViews {
     // ==================== DEVIS (Calcul automatique RG09) ====================
     static Node buildDevisView() {
         MockDataStore store = MockDataStore.getInstance();
-        VBox root = new VBox(14);
+        VBox root = new VBox(12);
         root.getStyleClass().add("card");
+
+        ComboBox<String> statutFilter = new ComboBox<>();
+        statutFilter.getItems().add("Tous");
+        for (Devis.StatutDevis s : Devis.StatutDevis.values()) {
+            statutFilter.getItems().add(s.name());
+        }
+        statutFilter.setValue("Tous");
+        statutFilter.setMinWidth(116);
+        statutFilter.setPrefWidth(128);
+        statutFilter.setButtonCell(new ListCell<>() {
+            @Override protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? null : ("Tous".equals(item) ? "Tous" : ModuleViews.formatStatusLabel(item)));
+            }
+        });
+        statutFilter.setCellFactory(lv -> new ListCell<>() {
+            @Override protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? null : ("Tous".equals(item) ? "Tous les statuts" : ModuleViews.formatStatusLabel(item)));
+            }
+        });
 
         Label countBadge = new Label();
         countBadge.getStyleClass().add("pill-info");
-        Runnable updateCount = () -> {
-            int n = store.getDevisList().size();
-            countBadge.setText(n + " devis");
-        };
-        store.getDevisList().addListener((javafx.collections.ListChangeListener<Devis>) c -> updateCount.run());
-        updateCount.run();
+
+        Button previewBtn = new Button("Aperçu");
+        previewBtn.getStyleClass().add("btn-secondary");
+        previewBtn.setGraphic(UiIcons.coloredIcon("file-text", "#17524E"));
+        previewBtn.setGraphicTextGap(6);
+        previewBtn.setTooltip(new Tooltip("Ouvrir la fiche pro du devis (ou double-clic)"));
+
+        Button csvBtn = new Button("CSV");
+        csvBtn.getStyleClass().add("btn-secondary");
+        csvBtn.setGraphic(UiIcons.coloredIcon("download", "#17524E"));
+        csvBtn.setGraphicTextGap(6);
+        csvBtn.setTooltip(new Tooltip("Exporter les devis affichés en CSV (Excel)"));
+
+        Button acceptBtn = new Button("Accepter");
+        acceptBtn.getStyleClass().add("btn-accent");
+        acceptBtn.setTooltip(new Tooltip("Sélectionnez un devis pour le marquer accepté"));
 
         Button addBtn = new Button("+ Nouveau devis");
         addBtn.getStyleClass().add("btn-primary");
-        Button acceptBtn = new Button("Marquer accepté");
-        acceptBtn.getStyleClass().add("btn-accent");
-        acceptBtn.setTooltip(new Tooltip("Sélectionnez un devis pour le valider"));
-        ModuleViews.keepFullWidth(countBadge, addBtn, acceptBtn);
+        ModuleViews.keepFullWidth(countBadge, previewBtn, csvBtn, acceptBtn, addBtn);
 
-        HBox toolbar = new HBox(8, new Label("Devis (RG08, RG09)"), countBadge, new Region(), acceptBtn, addBtn);
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        HBox toolbar = new HBox(8, statutFilter, countBadge, spacer, csvBtn, previewBtn, acceptBtn, addBtn);
         toolbar.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(toolbar.getChildren().get(2), Priority.ALWAYS);
+
+        FilteredList<Devis> filtered = new FilteredList<>(store.getDevisList(), d -> true);
+
+        Label totalAffLbl = new Label();
+        totalAffLbl.setStyle("-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #17524E;");
+        Label acceptesLbl = new Label();
+        acceptesLbl.setStyle("-fx-font-size: 12px; -fx-text-fill: #047857; -fx-font-weight: bold;");
+        Region footSpacer = new Region();
+        HBox.setHgrow(footSpacer, Priority.ALWAYS);
+        HBox summaryFooter = new HBox(12, totalAffLbl, footSpacer, acceptesLbl);
+        summaryFooter.setAlignment(Pos.CENTER_LEFT);
+        summaryFooter.getStyleClass().add("summary-footer");
+
+        Runnable applyFilter = () -> {
+            String st = statutFilter.getValue();
+            filtered.setPredicate(d -> st == null || "Tous".equals(st)
+                    || (d.getStatut() != null && d.getStatut().name().equals(st)));
+            int n = filtered.size();
+            countBadge.setText(n + " devis");
+            double sum = filtered.stream().mapToDouble(Devis::getMontantTotal).sum();
+            double sumAcc = filtered.stream()
+                    .filter(d -> d.getStatut() == Devis.StatutDevis.ACCEPTE)
+                    .mapToDouble(Devis::getMontantTotal).sum();
+            totalAffLbl.setText("Total affiché : " + ModuleViews.formatMoney(sum));
+            acceptesLbl.setText("Devis acceptés : " + ModuleViews.formatMoney(sumAcc));
+        };
+        statutFilter.valueProperty().addListener((o, ov, nv) -> applyFilter.run());
+        applyFilter.run();
 
         TableView<Devis> table = ModuleViews.styledTable();
-        table.setItems(store.getDevisList());
-        table.setPlaceholder(new Label("Aucun devis enregistré."));
+        table.setItems(filtered);
+        table.setPlaceholder(new Label("Aucun devis ne correspond au filtre."));
 
-        TableColumn<Devis, String> colRef = ModuleViews.col("Référence", Devis::getReference, 114, 122, 138);
-        TableColumn<Devis, String> colClient = ModuleViews.col("Client", d -> store.getClientNameById(d.getIdClient()), 135, 165, 0);
-        TableColumn<Devis, String> colDem = ModuleViews.col("Demande", d -> store.getDemandeRefById(d.getIdDemande()), 114, 122, 138);
-        TableColumn<Devis, String> colTrans = ModuleViews.col("Transport", d -> ModuleViews.formatMoney(d.getCoutTransport()), 102, 114, 130);
-        TableColumn<Devis, String> colTotal = ModuleViews.col("Total TTC", d -> ModuleViews.formatMoney(d.getMontantTotal()), 110, 122, 140);
-        TableColumn<Devis, String> colVal = ModuleViews.col("Validité", d -> ModuleViews.formatDate(d.getDateValidite()), 92, 98, 112);
+        // Référence + Demande sur 2 lignes pour libérer de la place à STATUT
+        TableColumn<Devis, String> colRef = ModuleViews.col("Référence",
+                d -> d.getReference() + "\n" + store.getDemandeRefById(d.getIdDemande()), 120, 132, 155);
+        colRef.setCellFactory(tc -> new TableCell<>() {
+            @Override protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) { setGraphic(null); setText(null); }
+                else {
+                    String[] p = item.split("\n", 2);
+                    Label l1 = new Label(p[0]);
+                    l1.setStyle("-fx-font-weight: bold; -fx-font-size: 12.5px; -fx-text-fill: #17524E;");
+                    Label l2 = new Label(p.length > 1 ? p[1] : "");
+                    l2.setStyle("-fx-font-size: 11px; -fx-text-fill: #64748B;");
+                    VBox b = new VBox(1, l1, l2);
+                    b.setAlignment(Pos.CENTER_LEFT);
+                    setText(null); setGraphic(b);
+                }
+            }
+        });
+
+        TableColumn<Devis, String> colClient = ModuleViews.col("Client", d -> store.getClientNameById(d.getIdClient()), 135, 175, 0);
+        TableColumn<Devis, String> colTrans = ModuleViews.col("Transport", d -> ModuleViews.formatMoney(d.getCoutTransport()), 100, 114, 132);
+        TableColumn<Devis, String> colTotal = ModuleViews.col("Total TTC", d -> ModuleViews.formatMoney(d.getMontantTotal()), 110, 124, 142);
+        TableColumn<Devis, String> colVal = ModuleViews.col("Validité", d -> ModuleViews.formatDate(d.getDateValidite()), 104, 110, 122);
         TableColumn<Devis, String> colStat = ModuleViews.statusCol("Statut", d -> d.getStatut() != null ? d.getStatut().name() : "-");
-        colStat.setMinWidth(105);
-        colStat.setPrefWidth(116);
-        colStat.setMaxWidth(132);
+        colStat.setMinWidth(108);
+        colStat.setPrefWidth(118);
+        colStat.setMaxWidth(138);
 
-        table.getColumns().addAll(colRef, colClient, colDem, colTrans, colTotal, colVal, colStat);
+        table.getColumns().addAll(colRef, colClient, colTrans, colTotal, colVal, colStat);
         VBox.setVgrow(table, Priority.ALWAYS);
 
         table.setRowFactory(tv -> {
             TableRow<Devis> row = new TableRow<>();
             row.setOnMouseClicked(event -> {
                 if (event.getClickCount() == 2 && !row.isEmpty()) {
-                    Devis d = row.getItem();
-                    ModuleViews.showInfo("Détail du devis " + d.getReference(),
-                            "Client : " + store.getClientNameById(d.getIdClient())
-                                    + "\nDemande : " + store.getDemandeRefById(d.getIdDemande())
-                                    + "\nTransport : " + ModuleViews.formatMoney(d.getCoutTransport())
-                                    + "\nManutention : " + ModuleViews.formatMoney(d.getCoutManutention())
-                                    + "\nEmballage : " + ModuleViews.formatMoney(d.getCoutEmballage())
-                                    + "\nInstallation : " + ModuleViews.formatMoney(d.getCoutInstallation())
-                                    + "\nAutres frais : " + ModuleViews.formatMoney(d.getAutresFrais())
-                                    + "\nMontant total : " + ModuleViews.formatMoney(d.getMontantTotal())
-                                    + "\nValable jusqu'au : " + ModuleViews.formatDate(d.getDateValidite()));
+                    UiExports.showDevisDocument(row.getItem(), store);
                 }
             });
             return row;
         });
 
+        previewBtn.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
         acceptBtn.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
 
-        addBtn.setOnAction(e -> openDevisDialog(store));
+        previewBtn.setOnAction(e -> {
+            Devis sel = table.getSelectionModel().getSelectedItem();
+            if (sel != null) UiExports.showDevisDocument(sel, store);
+        });
+        csvBtn.setOnAction(e -> {
+            java.util.List<java.util.List<String>> rows = filtered.stream().map(d -> java.util.List.of(
+                    d.getReference(),
+                    store.getClientNameById(d.getIdClient()),
+                    store.getDemandeRefById(d.getIdDemande()),
+                    ModuleViews.formatMoney(d.getCoutTransport()),
+                    ModuleViews.formatMoney(d.getMontantTotal()),
+                    ModuleViews.formatDate(d.getDateValidite()),
+                    d.getStatut() != null ? ModuleViews.formatStatusLabel(d.getStatut().name()) : "-"
+            )).toList();
+            UiExports.exportCsv("devis_allocamion.csv",
+                    java.util.List.of("Référence", "Client", "Demande", "Transport", "Total TTC", "Validité", "Statut"), rows);
+        });
+        addBtn.setOnAction(e -> {
+            openDevisDialog(store);
+            applyFilter.run();
+        });
         acceptBtn.setOnAction(e -> {
             Devis sel = table.getSelectionModel().getSelectedItem();
             if (sel == null) return;
             sel.setStatut(Devis.StatutDevis.ACCEPTE);
             table.refresh();
+            applyFilter.run();
         });
 
-        root.getChildren().addAll(toolbar, table);
+        root.getChildren().addAll(toolbar, table, summaryFooter);
         return root;
     }
 

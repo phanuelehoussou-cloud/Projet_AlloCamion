@@ -40,6 +40,8 @@ public class MainLayoutController {
     @FXML private StackPane searchContainer;
     @FXML private StackPane searchIconSlot;
     @FXML private TextField globalSearchField;
+    @FXML private Button notifBtn;
+    @FXML private Label notifBadge;
     @FXML private HBox userProfileBox;
     @FXML private StackPane profileChevronSlot;
     @FXML private Label avatarInitials;
@@ -83,6 +85,7 @@ public class MainLayoutController {
         }
 
         setupGlobalSearch();
+        setupNotifications();
         setupUserProfileMenu();
         buildNavigationMenu();
 
@@ -223,6 +226,86 @@ public class MainLayoutController {
             navigateTo(targetModule);
         });
         searchPopup.getItems().add(item);
+    }
+
+    private void setupNotifications() {
+        if (notifBtn == null) return;
+        notifBtn.setGraphic(UiIcons.coloredIcon("bell", "#17524E"));
+        notifBtn.setTooltip(new Tooltip("Notifications et alertes en direct"));
+
+        ContextMenu notifMenu = new ContextMenu();
+        Runnable refreshBadge = () -> {
+            MockDataStore store = MockDataStore.getInstance();
+            long recs = store.getReclamations().stream()
+                    .filter(r -> r.getStatut() == Reclamation.StatutReclamation.OUVERTE
+                            || r.getStatut() == Reclamation.StatutReclamation.EN_COURS).count();
+            long pays = store.getPaiements().stream()
+                    .filter(p -> p.getStatut() != Paiement.StatutPaiement.PAYE).count();
+            long vehs = store.getVehicules().stream()
+                    .filter(v -> v.getEtat() != Vehicule.EtatVehicule.BON).count();
+            long dems = store.getDemandes().stream()
+                    .filter(d -> d.getStatut() == DemandeDemenagement.StatutDemande.NOUVELLE).count();
+            long total = recs + pays + vehs + dems;
+            if (notifBadge != null) {
+                notifBadge.setText(String.valueOf(total));
+                notifBadge.setVisible(total > 0);
+            }
+        };
+        refreshBadge.run();
+
+        notifBtn.setOnAction(e -> {
+            if (notifMenu.isShowing()) {
+                notifMenu.hide();
+                return;
+            }
+            notifMenu.getItems().clear();
+            MockDataStore store = MockDataStore.getInstance();
+
+            long dems = store.getDemandes().stream()
+                    .filter(d -> d.getStatut() == DemandeDemenagement.StatutDemande.NOUVELLE).count();
+            if (dems > 0 && SessionManager.canAccessModule("demandes")) {
+                MenuItem it = new MenuItem(dems + " nouvelle(s) demande(s) à traiter");
+                it.setGraphic(UiIcons.coloredIcon("demandes", "#17524E"));
+                it.setOnAction(ev -> navigateTo("demandes"));
+                notifMenu.getItems().add(it);
+            }
+
+            long recs = store.getReclamations().stream()
+                    .filter(r -> r.getStatut() == Reclamation.StatutReclamation.OUVERTE
+                            || r.getStatut() == Reclamation.StatutReclamation.EN_COURS).count();
+            if (recs > 0 && SessionManager.canAccessModule("reclamations")) {
+                MenuItem it = new MenuItem(recs + " réclamation(s) en cours de traitement");
+                it.setGraphic(UiIcons.coloredIcon("reclamations", "#D97706"));
+                it.setOnAction(ev -> navigateTo("reclamations"));
+                notifMenu.getItems().add(it);
+            }
+
+            long pays = store.getPaiements().stream()
+                    .filter(p -> p.getStatut() != Paiement.StatutPaiement.PAYE).count();
+            if (pays > 0 && SessionManager.canAccessModule("paiements")) {
+                MenuItem it = new MenuItem(pays + " paiement(s) partiel(s) ou en attente");
+                it.setGraphic(UiIcons.coloredIcon("paiements", "#D2955A"));
+                it.setOnAction(ev -> navigateTo("paiements"));
+                notifMenu.getItems().add(it);
+            }
+
+            long vehs = store.getVehicules().stream()
+                    .filter(v -> v.getEtat() != Vehicule.EtatVehicule.BON).count();
+            if (vehs > 0 && SessionManager.canAccessModule("vehicules")) {
+                MenuItem it = new MenuItem(vehs + " véhicule(s) à réviser ou en panne");
+                it.setGraphic(UiIcons.coloredIcon("vehicules", "#DC2626"));
+                it.setOnAction(ev -> navigateTo("vehicules"));
+                notifMenu.getItems().add(it);
+            }
+
+            if (notifMenu.getItems().isEmpty()) {
+                MenuItem empty = new MenuItem("Aucune alerte en attente");
+                empty.setDisable(true);
+                notifMenu.getItems().add(empty);
+            }
+            refreshBadge.run();
+            notifMenu.show(notifBtn, Side.BOTTOM, -160, 6);
+        });
     }
 
     private void setupUserProfileMenu() {

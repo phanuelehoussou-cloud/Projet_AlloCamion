@@ -48,8 +48,14 @@
 
                     <StackPane fx:id="searchContainer" alignment="CENTER_LEFT">
                         <TextField fx:id="globalSearchField" promptText="Rechercher... (Ctrl+K)"
-                                   styleClass="topbar-search" prefWidth="250" minWidth="150"/>
+                                   styleClass="topbar-search" prefWidth="230" minWidth="140"/>
                         <StackPane fx:id="searchIconSlot" mouseTransparent="true" maxWidth="34" prefWidth="34"/>
+                    </StackPane>
+
+                    <StackPane fx:id="notifContainer" alignment="TOP_RIGHT">
+                        <Button fx:id="notifBtn" styleClass="notif-btn"/>
+                        <Label fx:id="notifBadge" text="0" styleClass="notif-badge" mouseTransparent="true"
+                               translateX="3" translateY="-3"/>
                     </StackPane>
 
                     <HBox fx:id="userProfileBox" spacing="10" alignment="CENTER_RIGHT" styleClass="user-profile-btn">
