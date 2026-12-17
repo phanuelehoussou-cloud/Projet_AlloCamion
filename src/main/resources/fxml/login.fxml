@@ -13,30 +13,32 @@
     <!-- Panneau gauche : photo réaliste plein cadre fusionnée avec dégradé ALLÔCAMION -->
     <StackPane fx:id="brandPane" styleClass="login-brand-pane" prefWidth="480" minWidth="360" maxWidth="560"
                HBox.hgrow="SOMETIMES">
-        <VBox styleClass="login-hero-overlay" spacing="14" alignment="CENTER">
-            <StackPane styleClass="logo-box" maxWidth="175">
-                <ImageView fitWidth="150" preserveRatio="true" smooth="true">
-                    <image>
-                        <Image url="@/images/logo_allocamion.jpg"/>
-                    </image>
-                </ImageView>
-            </StackPane>
+        <VBox styleClass="login-hero-overlay" spacing="10" alignment="CENTER">
+            <VBox spacing="10" alignment="CENTER">
+                <StackPane styleClass="logo-box" maxWidth="165">
+                    <ImageView fitWidth="142" preserveRatio="true" smooth="true">
+                        <image>
+                            <Image url="@/images/logo_allocamion.jpg"/>
+                        </image>
+                    </ImageView>
+                </StackPane>
+                <Label text="VOTRE PARTENAIRE DÉMÉNAGEMENT EN CÔTE D'IVOIRE" textAlignment="CENTER" alignment="CENTER"
+                       styleClass="hero-eyebrow-pill"/>
+            </VBox>
 
             <Region VBox.vgrow="ALWAYS"/>
 
-            <VBox spacing="8" alignment="CENTER">
-                <Label text="VOTRE PARTENAIRE DÉMÉNAGEMENT EN CÔTE D'IVOIRE" textAlignment="CENTER" alignment="CENTER"
-                       style="-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #FDE9A0;"/>
+            <VBox spacing="5" alignment="CENTER">
                 <Label text="Gérez vos déménagements en toute simplicité." wrapText="true" minHeight="-Infinity"
                        textAlignment="CENTER" alignment="CENTER"
-                       style="-fx-font-size: 25px; -fx-font-weight: bold; -fx-text-fill: #FFFFFF; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.35), 8, 0, 0, 2);"/>
-                <Label text="Votre déménagement, notre mission — clients, flotte, devis et suivi terrain réunis dans un seul espace."
+                       style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #FFFFFF; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.45), 8, 0, 0, 2);"/>
+                <Label text="Votre déménagement, notre mission."
                        wrapText="true" minHeight="-Infinity" textAlignment="CENTER" alignment="CENTER"
-                       style="-fx-font-size: 13px; -fx-text-fill: #EBF7F5;"/>
+                       style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #FDE9A0;"/>
             </VBox>
 
             <Label text="© 2026 ALLÔCAMION — Groupe 4 • Abidjan" textAlignment="CENTER" alignment="CENTER"
-                   style="-fx-text-fill: rgba(235,247,245,0.75); -fx-font-size: 11px; -fx-padding: 6 0 0 0;"/>
+                   style="-fx-text-fill: rgba(235,247,245,0.72); -fx-font-size: 11px; -fx-padding: 4 0 0 0;"/>
         </VBox>
     </StackPane>
 

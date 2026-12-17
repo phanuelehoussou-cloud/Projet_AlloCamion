@@ -70,11 +70,23 @@
 .login-hero-overlay {
     -fx-background-color: linear-gradient(
         to bottom,
-        rgba(15, 58, 54, 0.74) 0%,
-        rgba(23, 82, 78, 0.30) 46%,
-        rgba(13, 48, 45, 0.90) 100%
+        rgba(13, 48, 45, 0.76) 0%,
+        rgba(23, 82, 78, 0.18) 38%,
+        rgba(23, 82, 78, 0.22) 62%,
+        rgba(11, 42, 39, 0.94) 100%
     );
-    -fx-padding: 30 34 26 34;
+    -fx-padding: 24 30 18 30;
+}
+
+.hero-eyebrow-pill {
+    -fx-background-color: rgba(13, 48, 45, 0.78);
+    -fx-border-color: rgba(253, 233, 160, 0.45);
+    -fx-border-radius: 999;
+    -fx-background-radius: 999;
+    -fx-padding: 4 14 4 14;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #FDE9A0;
 }
 
 .login-brand-headline {
