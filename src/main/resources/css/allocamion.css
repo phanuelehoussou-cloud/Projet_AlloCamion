@@ -62,11 +62,11 @@
 
 .login-brand-pane {
     -fx-background-color: linear-gradient(to bottom right, #17524E 0%, #1E635D 65%, #123E3B 100%);
-    -fx-padding: 48 44 44 44;
+    -fx-padding: 26 32 22 32;
 }
 
 .login-brand-headline {
-    -fx-font-size: 30px;
+    -fx-font-size: 22px;
     -fx-font-weight: bold;
     -fx-text-fill: #FFFFFF;
 }
