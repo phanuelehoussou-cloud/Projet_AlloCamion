@@ -61,8 +61,20 @@
 }
 
 .login-brand-pane {
-    -fx-background-color: linear-gradient(to bottom right, #17524E 0%, #1E635D 65%, #123E3B 100%);
-    -fx-padding: 26 32 22 32;
+    -fx-background-image: url("../images/login_hero_photo.jpg");
+    -fx-background-size: cover;
+    -fx-background-position: center center;
+    -fx-background-repeat: no-repeat;
+}
+
+.login-hero-overlay {
+    -fx-background-color: linear-gradient(
+        to bottom,
+        rgba(15, 58, 54, 0.74) 0%,
+        rgba(23, 82, 78, 0.30) 46%,
+        rgba(13, 48, 45, 0.90) 100%
+    );
+    -fx-padding: 30 34 26 34;
 }
 
 .login-brand-headline {

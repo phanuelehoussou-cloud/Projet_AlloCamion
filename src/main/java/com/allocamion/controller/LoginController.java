@@ -21,8 +21,7 @@ import java.util.Optional;
 public class LoginController {
 
     @FXML private HBox loginRoot;
-    @FXML private VBox brandPane;
-    @FXML private ImageView heroIllustration;
+    @FXML private StackPane brandPane;
     @FXML private StackPane compactLogoBox;
     @FXML private TextField loginField;
     @FXML private PasswordField passwordField;
@@ -46,14 +45,6 @@ public class LoginController {
         togglePasswordBtn.setGraphic(UiIcons.coloredIcon("eye", "#226C65"));
         loginSubmitBtn.setGraphic(UiIcons.whiteIcon("lock"));
         loginSubmitBtn.setGraphicTextGap(10);
-
-        // Coins arrondis nets sur l'illustration hero
-        if (heroIllustration != null) {
-            Rectangle clip = new Rectangle(360, 202);
-            clip.setArcWidth(24);
-            clip.setArcHeight(24);
-            heroIllustration.setClip(clip);
-        }
 
         loginRoot.widthProperty().addListener((obs, oldW, newW) -> applyResponsiveLayout(newW.doubleValue()));
         applyResponsiveLayout(loginRoot.getWidth() > 0 ? loginRoot.getWidth() : 1080);
