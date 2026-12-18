@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zones, Tarifs &amp; FAQ - ALLÔCAMION CI</title>
+  <link rel="icon" type="image/jpeg" href="images/icon_allocamion.jpg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="css/web.css?v=7" />
+</head>
+<body>
+
+  <header class="navbar">
+    <a class="brand" href="index.html">
+      <img src="images/logo_allocamion.jpg" alt="AllôCamion" />
+      <span>ALLÔCAMION</span>
+    </a>
+    <nav class="nav-links">
+      <a href="index.html">Accueil</a>
+      <a href="services.html">Services</a>
+      <a href="tarifs.html" class="active">Zones &amp; Tarifs</a>
+      <a href="commander.html">Commander</a>
+    </nav>
+    <div class="nav-actions" id="navGuest">
+      <button class="btn btn-primary btn-sm" onclick="triggerInstallApp()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Installer l'app</button>
+    </div>
+    <div class="nav-actions hidden" id="navClient">
+      <span id="navClientName" style="font-weight:700;color:var(--primary-dark);font-size:0.88rem;"></span>
+      <a class="btn btn-primary btn-sm" href="espace-client.html">Mon Espace</a>
+      <button class="btn btn-danger btn-sm" onclick="logoutClient()">Déconnexion</button>
+    </div>
+  </header>
+
+  <section class="page-hero" style="background:linear-gradient(125deg,rgba(16,61,58,0.88),rgba(23,82,78,0.78)),url('images/abidjan_skyline.jpg') center/cover no-repeat;">
+    <div class="container">
+      <span class="hero-badge">Transparence FCFA · Tout Abidjan &amp; Intérieur CI</span>
+      <h1>Zones desservies, Tarifs &amp; FAQ</h1>
+      <p>Découvrez nos zones d'intervention en Côte d'Ivoire, nos modes de paiement et estimez votre déménagement en FCFA.</p>
+    </div>
+  </section>
+
+  <!-- 1. ZONES DESSERVIES AVEC PANORAMA ABIDJAN -->
+  <section class="section">
+    <div class="container feature-split">
+      <img src="images/abidjan_skyline.jpg" alt="Abidjan Plateau et Lagune Ébrié" />
+      <div>
+        <span class="badge badge-ok">Couverture nationale</span>
+        <h2 style="margin:8px 0 10px;color:var(--primary-dark);">Intervention rapide dans tout Abidjan et vers l'intérieur</h2>
+        <p style="color:var(--muted);margin-bottom:14px;">Nos chauffeurs connaissent parfaitement les axes, ponts et quartiers résidentiels d'Abidjan ainsi que les liaisons interurbaines.</p>
+        <div class="zone-list" style="justify-content:flex-start;">
+          <span class="zone-chip">Grand-Bassam (Siège)</span>
+          <span class="zone-chip">Port-Bouët &amp; Modeste</span>
+          <span class="zone-chip">Cocody (Riviera, Angré, II Plateaux)</span>
+          <span class="zone-chip">Plateau</span>
+          <span class="zone-chip">Marcory &amp; Zone 4</span>
+          <span class="zone-chip">Yopougon</span>
+          <span class="zone-chip">Treichville</span>
+          <span class="zone-chip">Koumassi</span>
+          <span class="zone-chip">Abobo</span>
+          <span class="zone-chip">Adjamé</span>
+          <span class="zone-chip">Bingerville</span>
+          <span class="zone-chip">Yamoussoukro · Bouaké · San-Pédro</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. MODES DE PAIEMENT -->
+  <section class="section section-alt">
+    <div class="container feature-split">
+      <div>
+        <span class="badge badge-warn">Paiement sécurisé</span>
+        <h2 style="margin:8px 0 10px;color:var(--primary-dark);">Payez par Mobile Money ou en Espèces</h2>
+        <p style="color:var(--muted);">Nous nous adaptons aux habitudes de paiement en Côte d'Ivoire tout en garantissant une traçabilité totale :</p>
+        <ul class="check-list">
+          <li><strong>Mobile Money</strong> : Wave, Orange Money, MTN MoMo, Moov Money</li>
+          <li><strong>Espèces</strong> : règlement possible sur place le jour du déménagement</li>
+          <li><strong>Acompte flexible (30 %)</strong> pour confirmer votre créneau, solde à la livraison</li>
+          <li><strong>Reçu officiel</strong> émis instantanément dans votre Espace Client</li>
+        </ul>
+      </div>
+      <img src="images/mobile_payment_handover.jpg" alt="Paiement Mobile Money et espèces AllôCamion" />
+    </div>
+  </section>
+
+  <!-- 3. FAQ COMPLÈTE -->
+  <section class="section">
+    <div class="container">
+      <h2 class="section-title">Foire aux Questions (FAQ)</h2>
+      <p class="section-sub">Tout ce qu'il faut savoir avant de réserver votre déménagement.</p>
+      <div class="grid-2">
+        <div class="card"><h3>Combien de temps à l'avance faut-il réserver ?</h3><p>Idéalement 48h à 72h avant la date souhaitée. Pour les urgences à Abidjan, contactez notre support WhatsApp pour vérifier la disponibilité immédiate d'un camion.</p></div>
+        <div class="card"><h3>Puis-je suivre le camion si je ne suis pas au point de départ ?</h3><p>Oui ! Le suivi GPS affiche l'approche vers le point de collecte puis le trajet jusqu'à l'arrivée, et vous pouvez partager un lien de suivi WhatsApp à un proche.</p></div>
+        <div class="card"><h3>Comment fonctionne le code PIN de clôture ?</h3><p>Un code personnel à 6 chiffres est affiché dans votre Espace Client. Vous ne le communiquez au chauffeur qu'une fois tous vos biens déchargés et vérifiés.</p></div>
+        <div class="card"><h3>Que faire en cas de retard ou de souci sur un bien ?</h3><p>Depuis votre Espace Client (onglet Réclamations SAV), vous signalez le problème en 1 clic et suivez en direct le traitement par notre service client.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. SIMULATEUR + GRILLE TARIFAIRE OFFICIELLE (EN FIN DE PAGE) -->
+  <section class="section section-alt" id="simulateur">
+    <div class="container">
+      <h2 class="section-title">Estimez votre déménagement en FCFA</h2>
+      <p class="section-sub">Utilisez notre simulateur rapide ou consultez nos tarifs unitaires officiels avant de commander.</p>
+      <div class="grid-2" style="align-items:start;">
+        <div class="card">
+          <h3 style="margin-top:0;">Simulateur indicatif (FCFA)</h3>
+          <p style="margin-bottom:14px;">Obtenez instantanément une estimation avant de soumettre votre demande de devis officiel.</p>
+          <div class="form-group">
+            <label>Type de logement / local</label>
+            <select class="form-control" id="estLogement" onchange="calcEstimate()">
+              <option value="95000">Studio / 1-2 pièces (Fourgon 14 m³)</option>
+              <option value="150000" selected>Appartement 3-4 pièces (Camion 22 m³)</option>
+              <option value="220000">Villa / Duplex (Grand Camion)</option>
+              <option value="260000">Bureaux / Entreprise (Poids Lourd 35 m³)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Distance estimée : <strong id="estDistVal">10 km</strong></label>
+            <input type="range" id="estDist" min="2" max="120" value="10" style="width:100%;" oninput="calcEstimate()" />
+          </div>
+          <div class="form-group" style="display:flex;gap:14px;flex-wrap:wrap;font-size:0.88rem;">
+            <label style="display:flex;align-items:center;gap:5px;font-weight:600;cursor:pointer;">
+              <input type="checkbox" id="estManut" checked onchange="calcEstimate()" /> 2 Manutentionnaires (+60 000)
+            </label>
+            <label style="display:flex;align-items:center;gap:5px;font-weight:600;cursor:pointer;">
+              <input type="checkbox" id="estEmb" onchange="calcEstimate()" /> Kit emballage (+35 000)
+            </label>
+            <label style="display:flex;align-items:center;gap:5px;font-weight:600;cursor:pointer;">
+              <input type="checkbox" id="estMontage" onchange="calcEstimate()" /> Montage mobilier (+25 000)
+            </label>
+          </div>
+          <div style="background:var(--primary-light);border-radius:12px;padding:14px;text-align:center;margin-bottom:14px;">
+            <div style="font-size:0.78rem;color:var(--muted);font-weight:700;">ESTIMATION INDICATIVE TTC</div>
+            <div id="estTotal" style="font-size:1.75rem;font-weight:800;color:var(--primary-dark);">210 000 FCFA</div>
+          </div>
+          <a class="btn btn-primary btn-block" href="commander.html">Commander &amp; recevoir mon devis officiel</a>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">Grille tarifaire officielle (Catalogue)</h3>
+          <p style="margin-bottom:10px;">Tarifs unitaires de référence (FCFA) :</p>
+          <table class="data-table">
+            <thead><tr><th>Prestation</th><th>Unité</th><th>Tarif FCFA</th></tr></thead>
+            <tbody id="tarifsTableBody">
+              <tr><td><strong>Location Camion 22 m³ avec chauffeur</strong><div style="font-size:0.78rem;color:var(--muted);">Transport</div></td><td>Forfait / jour</td><td><strong>150 000 FCFA</strong></td></tr>
+              <tr><td><strong>Location Fourgon 14 m³ avec chauffeur</strong><div style="font-size:0.78rem;color:var(--muted);">Transport</div></td><td>Forfait / jour</td><td><strong>95 000 FCFA</strong></td></tr>
+              <tr><td><strong>Location Poids Lourd 35 m³</strong><div style="font-size:0.78rem;color:var(--muted);">Transport</div></td><td>Forfait / jour</td><td><strong>260 000 FCFA</strong></td></tr>
+              <tr><td><strong>Kilométrage interurbain supplémentaire</strong><div style="font-size:0.78rem;color:var(--muted);">Transport</div></td><td>Par km</td><td><strong>1 200 FCFA</strong></td></tr>
+              <tr><td><strong>Agent manutentionnaire qualifié</strong><div style="font-size:0.78rem;color:var(--muted);">Main d'oeuvre</div></td><td>Agent / jour</td><td><strong>30 000 FCFA</strong></td></tr>
+              <tr><td><strong>Kit emballage standard (20 cartons + adhésif)</strong><div style="font-size:0.78rem;color:var(--muted);">Emballage</div></td><td>Kit</td><td><strong>35 000 FCFA</strong></td></tr>
+              <tr><td><strong>Protection fragile &amp; film bulle renforcé</strong><div style="font-size:0.78rem;color:var(--muted);">Emballage</div></td><td>Forfait</td><td><strong>25 000 FCFA</strong></td></tr>
+              <tr><td><strong>Supplément étage sans ascenseur</strong><div style="font-size:0.78rem;color:var(--muted);">Logistique</div></td><td>Par étage</td><td><strong>15 000 FCFA</strong></td></tr>
+              <tr><td><strong>Démontage &amp; remontage mobilier</strong><div style="font-size:0.78rem;color:var(--muted);">Service</div></td><td>Forfait</td><td><strong>25 000 FCFA</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer"></footer>
+
+  <div class="toast" id="toast"></div>
+  <script src="js/common.js?v=7"></script>
+  <script>
+    function calcEstimate() {
+      const base = Number(document.getElementById('estLogement').value || 150000);
+      const dist = Number(document.getElementById('estDist').value || 10);
+      document.getElementById('estDistVal').textContent = dist + ' km';
+      let total = base + Math.max(0, dist - 10) * 1200;
+      if (document.getElementById('estManut').checked) total += 60000;
+      if (document.getElementById('estEmb').checked) total += 35000;
+      if (document.getElementById('estMontage').checked) total += 25000;
+      document.getElementById('estTotal').textContent = formatFcfa(total);
+    }
+    calcEstimate();
+
+    fetch('/api/public/info').then(r => r.json()).then(d => {
+      const tbody = document.getElementById('tarifsTableBody');
+      if (d.tarifs && d.tarifs.length) {
+        tbody.innerHTML = d.tarifs.map(t => `
+          <tr>
+            <td><strong>${t.libelle}</strong><div style="font-size:0.78rem;color:var(--muted);">${t.categorie}</div></td>
+            <td>${t.unite}</td>
+            <td><strong>${formatFcfa(t.prixUnitaire)}</strong></td>
+          </tr>`).join('');
+      }
+    }).catch(() => {});
+  </script>
+</body>
+</html>

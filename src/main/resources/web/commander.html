@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Commander un déménagement - ALLÔCAMION CI</title>
+  <link rel="icon" type="image/jpeg" href="images/icon_allocamion.jpg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="css/web.css?v=7" />
+</head>
+<body>
+
+  <header class="navbar">
+    <a class="brand" href="index.html">
+      <img src="images/logo_allocamion.jpg" alt="AllôCamion" />
+      <span>ALLÔCAMION</span>
+    </a>
+    <nav class="nav-links">
+      <a href="index.html">Accueil</a>
+      <a href="services.html">Services</a>
+      <a href="tarifs.html">Zones &amp; Tarifs</a>
+      <a href="commander.html" class="active">Commander</a>
+    </nav>
+    <div class="nav-actions" id="navGuest">
+      <button class="btn btn-primary btn-sm" onclick="triggerInstallApp()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Installer l'app</button>
+    </div>
+    <div class="nav-actions hidden" id="navClient">
+      <span id="navClientName" style="font-weight:700;color:var(--primary-dark);font-size:0.88rem;"></span>
+      <a class="btn btn-primary btn-sm" href="espace-client.html">Mon Espace</a>
+      <button class="btn btn-danger btn-sm" onclick="logoutClient()">Déconnexion</button>
+    </div>
+  </header>
+
+  <section class="page-hero">
+    <div class="container">
+      <h1>Commander un déménagement</h1>
+      <p>Placez votre point de départ et votre destination sur la carte d'Abidjan, puis décrivez votre besoin.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <!-- Bandeau si non connecté -->
+      <div id="guestBanner" class="card hidden" style="margin-bottom:18px;background:#FFFBEB;border-color:#FDE68A;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <div>
+          <strong>Connectez-vous ou créez votre compte client</strong> pour soumettre votre demande et suivre votre camion.
+        </div>
+        <div style="display:flex;gap:8px;">
+          <a class="btn btn-primary btn-sm" href="espace-client.html?next=commander.html">Se connecter / S'inscrire</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;align-items:center;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="setMapPickMode('depart')">1. Placer le Départ (Vert)</button>
+          <button type="button" class="btn btn-accent btn-sm" onclick="setMapPickMode('arrivee')">2. Placer l'Arrivée (Orange)</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="useMyGps()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>Ma position GPS</button>
+          <span id="distancePreview" style="font-weight:700;color:var(--primary-dark);margin-left:auto;"></span>
+        </div>
+
+        <div id="orderMap" class="map-box" style="margin-bottom:18px;"></div>
+
+        <form id="orderForm" onsubmit="submitOrder(event)">
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Adresse de départ *</label>
+              <input class="form-control" id="ordDepart" required placeholder="Ex. Cocody Riviera 3" />
+            </div>
+            <div class="form-group">
+              <label>Repère précis départ</label>
+              <input class="form-control" id="ordRepereDepart" placeholder="Ex. 2e rue après la pharmacie, portail vert" />
+            </div>
+            <div class="form-group">
+              <label>Adresse d'arrivée *</label>
+              <input class="form-control" id="ordArrivee" required placeholder="Ex. Marcory Zone 4" />
+            </div>
+            <div class="form-group">
+              <label>Repère précis arrivée</label>
+              <input class="form-control" id="ordRepereArrivee" placeholder="Ex. Immeuble bleu face à la boulangerie" />
+            </div>
+            <div class="form-group">
+              <label>Date souhaitée *</label>
+              <input class="form-control" type="date" id="ordDate" required />
+            </div>
+            <div class="form-group">
+              <label>Type de logement *</label>
+              <select class="form-control" id="ordTypeLogement">
+                <option>Studio</option>
+                <option selected>Appartement 3 pièces</option>
+                <option>Appartement 4 pièces</option>
+                <option>Villa / Duplex</option>
+                <option>Bureaux / Entreprise</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Volume estimatif (m³)</label>
+              <input class="form-control" type="number" step="0.5" min="1" id="ordVolume" value="18" />
+            </div>
+            <div class="form-group">
+              <label>Services complémentaires</label>
+              <input class="form-control" id="ordServices" value="Emballage + Manutention" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Description des biens à transporter *</label>
+            <textarea class="form-control" id="ordBiens" rows="2" required placeholder="Salon, 2 lits, réfrigérateur, TV, 15 cartons..."></textarea>
+          </div>
+          <div class="form-group">
+            <label>Observations (étage, ascenseur, accès camion)</label>
+            <input class="form-control" id="ordObs" placeholder="Ex. 2e étage sans ascenseur, rue bitumée" />
+          </div>
+          <button type="submit" class="btn btn-primary">Envoyer ma demande à AllôCamion</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- GUIDE PRÉPARATION + GARANTIES -->
+  <section class="section section-alt">
+    <div class="container feature-split">
+      <img src="images/storage_warehouse.jpg" alt="Préparation cartons et matériel d'emballage" />
+      <div>
+        <span class="badge badge-ok">Conseils AllôCamion</span>
+        <h2 style="margin:8px 0 10px;color:var(--primary-dark);">Comment bien préparer votre déménagement ?</h2>
+        <p style="color:var(--muted);">Quelques détails simples dans votre demande permettent à notre équipe logistique de vous préparer un devis précis et un camion parfaitement dimensionné :</p>
+        <ul class="check-list">
+          <li>Placez précisément vos repères GPS (carrefour, pharmacie, couleur du portail)</li>
+          <li>Indiquez les objets volumineux ou fragiles (frigo, TV, piano, vitrines)</li>
+          <li>Précisez l'étage, la présence d'ascenseur et l'accessibilité de la rue</li>
+          <li>Votre demande arrive en direct dans notre Back-Office pour un devis rapide</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <img src="images/logo_allocamion.jpg" alt="AllôCamion" style="height:44px;border-radius:10px;background:#fff;padding:4px 8px;margin-bottom:10px;" />
+          <p style="margin:6px 0 0;color:#CBD5E1;">Plateforme ivoirienne de déménagement connecté pour particuliers et entreprises.</p>
+        </div>
+        <div>
+          <h4>Navigation</h4>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <a href="index.html">Accueil</a><a href="services.html">Nos Services</a><a href="tarifs.html">Zones &amp; Tarifs</a>
+            <a href="commander.html">Commander</a><a href="espace-client.html">Mon Espace Client</a><a href="terrain.html">Équipe Terrain</a>
+          </div>
+        </div>
+        <div>
+          <h4>Contact &amp; Support</h4>
+          <p style="margin:0 0 6px;">Abidjan, Côte d'Ivoire</p>
+          <p style="margin:0 0 6px;">+225 27 22 00 11 22</p>
+          <p style="margin:0;">WhatsApp : +225 07 08 11 22 33</p>
+        </div>
+      </div>
+      <div class="footer-bottom">© 2026 ALLÔCAMION CI - Tous droits réservés</div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/common.js?v=5"></script>
+  <script src="js/commander.js?v=5"></script>
+</body>
+</html>

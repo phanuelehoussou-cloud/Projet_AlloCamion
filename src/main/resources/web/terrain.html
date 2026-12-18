@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#165B4B" />
+  <title>ALLÔCAMION - App Équipe Terrain (PWA)</title>
+  <link rel="manifest" href="/manifest-terrain.json" />
+  <link rel="icon" type="image/jpeg" href="images/icon_allocamion.jpg" />
+  <link rel="stylesheet" href="css/web.css?v=4" />
+</head>
+<body>
+  <header class="navbar">
+    <a class="brand" href="index.html">
+      <img src="images/logo_allocamion.jpg" alt="AllôCamion" />
+      <span>ALLÔCAMION · Terrain</span>
+    </a>
+    <nav class="nav-links">
+      <a href="index.html">Accueil</a>
+      <a href="services.html">Services</a>
+      <a href="tarifs.html">Zones &amp; Tarifs</a>
+      <a href="commander.html">Commander</a>
+      <a href="espace-client.html">Mon Espace</a>
+      <a href="terrain.html" class="active" style="color:var(--accent-dark);">Équipe Terrain</a>
+    </nav>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <a class="btn btn-outline btn-sm" href="index.html">Site Client</a>
+      <button class="btn btn-danger btn-sm hidden" id="terrainLogoutBtn" onclick="logoutTerrain()">Déconnexion</button>
+    </div>
+  </header>
+
+  <!-- CONNEXION TERRAIN -->
+  <main class="container" id="terrainLoginView" style="max-width:460px;padding-top:42px;padding-bottom:60px;">
+    <div class="card">
+      <span class="badge badge-warn" style="margin-bottom:8px;">Application Mobile PWA</span>
+      <h2 style="margin:0 0 6px;color:var(--primary-dark);">Connexion Équipe Terrain</h2>
+      <p style="margin-bottom:18px;">Réservé aux Chauffeurs (Transporteurs) et Manutentionnaires actifs d'AllôCamion.</p>
+
+      <form onsubmit="handleTerrainLogin(event)">
+        <div class="form-group">
+          <label>Numéro de téléphone CI</label>
+          <input class="form-control" id="terTel" required placeholder="0709112233" />
+        </div>
+        <div class="form-group">
+          <label>Mot de passe / Code PIN</label>
+          <input class="form-control" type="password" id="terPass" required value="terrain2026" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Se connecter</button>
+      </form>
+
+      <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">
+        <div style="font-size:0.78rem;font-weight:700;color:var(--muted);margin-bottom:8px;">CONNEXION RAPIDE DÉMO (mot de passe : terrain2026) :</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" onclick="quickTerrainLogin('0709112233')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13" rx="1"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>Chauffeur TRAORÉ Ibrahim</button>
+          <button class="btn btn-outline btn-sm" onclick="quickTerrainLogin('0701122334')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Manut. OUATTARA Lassina</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- TABLEAU DE BORD TERRAIN -->
+  <main class="container hidden" id="terrainAppView" style="max-width:760px;padding-top:24px;padding-bottom:60px;">
+    <!-- Profil & Disponibilité -->
+    <div class="card" style="margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+      <div>
+        <span id="terRoleBadge" class="badge badge-new">TRANSPORTEUR</span>
+        <h2 id="terNom" style="margin:4px 0 2px;color:var(--primary-dark);"></h2>
+        <div style="font-size:0.85rem;color:var(--muted);">Synchronisé en temps réel avec le Back-Office JavaFX</div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <button class="btn btn-sm" id="btnToggleDispo" onclick="toggleDispo()">...</button>
+        <button class="btn btn-outline btn-sm" onclick="loadMissions()">Actualiser</button>
+      </div>
+    </div>
+
+    <!-- Missions affectées -->
+    <h3 style="color:var(--primary-dark);margin-bottom:12px;">Mes missions affectées (RG21)</h3>
+    <div id="missionsContainer"></div>
+
+    <!-- Signalement d'incident -->
+    <div class="card" style="margin-top:20px;">
+      <h3 class="title-with-ico" style="margin-top:0;color:#991B1B;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#991B1B;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Signaler un incident terrain au Resp. logistique</h3>
+      <form onsubmit="submitIncident(event)">
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Type d'incident</label>
+            <select class="form-control" id="incType">
+              <option>Embouteillage / Retard</option>
+              <option>Panne véhicule</option>
+              <option>Accès camion bloqué</option>
+              <option>Objet endommagé</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Détails *</label>
+            <input class="form-control" id="incDetails" required placeholder="Ex. Travaux sur le boulevard, 20 min de retard" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-danger btn-sm">Envoyer l'alerte au Back-Office</button>
+      </form>
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+  <script src="js/common.js?v=7"></script>
+  <script src="js/terrain.js?v=7"></script>
+</body>
+</html>

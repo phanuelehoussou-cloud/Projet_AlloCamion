@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ALLÔCAMION - Suivi GPS en direct</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="icon" type="image/jpeg" href="images/icon_allocamion.jpg" />
+  <link rel="stylesheet" href="css/web.css?v=4" />
+</head>
+<body>
+  <header class="navbar">
+    <a class="brand" href="index.html">
+      <img src="images/logo_allocamion.jpg" alt="AllôCamion" />
+      <span>ALLÔCAMION · Suivi en direct</span>
+    </a>
+    <a class="btn btn-outline btn-sm" href="index.html">Accueil</a>
+  </header>
+
+  <main class="container" style="padding-top:24px;padding-bottom:48px;">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <div>
+          <span id="refBadge" style="font-weight:800;color:var(--primary);font-size:0.85rem;"></span>
+          <h2 id="trajetTitle" style="margin:2px 0;color:var(--primary-dark);">Chargement du suivi GPS...</h2>
+          <div id="vehiculeInfo" style="color:var(--muted);font-size:0.88rem;"></div>
+        </div>
+        <span id="etatBadge" class="badge badge-warn">...</span>
+      </div>
+      <div id="liveBanner" style="background:var(--primary-light);padding:10px 14px;border-radius:10px;margin-bottom:14px;font-weight:600;color:var(--primary-dark);"></div>
+      <div id="publicMap" class="map-box" style="height:420px;"></div>
+    </div>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/common.js?v=7"></script>
+  <script>
+    const token = new URLSearchParams(window.location.search).get('token');
+    let map = null, truckMarker = null;
+
+    function phaseLabel(p) {
+      if (p === 'APPROCHE_DEPART') return iconSvg('truck') + 'Camion en approche vers le point de départ (collecte)';
+      if (p === 'CHARGEMENT') return iconSvg('box') + 'Camion arrivé au départ - Chargement en cours';
+      return iconSvg('truck') + 'Camion en route vers le point d\'arrivée (livraison)';
+    }
+
+    async function refresh() {
+      if (!token) {
+        document.getElementById('trajetTitle').textContent = 'Lien de suivi manquant.';
+        return;
+      }
+      try {
+        const res = await fetch('/api/public/suivi/' + encodeURIComponent(token));
+        const d = await res.json();
+        if (!res.ok) {
+          document.getElementById('trajetTitle').textContent = d.error || 'Lien invalide';
+          return;
+        }
+        document.getElementById('refBadge').textContent = d.reference;
+        document.getElementById('trajetTitle').textContent = `${d.adresseDepart} → ${d.adresseArrivee}`;
+        document.getElementById('vehiculeInfo').textContent = `Véhicule affecté : ${d.vehicule}`;
+        document.getElementById('etatBadge').textContent = d.etat;
+
+        const latD = d.geo ? d.geo.latDepart : 5.3572;
+        const lngD = d.geo ? d.geo.lngDepart : -3.9522;
+        const latA = d.geo ? d.geo.latArrivee : 5.3947;
+        const lngA = d.geo ? d.geo.lngArrivee : -3.9874;
+
+        if (d.positionGps) {
+          document.getElementById('liveBanner').innerHTML =
+            `${phaseLabel(d.positionGps.phaseTrajet)} · ${Math.round(d.positionGps.vitesseKmh)} km/h · Mis à jour : ${d.positionGps.horodatage}`;
+        } else {
+          document.getElementById('liveBanner').innerHTML =
+            d.etat === 'TERMINEE' ? iconSvg('check') + 'Déménagement terminé - suivi GPS arrêté.' : iconSvg('clock') + 'Suivi GPS actif dès le départ du camion.';
+        }
+
+        const latT = d.positionGps ? d.positionGps.latitude : latD;
+        const lngT = d.positionGps ? d.positionGps.longitude : lngD;
+
+        if (!map) {
+          map = L.map('publicMap').setView([latT, lngT], 13);
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
+          L.circleMarker([latD, lngD], { radius: 8, color: '#17524E', fillColor: '#10B981', fillOpacity: 1 }).addTo(map).bindPopup('Départ');
+          L.circleMarker([latA, lngA], { radius: 8, color: '#B87B42', fillColor: '#D2955A', fillOpacity: 1 }).addTo(map).bindPopup('Arrivée');
+          L.polyline([[latD, lngD], [latA, lngA]], { color: '#17524E', weight: 3, dashArray: '6 6' }).addTo(map);
+          const icon = L.divIcon({ html: truckPinHtml(), className: '', iconSize: [34, 34], iconAnchor: [17, 17] });
+          truckMarker = L.marker([latT, lngT], { icon }).addTo(map);
+          map.fitBounds([[latD, lngD], [latA, lngA], [latT, lngT]], { padding: [36, 36] });
+        } else if (truckMarker) {
+          truckMarker.setLatLng([latT, lngT]);
+        }
+      } catch (e) {}
+    }
+
+    refresh();
+    setInterval(refresh, 4000);
+  </script>
+</body>
+</html>

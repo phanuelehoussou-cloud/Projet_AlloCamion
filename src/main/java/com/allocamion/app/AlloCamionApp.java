@@ -2,6 +2,7 @@ package com.allocamion.app;
 
 import com.allocamion.controller.UiAnimations;
 import com.allocamion.service.MockDataStore;
+import com.allocamion.web.AlloCamionWebServer;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Rectangle2D;
@@ -25,6 +26,7 @@ public class AlloCamionApp extends Application {
     public void start(Stage stage) throws IOException {
         primaryStage = stage;
         MockDataStore.getInstance(); // Initialise les données de démonstration
+        AlloCamionWebServer.getInstance().start(); // Démarre le Portail Client Web & App Terrain PWA
 
         stage.setTitle("ALLÔCAMION - Gestion des services de déménagement");
         var iconUrl = AlloCamionApp.class.getResource("/images/icon_allocamion.jpg");
@@ -77,6 +79,11 @@ public class AlloCamionApp extends Application {
 
     public static Stage getPrimaryStage() {
         return primaryStage;
+    }
+
+    @Override
+    public void stop() {
+        AlloCamionWebServer.getInstance().stop();
     }
 
     public static void main(String[] args) {

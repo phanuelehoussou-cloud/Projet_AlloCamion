@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mon Espace Client - ALLÔCAMION CI</title>
+  <link rel="icon" type="image/jpeg" href="images/icon_allocamion.jpg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="css/web.css?v=7" />
+</head>
+<body>
+
+  <header class="navbar">
+    <a class="brand" href="index.html">
+      <img src="images/logo_allocamion.jpg" alt="AllôCamion" />
+      <span>ALLÔCAMION</span>
+    </a>
+    <nav class="nav-links">
+      <a href="index.html">Accueil</a>
+      <a href="services.html">Services</a>
+      <a href="tarifs.html">Zones &amp; Tarifs</a>
+      <a href="commander.html">Commander</a>
+    </nav>
+    <div class="nav-actions" id="navGuest">
+      <button class="btn btn-primary btn-sm" onclick="triggerInstallApp()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Installer l'app</button>
+    </div>
+    <div class="nav-actions hidden" id="navClient">
+      <span id="navClientName" style="font-weight:700;color:var(--primary-dark);font-size:0.88rem;"></span>
+      <a class="btn btn-accent btn-sm" href="commander.html">+ Commander</a>
+      <button class="btn btn-danger btn-sm" onclick="logoutClient()">Déconnexion</button>
+    </div>
+  </header>
+
+  <section class="page-hero">
+    <div class="container">
+      <h1>Mon Espace Client</h1>
+      <p id="heroSub">Connectez-vous pour consulter vos devis, régler en Mobile Money ou Espèces et suivre votre camion en direct.</p>
+    </div>
+  </section>
+
+  <!-- VUE AUTHENTIFICATION (2 COLONNES PRO) -->
+  <section id="authView" class="section">
+    <div class="container grid-2" style="align-items:center;">
+      <div>
+        <img src="images/happy_family.jpg" alt="Espace client AllôCamion" style="width:100%;height:260px;object-fit:cover;border-radius:16px;margin-bottom:16px;box-shadow:var(--shadow);" />
+        <h2 style="margin:0 0 8px;color:var(--primary-dark);">Tout votre déménagement dans un seul espace</h2>
+        <p style="color:var(--muted);">Depuis votre compte AllôCamion, suivez chaque étape en direct :</p>
+        <ul class="check-list">
+          <li>Consultation et acceptation de votre devis détaillé en FCFA</li>
+          <li>Paiement sécurisé par Mobile Money (Wave, Orange, MTN, Moov) ou Espèces</li>
+          <li>Suivi GPS en direct du camion + lien WhatsApp à partager à vos proches</li>
+          <li>Code PIN personnel de clôture et accès au Service Après-Vente (SAV)</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="tabs" style="margin-bottom:14px;">
+          <button class="tab-btn active" id="authTabLogin" onclick="setAuthMode('login')">Connexion</button>
+          <button class="tab-btn" id="authTabRegister" onclick="setAuthMode('register')">Créer un compte</button>
+        </div>
+
+        <form id="loginForm" onsubmit="handleClientLogin(event)">
+          <div class="form-group">
+            <label>Email ou Téléphone (10 chiffres CI)</label>
+            <input class="form-control" id="loginIdent" required placeholder="j.yao@email.ci ou 0707123456" />
+          </div>
+          <div class="form-group">
+            <label>Mot de passe</label>
+            <input class="form-control" type="password" id="loginPass" required value="client2026" />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Se connecter</button>
+          <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">
+            <div style="font-size:0.78rem;font-weight:700;color:var(--muted);margin-bottom:8px;">CONNEXION RAPIDE DÉMO (mot de passe : client2026) :</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="quickLogin('j.yao@email.ci')">YAO Jean (Suivi GPS actif)</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="quickLogin('contact@ivoiretech.ci')">IVOIRE TECH (Devis à valider)</button>
+            </div>
+          </div>
+        </form>
+
+        <form id="registerForm" class="hidden" onsubmit="handleClientRegister(event)">
+          <div class="form-group">
+            <label>Type de client</label>
+            <select class="form-control" id="regType">
+              <option value="PARTICULIER">Particulier</option>
+              <option value="ENTREPRISE">Entreprise</option>
+            </select>
+          </div>
+          <div class="grid-2">
+            <div class="form-group"><label>Nom / Raison sociale *</label><input class="form-control" id="regNom" required placeholder="KOUAMÉ" /></div>
+            <div class="form-group"><label>Prénom</label><input class="form-control" id="regPrenom" placeholder="Amina" /></div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group"><label>Téléphone CI (10 chiffres) *</label><input class="form-control" id="regTel" required placeholder="0708123456" /></div>
+            <div class="form-group"><label>Email *</label><input class="form-control" type="email" id="regEmail" required placeholder="amina@email.ci" /></div>
+          </div>
+          <div class="form-group"><label>Adresse principale *</label><input class="form-control" id="regAdresse" required placeholder="Cocody Angré, Abidjan" /></div>
+          <div class="form-group"><label>Mot de passe (8 caractères min.) *</label><input class="form-control" type="password" id="regPass" required minlength="8" /></div>
+          <button type="submit" class="btn btn-primary btn-block">Créer mon compte</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- VUE ESPACE CONNECTÉ -->
+  <section id="dashboardView" class="section hidden">
+    <div class="container">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+        <div class="tabs" style="margin-bottom:0;border-bottom:none;">
+          <button class="tab-btn active" id="tabBtnDossiers" onclick="switchTab('dossiers')">Mes commandes &amp; suivi</button>
+          <button class="tab-btn" id="tabBtnRecs" onclick="switchTab('reclamations')">Réclamations (SAV)</button>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-outline btn-sm" onclick="loadClientDossiers()">Actualiser</button>
+          <a class="btn btn-primary btn-sm" href="commander.html">+ Nouvelle commande</a>
+        </div>
+      </div>
+
+      <div id="tabDossiers"><div id="dossiersContainer"></div></div>
+
+      <div id="tabReclamations" class="hidden">
+        <div class="card" style="margin-bottom:16px;">
+          <h3 style="margin-top:0;">Déposer une réclamation (SAV)</h3>
+          <form onsubmit="submitReclamation(event)">
+            <div class="grid-2">
+              <div class="form-group">
+                <label>Prestation concernée</label>
+                <select class="form-control" id="recPrestationId"></select>
+              </div>
+              <div class="form-group">
+                <label>Description du problème *</label>
+                <input class="form-control" id="recDescription" required placeholder="Décrivez précisément le souci constaté..." />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Transmettre la réclamation</button>
+          </form>
+        </div>
+        <div id="reclamationsContainer"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODALE PAIEMENT -->
+  <div class="modal-backdrop" id="payModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 style="margin:0;color:var(--primary-dark);">Règlement de votre réservation</h3>
+        <button class="modal-close" onclick="closePayModal()">&times;</button>
+      </div>
+      <form onsubmit="submitPayment(event)">
+        <input type="hidden" id="payResId" />
+        <div id="paySummary" style="background:var(--primary-light);padding:12px;border-radius:10px;margin-bottom:14px;font-size:0.9rem;"></div>
+        <div class="form-group">
+          <label>Montant à régler</label>
+          <select class="form-control" id="payTypeMontant">
+            <option value="ACOMPTE_30">Acompte 30 % (confirme la réservation)</option>
+            <option value="SOLDE" selected>Solde / Paiement intégral (100 %)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Mode de paiement</label>
+          <select class="form-control" id="payMode" onchange="toggleMobileMoneyFields()">
+            <option value="MOBILE_MONEY">Mobile Money (Wave, Orange, MTN, Moov)</option>
+            <option value="ESPECES">Espèces (à régler sur place le jour J)</option>
+          </select>
+        </div>
+        <div id="mobileMoneyFields">
+          <div class="form-group">
+            <label>Opérateur Mobile Money</label>
+            <select class="form-control" id="payOperateur">
+              <option value="WAVE">Wave Côte d'Ivoire</option>
+              <option value="ORANGE_MONEY">Orange Money</option>
+              <option value="MTN_MOMO">MTN Mobile Money</option>
+              <option value="MOOV_MONEY">Moov Money</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Code OTP de validation (Mode Démo : 123456)</label>
+            <input class="form-control" id="payOtp" value="123456" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Confirmer le paiement</button>
+      </form>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <img src="images/logo_allocamion.jpg" alt="AllôCamion" style="height:44px;border-radius:10px;background:#fff;padding:4px 8px;margin-bottom:10px;" />
+          <p style="margin:6px 0 0;color:#CBD5E1;">Plateforme ivoirienne de déménagement connecté pour particuliers et entreprises.</p>
+        </div>
+        <div>
+          <h4>Navigation</h4>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <a href="index.html">Accueil</a><a href="services.html">Nos Services</a><a href="tarifs.html">Zones &amp; Tarifs</a>
+            <a href="commander.html">Commander</a><a href="espace-client.html">Mon Espace Client</a><a href="terrain.html">Équipe Terrain</a>
+          </div>
+        </div>
+        <div>
+          <h4>Contact &amp; Support</h4>
+          <p style="margin:0 0 6px;">Abidjan, Côte d'Ivoire</p>
+          <p style="margin:0 0 6px;">+225 27 22 00 11 22</p>
+          <p style="margin:0;">WhatsApp : +225 07 08 11 22 33</p>
+        </div>
+      </div>
+      <div class="footer-bottom">© 2026 ALLÔCAMION CI - Tous droits réservés</div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/common.js?v=5"></script>
+  <script src="js/espace-client.js?v=5"></script>
+</body>
+</html>

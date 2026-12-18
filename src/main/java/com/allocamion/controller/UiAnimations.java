@@ -552,7 +552,7 @@ public final class UiAnimations {
             fadeOut.setOnFinished(ev -> {
                 modal.close();
                 if (onAfterClose != null) {
-                    onAfterClose.run();
+                    javafx.application.Platform.runLater(onAfterClose);
                 }
             });
             fadeOut.play();
@@ -853,7 +853,7 @@ public final class UiAnimations {
             fadeOut.setOnFinished(ev -> {
                 modal.close();
                 if (onAfterClose != null) {
-                    onAfterClose.run();
+                    javafx.application.Platform.runLater(onAfterClose);
                 }
             });
             fadeOut.play();
@@ -1026,7 +1026,7 @@ public final class UiAnimations {
             out.setFromValue(1); out.setToValue(0);
             out.setOnFinished(ev -> {
                 modal.close();
-                if (onFinished != null) onFinished.run();
+                if (onFinished != null) javafx.application.Platform.runLater(onFinished);
             });
             out.play();
         });

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ALLÔCAMION - Déménagement &amp; Suivi GPS en Côte d'Ivoire</title>
+  <link rel="icon" type="image/jpeg" href="images/icon_allocamion.jpg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="css/web.css?v=7" />
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <header class="navbar">
+    <a class="brand" href="index.html">
+      <img src="images/logo_allocamion.jpg" alt="AllôCamion" />
+      <span>ALLÔCAMION</span>
+    </a>
+    <nav class="nav-links">
+      <a href="index.html" class="active">Accueil</a>
+      <a href="services.html">Services</a>
+      <a href="tarifs.html">Zones &amp; Tarifs</a>
+      <a href="commander.html">Commander</a>
+    </nav>
+    <div class="nav-actions" id="navGuest">
+      <button class="btn btn-primary btn-sm" onclick="triggerInstallApp()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Installer l'app</button>
+    </div>
+    <div class="nav-actions hidden" id="navClient">
+      <span id="navClientName" style="font-weight:700;color:var(--primary-dark);font-size:0.88rem;"></span>
+      <a class="btn btn-primary btn-sm" href="espace-client.html">Mon Espace</a>
+      <button class="btn btn-danger btn-sm" onclick="logoutClient()">Déconnexion</button>
+    </div>
+  </header>
+
+  <!-- 1. HERO -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <span class="hero-badge">N°1 du déménagement connecté à Abidjan &amp; en Côte d'Ivoire</span>
+        <h1>Déménagez sereinement, suivez votre camion en direct</h1>
+        <p>Camions entretenus de 14 à 35 m³, chauffeurs et manutentionnaires certifiés, devis transparent en FCFA, paiement Mobile Money ou Espèces et suivi GPS temps réel du départ jusqu'à l'arrivée.</p>
+        <div class="hero-cta">
+          <a class="btn btn-accent" href="commander.html">Commander un déménagement</a>
+          <a class="btn btn-outline" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.45);" href="tarifs.html">Estimer mon tarif en FCFA</a>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-pill"><strong id="statPrestations">150+</strong><span>Déménagements réussis</span></div>
+          <div class="stat-pill"><strong>100 %</strong><span>Suivi GPS aller &amp; arrivée</span></div>
+          <div class="stat-pill"><strong>7j / 7</strong><span>Abidjan &amp; Intérieur CI</span></div>
+        </div>
+      </div>
+
+      <div class="hero-card" style="padding:18px;">
+        <img src="images/hero_moving.jpg" alt="Équipe AllôCamion en intervention à Cocody" style="width:100%;height:230px;object-fit:cover;border-radius:12px;margin-bottom:14px;" />
+        <h3 style="margin:0 0 6px;">Votre déménagement piloté de bout en bout</h3>
+        <p style="margin:0 0 14px;font-size:0.88rem;color:var(--muted);">Placez votre départ et votre arrivée sur la carte d'Abidjan, validez votre devis en 1 clic et suivez votre camion jusqu'à la remise par code PIN.</p>
+        <div style="display:flex;gap:8px;">
+          <a class="btn btn-primary btn-sm" style="flex:1;" href="services.html">Nos services</a>
+          <a class="btn btn-outline btn-sm" style="flex:1;" href="espace-client.html">Suivre mon dossier</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. POURQUOI ALLÔCAMION (4 PILIERS) -->
+  <section class="section">
+    <div class="container">
+      <h2 class="section-title">Pourquoi choisir AllôCamion ?</h2>
+      <p class="section-sub">Nous combinons expertise terrain ivoirienne et technologie temps réel pour éliminer tout stress lors de votre déménagement.</p>
+      <div class="grid-4">
+        <div class="card">
+          <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+          <h3>Suivi GPS double trajet</h3>
+          <p>Visualisez le camion quand il arrive chez vous (collecte) puis sur tout le trajet vers votre nouvelle adresse (livraison).</p>
+        </div>
+        <div class="card">
+          <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></div>
+          <h3>Mobile Money &amp; Espèces</h3>
+          <p>Payez par Wave, Orange Money, MTN MoMo, Moov Money ou en espèces le jour J avec reçu officiel téléchargeable.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></div>
+          <h3>Clôture par Code PIN</h3>
+          <p>Chaque prestation est clôturée uniquement lorsque vous remettez votre code PIN personnel au chauffeur à l'arrivée.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></div>
+          <h3>Biens 100 % protégés</h3>
+          <p>Couvertures matelassées, sangles d'arrimage, cartons renforcés et manutentionnaires formés aux objets fragiles.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. APERÇU SERVICES (3 CARTES PHOTOS) -->
+  <section class="section section-alt">
+    <div class="container">
+      <h2 class="section-title">Des formules adaptées à chaque besoin</h2>
+      <p class="section-sub">Particuliers, familles, PME ou grandes entreprises : une équipe et un camion calibrés sur mesure.</p>
+      <div class="grid-3">
+        <div class="card service-card">
+          <img src="images/service_particuliers.jpg" alt="Déménagement particuliers Abidjan" />
+          <div class="service-card-body">
+            <h3 class="title-with-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Particuliers &amp; Villas</h3>
+            <p style="margin-bottom:14px;">Studios, appartements et villas avec protection de vos meubles, électroménager et effets personnels.</p>
+            <a class="btn btn-outline btn-sm" href="services.html">Voir le détail →</a>
+          </div>
+        </div>
+        <div class="card service-card">
+          <img src="images/service_entreprises.jpg" alt="Transfert d'entreprises Plateau Abidjan" />
+          <div class="service-card-body">
+            <h3 class="title-with-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="9" y1="6" x2="9" y2="6.01"/><line x1="15" y1="6" x2="15" y2="6.01"/><line x1="9" y1="10" x2="9" y2="10.01"/><line x1="15" y1="10" x2="15" y2="10.01"/><line x1="9" y1="14" x2="9" y2="14.01"/><line x1="15" y1="14" x2="15" y2="14.01"/><path d="M9 22v-4h6v4"/></svg> Entreprises &amp; Bureaux</h3>
+            <p style="margin-bottom:14px;">Transfert de postes informatiques, archives et mobilier de bureau avec intervention possible le week-end.</p>
+            <a class="btn btn-outline btn-sm" href="services.html">Voir le détail →</a>
+          </div>
+        </div>
+        <div class="card service-card">
+          <img src="images/service_emballage.jpg" alt="Emballage professionnel et suivi GPS" />
+          <div class="service-card-body">
+            <h3 class="title-with-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg> Emballage, Montage &amp; GPS</h3>
+            <p style="margin-bottom:14px;">Fourniture de cartons renforcés, film bulle, démontage/remontage et lien de suivi WhatsApp partageable.</p>
+            <a class="btn btn-outline btn-sm" href="services.html">Voir le détail →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. NOTRE FLOTTE & NOS ÉQUIPES (2 BLOCS ALTERNÉS) -->
+  <section class="section">
+    <div class="container" style="display:flex;flex-direction:column;gap:42px;">
+      <div class="feature-split">
+        <img src="images/fleet_trucks.jpg" alt="Flotte de camions AllôCamion Abidjan" />
+        <div>
+          <span class="badge badge-ok">Flotte contrôlée SICTA</span>
+          <h2 style="margin:8px 0 10px;color:var(--primary-dark);">Une flotte moderne prête pour tous les volumes</h2>
+          <p style="color:var(--muted);">Nos véhicules sont entretenus régulièrement (freins, pneumatiques, visites techniques) et équipés de sangles, diables et couvertures de protection.</p>
+          <ul class="check-list">
+            <li>Fourgon 14 m³ pour studios et 2 pièces</li>
+            <li>Camion 22 m³ (Isuzu NPR) pour appartements 3-4 pièces</li>
+            <li>Poids Lourd 35 m³ (Mercedes Atego) pour villas et entreprises</li>
+            <li>Suivi de disponibilité en temps réel dans notre back-office</li>
+          </ul>
+          <a class="btn btn-primary btn-sm" href="tarifs.html">Consulter les tarifs de la flotte</a>
+        </div>
+      </div>
+
+      <div class="feature-split">
+        <div>
+          <span class="badge badge-warn">Équipe certifiée</span>
+          <h2 style="margin:8px 0 10px;color:var(--primary-dark);">Des chauffeurs et manutentionnaires qualifiés</h2>
+          <p style="color:var(--muted);">Nos équipes terrain disposent de leur propre application mobile connectée à votre dossier : feuille de route, navigation GPS vers votre repère précis et contact direct.</p>
+          <ul class="check-list">
+            <li>Personnel identifié en uniforme AllôCamion</li>
+            <li>Spécialistes port de charges lourdes, électroménager et IT</li>
+            <li>Communication directe par appel ou WhatsApp le jour J</li>
+            <li>Partage de position GPS uniquement pendant votre mission</li>
+          </ul>
+          <a class="btn btn-outline btn-sm" href="commander.html">Réserver votre équipe</a>
+        </div>
+        <img src="images/team_portrait.jpg" alt="Équipe de déménageurs AllôCamion à Cocody" />
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. REMISE FINALE & PAIEMENT SÉCURISÉ -->
+  <section class="section section-alt">
+    <div class="container feature-split">
+      <img src="images/mobile_payment_handover.jpg" alt="Remise finale et paiement mobile sécurisé" />
+      <div>
+        <span class="badge badge-new">Transparence financière</span>
+        <h2 style="margin:8px 0 10px;color:var(--primary-dark);">Un règlement simple, tracé et sans surprise</h2>
+        <p style="color:var(--muted);">Votre devis est détaillé ligne par ligne en FCFA avant toute intervention. Vous choisissez librement votre mode de règlement :</p>
+        <ul class="check-list">
+          <li><strong>Acompte 30 % par Mobile Money</strong> (Wave, Orange, MTN, Moov) pour verrouiller votre créneau</li>
+          <li><strong>Solde 70 % le jour J</strong> en espèces ou par Mobile Money</li>
+          <li><strong>Reçu officiel</strong> généré automatiquement dans votre Espace Client</li>
+          <li><strong>Service Après-Vente (SAV)</strong> intégré pour toute réclamation</li>
+        </ul>
+        <a class="btn btn-primary btn-sm" href="espace-client.html">Accéder à mon Espace Client</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. TÉMOIGNAGES CLIENTS ABIDJAN -->
+  <section class="section">
+    <div class="container">
+      <h2 class="section-title">Ils ont déménagé avec AllôCamion</h2>
+      <p class="section-sub">Particuliers et entreprises nous font confiance chaque semaine dans toutes les communes d'Abidjan.</p>
+
+      <div class="feature-split" style="margin-bottom:28px;">
+        <div>
+          <span class="badge badge-ok">Note moyenne : 4,9 / 5</span>
+          <h3 style="font-size:1.4rem;margin:8px 0;color:var(--primary-dark);">« Zéro casse, zéro stress, on a suivi le camion sur notre téléphone ! »</h3>
+          <p style="color:var(--muted);">De Cocody Riviera 3 à Angré 8e Tranche, nos clients apprécient particulièrement la ponctualité, le soin apporté aux meubles et la transparence du suivi GPS partagé avec leurs proches.</p>
+        </div>
+        <img src="images/happy_family.jpg" alt="Clients satisfaits dans leur nouvel appartement à Abidjan" />
+      </div>
+
+      <div class="grid-3">
+        <div class="testimonial-card">
+          <div class="stars">★★★★★</div>
+          <p style="color:var(--text);font-size:0.9rem;">« J'ai pu suivre le camion depuis mon nouveau domicile à Angré pendant que mon frère supervisait le chargement à Riviera 3. Équipe super pro ! »</p>
+          <div style="margin-top:12px;font-weight:700;color:var(--primary-dark);font-size:0.86rem;">Kouadio Jean Y. - Cocody Riviera 3</div>
+        </div>
+        <div class="testimonial-card">
+          <div class="stars">★★★★★</div>
+          <p style="color:var(--text);font-size:0.9rem;">« Transfert de nos 15 postes informatiques du Plateau vers Marcory Zone 4 en un week-end. Devis clair en FCFA et matériel protégé à la perfection. »</p>
+          <div style="margin-top:12px;font-weight:700;color:var(--primary-dark);font-size:0.86rem;">Ivoire Tech SARL - Plateau</div>
+        </div>
+        <div class="testimonial-card">
+          <div class="stars">★★★★★</div>
+          <p style="color:var(--text);font-size:0.9rem;">« Acompte payé par Wave en 2 minutes et le reste en espèces à la fin avec reçu immédiat. Je recommande AllôCamion les yeux fermés. »</p>
+          <div style="margin-top:12px;font-weight:700;color:var(--primary-dark);font-size:0.86rem;">Fatoumata B. - Marcory → Bingerville</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. BANDEAU CTA FINAL -->
+  <section class="section" style="padding-top:10px;">
+    <div class="container">
+      <div class="cta-banner">
+        <div>
+          <h2>Prêt à planifier votre prochain déménagement ?</h2>
+          <p>Créez votre compte en 1 minute, placez votre trajet sur la carte et recevez votre devis officiel.</p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a class="btn btn-accent" href="commander.html">Commander maintenant</a>
+          <a class="btn btn-outline" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.45);" href="tarifs.html">Estimer mon prix</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER 3 COLONNES -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <img src="images/logo_allocamion.jpg" alt="AllôCamion" style="height:44px;border-radius:10px;background:#fff;padding:4px 8px;margin-bottom:10px;" />
+          <p style="margin:6px 0 0;color:#CBD5E1;">Plateforme ivoirienne de déménagement connecté pour particuliers et entreprises. Flotte contrôlée, équipes qualifiées et suivi GPS en direct.</p>
+        </div>
+        <div>
+          <h4>Navigation</h4>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <a href="index.html">Accueil</a>
+            <a href="services.html">Nos Services</a>
+            <a href="tarifs.html">Zones &amp; Tarifs</a>
+            <a href="commander.html">Commander</a>
+            <a href="espace-client.html">Mon Espace Client</a>
+            <a href="terrain.html">App Équipe Terrain (PWA)</a>
+          </div>
+        </div>
+        <div>
+          <h4>Contact &amp; Support</h4>
+          <p style="margin:0 0 6px;">Grand-Bassam, Côte d'Ivoire</p>
+          <p style="margin:0 0 6px;">+225 27 22 00 11 22</p>
+          <p style="margin:0 0 6px;">WhatsApp : +225 07 08 11 22 33</p>
+          <p style="margin:0;">contact@allocamion.ci</p>
+        </div>
+      </div>
+      <div class="footer-bottom">© 2026 ALLÔCAMION CI - Tous droits réservés · Back-Office JavaFX &amp; Portail Web synchronisés</div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+  <script src="js/common.js?v=6"></script>
+  <script>
+    fetch('/api/public/info').then(r => r.json()).then(d => {
+      if (d.nbPrestationsTerminees) document.getElementById('statPrestations').textContent = d.nbPrestationsTerminees + '+';
+    }).catch(() => {});
+  </script>
+</body>
+</html>
