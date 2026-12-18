@@ -106,7 +106,12 @@ public class PaiementService {
         double nouveauTotal = totalDejaPaye + paiement.getMontantPaye();
 
         Optional<Double> montantFactureOpt = trouverMontantFacture(reservation);
-        if (montantFactureOpt.isPresent()) {
+        if (paiement.getStatut() == StatutPaiement.NON_PAYE) {
+            if (montantFactureOpt.isPresent() && nouveauTotal > montantFactureOpt.get()) {
+                throw new ValidationException("montantPaye",
+                        "Le montant déclaré dépasse le solde restant du devis.");
+            }
+        } else if (montantFactureOpt.isPresent()) {
             double montantFacture = montantFactureOpt.get();
             if (nouveauTotal > montantFacture) {
                 throw new ValidationException("montantPaye",

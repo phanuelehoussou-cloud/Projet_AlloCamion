@@ -2,6 +2,9 @@ package com.allocamion.web;
 
 import com.allocamion.model.*;
 import com.allocamion.service.MockDataStore;
+import com.allocamion.util.AccesRefuseException;
+import com.allocamion.util.DaoException;
+import com.allocamion.util.RegleGestionException;
 import com.allocamion.util.ValidationException;
 import com.allocamion.util.ValidationUtil;
 import com.sun.net.httpserver.Headers;
@@ -17,25 +20,30 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Serveur HTTP & API REST intégré pour l'écosystème Web ALLÔCAMION
- * (Site Vitrine, Espace Client, App Équipe Terrain PWA & Suivi GPS).
- * Synchronisé en temps réel avec MockDataStore (Back-Office JavaFX).
+ * (Site Vitrine, Espace Client, App Client PWA 12 écrans, App Équipe Terrain PWA & Suivi GPS).
+ * Persiste intégralement ses données dans PostgreSQL via {@link MockDataStore} et se synchronise
+ * en temps réel avec le Back-Office JavaFX.
  */
 public final class AlloCamionWebServer {
 
     private static final int DEFAULT_PORT = 8080;
+    private static final long READ_REFRESH_COOLDOWN_MS = 2_000L;
     private static final DateTimeFormatter DT_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private static final DateTimeFormatter D_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private static AlloCamionWebServer instance;
     private HttpServer server;
+    private ExecutorService executor;
     private int port = DEFAULT_PORT;
 
     private AlloCamionWebServer() {}
@@ -50,7 +58,7 @@ public final class AlloCamionWebServer {
     public synchronized void start() {
         if (server != null) return;
         MockDataStore.getInstance();
-        WebExtensionStore.getInstance();
+        WebExtensionStore.getInstance().loadFromDatabase();
 
         int[] portsToTry = {8080, 8081, 8082, 8090};
         for (int p : portsToTry) {
@@ -68,16 +76,28 @@ public final class AlloCamionWebServer {
 
         server.createContext("/api/", this::handleApi);
         server.createContext("/", this::handleStatic);
-        server.setExecutor(Executors.newFixedThreadPool(8));
+        executor = Executors.newFixedThreadPool(8, r -> {
+            Thread t = new Thread(r, "allocamion-web-http");
+            t.setDaemon(true);
+            return t;
+        });
+        server.setExecutor(executor);
         server.start();
         System.out.println("[AlloCamionWeb] Portail Client : http://localhost:" + port + "/");
+        System.out.println("[AlloCamionWeb] App Client PWA : http://localhost:" + port + "/app.html");
         System.out.println("[AlloCamionWeb] App Terrain PWA : http://localhost:" + port + "/terrain.html");
+        System.out.println("[AlloCamionWeb] Backend PostgreSQL : "
+                + (MockDataStore.getInstance().isPostgresConnected() ? "CONNECTÉ (" + MockDataStore.getInstance().getDatabaseUrl() + ")" : "HORS LIGNE"));
     }
 
     public synchronized void stop() {
         if (server != null) {
             server.stop(0);
             server = null;
+        }
+        if (executor != null) {
+            executor.shutdownNow();
+            executor = null;
         }
     }
 
@@ -123,10 +143,16 @@ public final class AlloCamionWebServer {
             }
         } catch (ValidationException ve) {
             sendJson(ex, 400, JsonUtil.obj("error", ve.getMessage(), "field", ve.getChamp()));
+        } catch (RegleGestionException rge) {
+            sendJson(ex, 400, JsonUtil.obj("error", rge.getMessage(), "code", rge.getCodeRegle().name()));
         } catch (IllegalArgumentException iae) {
             sendJson(ex, 400, JsonUtil.obj("error", iae.getMessage()));
+        } catch (AccesRefuseException are) {
+            sendJson(ex, 403, JsonUtil.obj("error", are.getMessage()));
         } catch (SecurityException se) {
             sendJson(ex, 403, JsonUtil.obj("error", se.getMessage()));
+        } catch (DaoException de) {
+            sendJson(ex, 503, JsonUtil.obj("error", de.getMessage()));
         } catch (Exception e) {
             e.printStackTrace();
             sendJson(ex, 500, JsonUtil.obj("error", "Erreur serveur : " + e.getMessage()));
@@ -136,8 +162,10 @@ public final class AlloCamionWebServer {
     // --- Public Info (Vitrine + Tarifs) ---
     private void handlePublicInfo(HttpExchange ex) throws IOException {
         MockDataStore ds = MockDataStore.getInstance();
+        ds.refreshFromDbIfStale(READ_REFRESH_COOLDOWN_MS);
+
         List<Map<String, Object>> tarifs = new ArrayList<>();
-        for (MockDataStore.TarifCatalogue t : ds.getTarifsCatalogue()) {
+        for (MockDataStore.TarifCatalogue t : new ArrayList<>(ds.getTarifsCatalogue())) {
             tarifs.add(JsonUtil.obj(
                     "code", t.getCode(),
                     "libelle", t.getLibelle(),
@@ -147,13 +175,14 @@ public final class AlloCamionWebServer {
             ));
         }
         sendJson(ex, 200, JsonUtil.obj(
-                "entreprise", "ALLÔCAMION CI",
-                "devise", "FCFA",
-                "telephoneSupport", "+225 27 22 00 11 22",
+                "entreprise", ds.getParametreValeur("ENTREPRISE_NOM", "ALLÔCAMION CI"),
+                "devise", ds.getParametreValeur("DEVISE", "FCFA"),
+                "telephoneSupport", ds.getParametreValeur("TELEPHONE_SUPPORT", "+225 27 22 00 11 22"),
                 "whatsapp", "+225 07 08 11 22 33",
+                "postgresConnected", ds.isPostgresConnected(),
                 "nbVehicules", ds.getVehicules().size(),
                 "nbClients", ds.getClients().size(),
-                "nbPrestationsTerminees", ds.getPrestations().stream()
+                "nbPrestationsTerminees", new ArrayList<>(ds.getPrestations()).stream()
                         .filter(p -> p.getEtat() == Prestation.EtatPrestation.TERMINEE).count() + 148,
                 "tarifs", tarifs
         ));
@@ -163,18 +192,22 @@ public final class AlloCamionWebServer {
     private void handlePublicSuivi(HttpExchange ex, String shareToken) throws IOException {
         WebExtensionStore ext = WebExtensionStore.getInstance();
         MockDataStore ds = MockDataStore.getInstance();
+        ds.refreshFromDbIfStale(READ_REFRESH_COOLDOWN_MS);
+
         Integer idPrestation = ext.findPrestationByShareToken(shareToken);
         if (idPrestation == null) {
             sendJson(ex, 404, JsonUtil.obj("error", "Lien de suivi invalide ou expiré."));
             return;
         }
-        Prestation p = ds.getPrestations().stream().filter(x -> x.getId() == idPrestation).findFirst().orElse(null);
+        Prestation p = new ArrayList<>(ds.getPrestations()).stream()
+                .filter(x -> x.getId() == idPrestation).findFirst().orElse(null);
         if (p == null) {
             sendJson(ex, 404, JsonUtil.obj("error", "Prestation introuvable."));
             return;
         }
-        Reservation r = ds.getReservations().stream().filter(x -> x.getId() == p.getIdReservation()).findFirst().orElse(null);
-        DemandeDemenagement d = r == null ? null : ds.getDemandes().stream()
+        Reservation r = new ArrayList<>(ds.getReservations()).stream()
+                .filter(x -> x.getId() == p.getIdReservation()).findFirst().orElse(null);
+        DemandeDemenagement d = r == null ? null : new ArrayList<>(ds.getDemandes()).stream()
                 .filter(x -> x.getId() == r.getIdDemande()).findFirst().orElse(null);
         WebExtensionStore.GeoDemande geo = d == null ? null : ext.getGeoDemande(d.getId());
         WebExtensionStore.PositionGps pos = (p.getEtat() == Prestation.EtatPrestation.EN_PREPARATION
@@ -184,8 +217,8 @@ public final class AlloCamionWebServer {
         sendJson(ex, 200, JsonUtil.obj(
                 "reference", d != null ? d.getReference() : "PREST-" + p.getId(),
                 "etat", p.getEtat().name(),
-                "adresseDepart", d != null ? d.getAdresseDepart() : "",
-                "adresseArrivee", d != null ? d.getAdresseArrivee() : "",
+                "adresseDepart", d != null ? safeStr(d.getAdresseDepart()) : "",
+                "adresseArrivee", d != null ? safeStr(d.getAdresseArrivee()) : "",
                 "vehicule", ds.getVehiculeLabelById(p.getIdVehicule()),
                 "geo", geoToMap(geo),
                 "positionGps", posToMap(pos)
@@ -211,34 +244,41 @@ public final class AlloCamionWebServer {
 
         Client.TypeClient typeClient = "ENTREPRISE".equalsIgnoreCase(typeStr)
                 ? Client.TypeClient.ENTREPRISE : Client.TypeClient.PARTICULIER;
+        if (typeClient == Client.TypeClient.PARTICULIER) {
+            ValidationUtil.exigerNonVide(prenom, "prenom");
+        }
 
         MockDataStore ds = MockDataStore.getInstance();
+        ds.refreshFromDbIfStale(READ_REFRESH_COOLDOWN_MS);
+
         // RG15 : Unicité email et téléphone
-        boolean dup = ds.getClients().stream().anyMatch(c ->
-                email.equalsIgnoreCase(c.getEmail()) || telephone.equals(normalizePhone(c.getTelephone())));
+        boolean dup = new ArrayList<>(ds.getClients()).stream().anyMatch(c ->
+                (c.getEmail() != null && email.equalsIgnoreCase(c.getEmail()))
+                        || telephone.equals(normalizePhone(c.getTelephone())));
         if (dup) {
             throw new IllegalArgumentException("Un compte existe déjà avec cet email ou ce numéro de téléphone (RG15).");
         }
 
-        int newId = ds.nextId();
-        Client client = new Client(newId, nom.toUpperCase(Locale.ROOT), prenom, telephone, email,
+        Client toSave = new Client(0, nom.toUpperCase(Locale.ROOT), prenom, telephone, email,
                 adresse, typeClient, LocalDate.now());
-        WebExtensionStore.getInstance().setClientPassword(newId, motDePasse);
 
+        AtomicReference<Client> savedRef = new AtomicReference<>();
         runOnFxSync(() -> {
-            ds.getClients().add(0, client);
-            ds.getNotifications().add(0, new Notification(
-                    ds.nextId(), 1,
-                    "Nouveau client web : " + fullName(client),
-                    "Inscription depuis le portail web (" + telephone + ").",
-                    false, LocalDateTime.now()));
-            ds.logAction("INSCRIPTION_WEB", "Client", newId, "Compte web créé : " + fullName(client));
+            Client saved = ds.ajouterClient(toSave);
+            savedRef.set(saved);
+            ds.envoyerNotification(
+                    ds.getAdminUserId(),
+                    "Nouveau client web : " + fullName(saved),
+                    "Inscription depuis le portail web (" + telephone + ").");
+            ds.logAction("INSCRIPTION_WEB", "Client", saved.getId(), "Compte web créé : " + fullName(saved));
         });
 
-        String token = WebExtensionStore.getInstance().createSession("CLIENT", newId, fullName(client));
+        Client saved = savedRef.get();
+        WebExtensionStore.getInstance().setClientPassword(saved.getId(), motDePasse);
+        String token = WebExtensionStore.getInstance().createSession("CLIENT", saved.getId(), fullName(saved));
         sendJson(ex, 201, JsonUtil.obj(
                 "token", token,
-                "client", clientToMap(client)
+                "client", clientToMap(saved)
         ));
     }
 
@@ -251,9 +291,11 @@ public final class AlloCamionWebServer {
 
         String normPhone = normalizePhone(identifiant);
         MockDataStore ds = MockDataStore.getInstance();
-        Client client = ds.getClients().stream()
-                .filter(c -> identifiant.equalsIgnoreCase(c.getEmail())
-                        || normPhone.equals(normalizePhone(c.getTelephone())))
+        ds.refreshFromDbIfStale(READ_REFRESH_COOLDOWN_MS);
+
+        Client client = new ArrayList<>(ds.getClients()).stream()
+                .filter(c -> (c.getEmail() != null && identifiant.equalsIgnoreCase(c.getEmail()))
+                        || (!normPhone.isEmpty() && normPhone.equals(normalizePhone(c.getTelephone()))))
                 .findFirst()
                 .orElse(null);
 
@@ -274,10 +316,11 @@ public final class AlloCamionWebServer {
         ValidationUtil.exigerNonVide(motDePasse, "motDePasse");
 
         MockDataStore ds = MockDataStore.getInstance();
+        ds.refreshFromDbIfStale(READ_REFRESH_COOLDOWN_MS);
         WebExtensionStore ext = WebExtensionStore.getInstance();
 
         // 1. Chercher parmi les Transporteurs (Chauffeurs)
-        Transporteur t = ds.getTransporteurs().stream()
+        Transporteur t = new ArrayList<>(ds.getTransporteurs()).stream()
                 .filter(x -> telephone.equals(normalizePhone(x.getTelephone())))
                 .findFirst().orElse(null);
         if (t != null) {
@@ -289,7 +332,7 @@ public final class AlloCamionWebServer {
                 sendJson(ex, 401, JsonUtil.obj("error", "Mot de passe incorrect."));
                 return;
             }
-            String name = (t.getNom() + " " + (t.getPrenom() != null ? t.getPrenom() : "")).trim();
+            String name = (t.getNom() + " " + safeStr(t.getPrenom())).trim();
             String token = ext.createSession("TRANSPORTEUR", t.getId(), name);
             sendJson(ex, 200, JsonUtil.obj(
                     "token", token,
@@ -297,8 +340,8 @@ public final class AlloCamionWebServer {
                     "profil", JsonUtil.obj(
                             "id", t.getId(),
                             "nom", name,
-                            "telephone", t.getTelephone(),
-                            "permis", t.getNumeroPermis(),
+                            "telephone", safeStr(t.getTelephone()),
+                            "permis", safeStr(t.getNumeroPermis()),
                             "disponible", t.getDisponibilite() == Transporteur.StatutDisponibilite.DISPONIBLE
                     )
             ));
@@ -306,7 +349,7 @@ public final class AlloCamionWebServer {
         }
 
         // 2. Chercher parmi les Manutentionnaires
-        Manutentionnaire m = ds.getManutentionnaires().stream()
+        Manutentionnaire m = new ArrayList<>(ds.getManutentionnaires()).stream()
                 .filter(x -> telephone.equals(normalizePhone(x.getTelephone())))
                 .findFirst().orElse(null);
         if (m != null) {
@@ -318,7 +361,7 @@ public final class AlloCamionWebServer {
                 sendJson(ex, 401, JsonUtil.obj("error", "Mot de passe incorrect."));
                 return;
             }
-            String name = (m.getNom() + " " + m.getPrenom()).trim();
+            String name = (m.getNom() + " " + safeStr(m.getPrenom())).trim();
             String token = ext.createSession("MANUTENTIONNAIRE", m.getId(), name);
             sendJson(ex, 200, JsonUtil.obj(
                     "token", token,
@@ -326,8 +369,8 @@ public final class AlloCamionWebServer {
                     "profil", JsonUtil.obj(
                             "id", m.getId(),
                             "nom", name,
-                            "telephone", m.getTelephone(),
-                            "competences", m.getCompetences(),
+                            "telephone", safeStr(m.getTelephone()),
+                            "competences", safeStr(m.getCompetences()),
                             "disponible", m.isDisponible()
                     )
             ));
@@ -364,38 +407,56 @@ public final class AlloCamionWebServer {
 
     private void handleClientDossiers(HttpExchange ex, int clientId) throws IOException {
         MockDataStore ds = MockDataStore.getInstance();
+        ds.refreshFromDbIfStale(READ_REFRESH_COOLDOWN_MS);
         WebExtensionStore ext = WebExtensionStore.getInstance();
-        Client client = ds.getClients().stream().filter(c -> c.getId() == clientId).findFirst().orElse(null);
+
+        List<Client> allClients = new ArrayList<>(ds.getClients());
+        List<DemandeDemenagement> allDemandes = new ArrayList<>(ds.getDemandes());
+        List<Devis> allDevis = new ArrayList<>(ds.getDevisList());
+        List<DetailDevis> allDetails = new ArrayList<>(ds.getDetailsDevis());
+        List<Reservation> allReservations = new ArrayList<>(ds.getReservations());
+        List<Prestation> allPrestations = new ArrayList<>(ds.getPrestations());
+        List<Paiement> allPaiements = new ArrayList<>(ds.getPaiements());
+        List<Affectation> allAffectations = new ArrayList<>(ds.getAffectations());
+        List<Transporteur> allTransporteurs = new ArrayList<>(ds.getTransporteurs());
+        List<Reclamation> allReclamations = new ArrayList<>(ds.getReclamations());
+
+        Client client = allClients.stream().filter(c -> c.getId() == clientId).findFirst().orElse(null);
         if (client == null) {
             sendJson(ex, 404, JsonUtil.obj("error", "Client introuvable."));
             return;
         }
 
         List<Map<String, Object>> dossiers = new ArrayList<>();
-        for (DemandeDemenagement d : ds.getDemandes()) {
+        for (DemandeDemenagement d : allDemandes) {
             if (d.getIdClient() != clientId) continue;
 
-            Devis devis = ds.getDevisList().stream()
+            Devis devis = allDevis.stream()
                     .filter(dv -> dv.getIdDemande() == d.getId()).findFirst().orElse(null);
-            Reservation res = ds.getReservations().stream()
-                    .filter(r -> r.getIdDemande() == d.getId()).findFirst().orElse(null);
-            Prestation prest = res == null ? null : ds.getPrestations().stream()
+            Reservation res = allReservations.stream()
+                    .filter(r -> r.getIdDemande() == d.getId() && r.getStatut() != Reservation.StatutReservation.ANNULEE)
+                    .findFirst()
+                    .orElseGet(() -> allReservations.stream()
+                            .filter(r -> r.getIdDemande() == d.getId()).findFirst().orElse(null));
+            Prestation prest = res == null ? null : allPrestations.stream()
                     .filter(p -> p.getIdReservation() == res.getId()).findFirst().orElse(null);
 
             List<Map<String, Object>> paiementsList = new ArrayList<>();
             double totalPaye = 0;
             if (res != null) {
-                for (Paiement pay : ds.getPaiements()) {
+                for (Paiement pay : allPaiements) {
                     if (pay.getIdReservation() == res.getId()) {
-                        totalPaye += pay.getMontantPaye();
+                        if (pay.getStatut() != Paiement.StatutPaiement.NON_PAYE) {
+                            totalPaye += pay.getMontantPaye();
+                        }
                         WebExtensionStore.PaiementMeta meta = ext.getPaiementMeta(pay.getId());
                         paiementsList.add(JsonUtil.obj(
                                 "id", pay.getId(),
-                                "reference", pay.getReference(),
+                                "reference", safeStr(pay.getReference()),
                                 "montantPaye", pay.getMontantPaye(),
-                                "datePaiement", pay.getDatePaiement().format(D_FMT),
-                                "modePaiement", pay.getModePaiement().name(),
-                                "statut", pay.getStatut().name(),
+                                "datePaiement", fmtDate(pay.getDatePaiement()),
+                                "modePaiement", pay.getModePaiement() != null ? pay.getModePaiement().name() : "",
+                                "statut", pay.getStatut() != null ? pay.getStatut().name() : "",
                                 "operateur", meta != null ? meta.operateur : null,
                                 "referenceTransaction", meta != null ? meta.referenceTransaction : null
                         ));
@@ -406,10 +467,10 @@ public final class AlloCamionWebServer {
             Map<String, Object> devisMap = null;
             if (devis != null) {
                 List<Map<String, Object>> lignes = new ArrayList<>();
-                for (DetailDevis det : ds.getDetailsDevis()) {
+                for (DetailDevis det : allDetails) {
                     if (det.getIdDevis() == devis.getId()) {
                         lignes.add(JsonUtil.obj(
-                                "designation", det.getDesignation(),
+                                "designation", safeStr(det.getDesignation()),
                                 "quantite", det.getQuantite(),
                                 "prixUnitaire", det.getPrixUnitaire(),
                                 "sousTotal", det.getMontant()
@@ -418,27 +479,26 @@ public final class AlloCamionWebServer {
                 }
                 devisMap = JsonUtil.obj(
                         "id", devis.getId(),
-                        "reference", devis.getReference(),
+                        "reference", safeStr(devis.getReference()),
                         "coutTransport", devis.getCoutTransport(),
                         "coutManutention", devis.getCoutManutention(),
                         "coutEmballage", devis.getCoutEmballage(),
                         "coutInstallation", devis.getCoutInstallation(),
                         "autresFrais", devis.getAutresFrais(),
                         "montantTotal", devis.getMontantTotal(),
-                        "dateEmission", devis.getDateEmission().format(D_FMT),
-                        "dateValidite", devis.getDateValidite().format(D_FMT),
-                        "statut", devis.getStatut().name(),
+                        "dateEmission", fmtDate(devis.getDateEmission()),
+                        "dateValidite", fmtDate(devis.getDateValidite()),
+                        "statut", devis.getStatut() != null ? devis.getStatut().name() : "",
                         "lignes", lignes
                 );
             }
 
             Map<String, Object> prestMap = null;
             if (prest != null) {
-                // Trouver le chauffeur affecté
-                Transporteur chauffeur = ds.getAffectations().stream()
+                Transporteur chauffeur = allAffectations.stream()
                         .filter(a -> a.getIdReservation() == res.getId()
                                 && a.getTypeRessource() == Affectation.TypeRessource.TRANSPORTEUR)
-                        .map(a -> ds.getTransporteurs().stream().filter(t -> t.getId() == a.getIdRessource()).findFirst().orElse(null))
+                        .map(a -> allTransporteurs.stream().filter(t -> t.getId() == a.getIdRessource()).findFirst().orElse(null))
                         .filter(Objects::nonNull)
                         .findFirst().orElse(null);
 
@@ -449,13 +509,13 @@ public final class AlloCamionWebServer {
 
                 prestMap = JsonUtil.obj(
                         "id", prest.getId(),
-                        "etat", prest.getEtat().name(),
-                        "dateDebut", prest.getDateDebut().format(DT_FMT),
-                        "dateFin", prest.getDateFin().format(DT_FMT),
-                        "observations", prest.getObservations(),
+                        "etat", prest.getEtat() != null ? prest.getEtat().name() : "",
+                        "dateDebut", fmtDateTime(prest.getDateDebut()),
+                        "dateFin", fmtDateTime(prest.getDateFin()),
+                        "observations", safeStr(prest.getObservations()),
                         "vehicule", ds.getVehiculeLabelById(prest.getIdVehicule()),
-                        "chauffeurNom", chauffeur != null ? (chauffeur.getNom() + " " + chauffeur.getPrenom()).trim() : "Assignation en cours",
-                        "chauffeurTel", chauffeur != null ? chauffeur.getTelephone() : "",
+                        "chauffeurNom", chauffeur != null ? (chauffeur.getNom() + " " + safeStr(chauffeur.getPrenom())).trim() : "Assignation en cours",
+                        "chauffeurTel", chauffeur != null ? safeStr(chauffeur.getTelephone()) : "",
                         "codeConfirmation", ext.getOrCreatePin(prest.getId()),
                         "shareToken", ext.ensureShareToken(prest.getId()),
                         "positionGps", posToMap(gps)
@@ -465,25 +525,25 @@ public final class AlloCamionWebServer {
             double montantDevis = devis != null ? devis.getMontantTotal() : 0;
             dossiers.add(JsonUtil.obj(
                     "id", d.getId(),
-                    "reference", d.getReference(),
-                    "adresseDepart", d.getAdresseDepart(),
-                    "adresseArrivee", d.getAdresseArrivee(),
-                    "dateSouhaitee", d.getDateSouhaitee().format(D_FMT),
-                    "typeLogement", d.getTypeLogement(),
-                    "descriptionBiens", d.getDescriptionBiens(),
+                    "reference", safeStr(d.getReference()),
+                    "adresseDepart", safeStr(d.getAdresseDepart()),
+                    "adresseArrivee", safeStr(d.getAdresseArrivee()),
+                    "dateSouhaitee", fmtDate(d.getDateSouhaitee()),
+                    "typeLogement", safeStr(d.getTypeLogement()),
+                    "descriptionBiens", safeStr(d.getDescriptionBiens()),
                     "volumeEstimatif", d.getVolumeEstimatif(),
-                    "servicesComplementaires", d.getServicesComplementaires(),
-                    "observations", d.getObservations(),
-                    "statut", d.getStatut().name(),
-                    "dateCreation", d.getDateCreation().format(DT_FMT),
+                    "servicesComplementaires", safeStr(d.getServicesComplementaires()),
+                    "observations", safeStr(d.getObservations()),
+                    "statut", d.getStatut() != null ? d.getStatut().name() : "",
+                    "dateCreation", fmtDateTime(d.getDateCreation()),
                     "geo", geoToMap(ext.getGeoDemande(d.getId())),
                     "devis", devisMap,
                     "reservation", res == null ? null : JsonUtil.obj(
                             "id", res.getId(),
-                            "reference", res.getReference(),
-                            "dateHeureDebut", res.getDateHeureDebut().format(DT_FMT),
-                            "dateHeureFin", res.getDateHeureFin().format(DT_FMT),
-                            "statut", res.getStatut().name()
+                            "reference", safeStr(res.getReference()),
+                            "dateHeureDebut", fmtDateTime(res.getDateHeureDebut()),
+                            "dateHeureFin", fmtDateTime(res.getDateHeureFin()),
+                            "statut", res.getStatut() != null ? res.getStatut().name() : ""
                     ),
                     "prestation", prestMap,
                     "paiements", paiementsList,
@@ -493,16 +553,16 @@ public final class AlloCamionWebServer {
         }
 
         List<Map<String, Object>> recs = new ArrayList<>();
-        for (Reclamation rec : ds.getReclamations()) {
+        for (Reclamation rec : allReclamations) {
             if (rec.getIdClient() == clientId) {
                 recs.add(JsonUtil.obj(
                         "id", rec.getId(),
-                        "reference", rec.getReference(),
+                        "reference", safeStr(rec.getReference()),
                         "idPrestation", rec.getIdPrestation(),
-                        "description", rec.getDescription(),
-                        "dateEnregistrement", rec.getDateEnregistrement().format(D_FMT),
-                        "statut", rec.getStatut().name(),
-                        "commentaireTraitement", rec.getCommentaireTraitement()
+                        "description", safeStr(rec.getDescription()),
+                        "dateEnregistrement", fmtDate(rec.getDateEnregistrement()),
+                        "statut", rec.getStatut() != null ? rec.getStatut().name() : "",
+                        "commentaireTraitement", safeStr(rec.getCommentaireTraitement())
                 ));
             }
         }
@@ -530,7 +590,12 @@ public final class AlloCamionWebServer {
         ValidationUtil.exigerNonVide(adresseArrivee, "adresseArrivee");
         ValidationUtil.exigerNonVide(dateStr, "dateSouhaitee");
 
-        LocalDate dateSouhaitee = LocalDate.parse(dateStr);
+        LocalDate dateSouhaitee;
+        try {
+            dateSouhaitee = LocalDate.parse(dateStr);
+        } catch (DateTimeParseException dtpe) {
+            throw new ValidationException("dateSouhaitee", "Format de date invalide (AAAA-MM-JJ attendu).");
+        }
         if (dateSouhaitee.isBefore(LocalDate.now())) {
             throw new IllegalArgumentException("La date souhaitée doit être aujourd'hui ou ultérieure (RG16).");
         }
@@ -543,81 +608,90 @@ public final class AlloCamionWebServer {
         double distKm = WebExtensionStore.haversineKm(latD, lngD, latA, lngA);
 
         MockDataStore ds = MockDataStore.getInstance();
-        int newId = ds.nextId();
-        String ref = String.format("DEM-2026-%03d", newId);
-        DemandeDemenagement dem = new DemandeDemenagement(
-                newId, ref, clientId, adresseDepart, adresseArrivee,
+        DemandeDemenagement toSave = new DemandeDemenagement(
+                0, null, clientId, adresseDepart, adresseArrivee,
                 dateSouhaitee, typeLogement.isEmpty() ? "Appartement" : typeLogement,
                 descriptionBiens, volume, services, observations,
-                DemandeDemenagement.StatutDemande.NOUVELLE, LocalDateTime.now());
+                DemandeDemenagement.StatutDemande.NOUVELLE, null);
 
-        WebExtensionStore.getInstance().setGeoDemande(newId,
-                new WebExtensionStore.GeoDemande(latD, lngD, repereDepart, latA, lngA, repereArrivee, distKm));
-
+        AtomicReference<DemandeDemenagement> savedRef = new AtomicReference<>();
         runOnFxSync(() -> {
-            ds.getDemandes().add(0, dem);
-            ds.getNotifications().add(0, new Notification(
-                    ds.nextId(), 1,
-                    "Nouvelle commande web " + ref,
-                    ds.getClientNameById(clientId) + " : " + adresseDepart + " → " + adresseArrivee + " (" + distKm + " km)",
-                    false, LocalDateTime.now()));
-            ds.logAction("CREATION_WEB", "DemandeDemenagement", newId,
-                    "Demande web " + ref + " (" + distKm + " km, " + volume + " m3)");
+            DemandeDemenagement saved = ds.ajouterDemande(toSave);
+            savedRef.set(saved);
+            ds.envoyerNotification(
+                    ds.getAdminUserId(),
+                    "Nouvelle commande web " + saved.getReference(),
+                    ds.getClientNameById(clientId) + " : " + adresseDepart + " -> " + adresseArrivee + " (" + distKm + " km)");
+            ds.logAction("CREATION_WEB", "DemandeDemenagement", saved.getId(),
+                    "Demande web " + saved.getReference() + " (" + distKm + " km, " + volume + " m3)");
         });
 
+        DemandeDemenagement saved = savedRef.get();
+        WebExtensionStore.getInstance().setGeoDemande(saved.getId(),
+                new WebExtensionStore.GeoDemande(latD, lngD, repereDepart, latA, lngA, repereArrivee, distKm));
+
         sendJson(ex, 201, JsonUtil.obj(
-                "id", newId,
-                "reference", ref,
+                "id", saved.getId(),
+                "reference", saved.getReference(),
                 "distanceKm", distKm,
-                "message", "Votre demande " + ref + " a été transmise à l'équipe AllôCamion !"
+                "message", "Votre demande " + saved.getReference() + " a été transmise à l'équipe AllôCamion !"
         ));
     }
 
     private void handleClientDevisDecision(HttpExchange ex, int clientId, int devisId, boolean accept) throws IOException {
         MockDataStore ds = MockDataStore.getInstance();
-        Devis devis = ds.getDevisList().stream().filter(dv -> dv.getId() == devisId).findFirst().orElse(null);
+        ds.refreshFromDbIfStale(READ_REFRESH_COOLDOWN_MS);
+
+        Devis devis = new ArrayList<>(ds.getDevisList()).stream()
+                .filter(dv -> dv.getId() == devisId).findFirst().orElse(null);
         if (devis == null || devis.getIdClient() != clientId) {
             throw new SecurityException("Devis introuvable ou non autorisé (RG18).");
         }
         if (devis.getStatut() != Devis.StatutDevis.EMIS) {
             throw new IllegalArgumentException("Ce devis ne peut plus être modifié (statut actuel : " + devis.getStatut() + ").");
         }
-        if (accept && devis.getDateValidite().isBefore(LocalDate.now())) {
-            runOnFxSync(() -> devis.setStatut(Devis.StatutDevis.EXPIRE));
+        if (accept && devis.getDateValidite() != null && devis.getDateValidite().isBefore(LocalDate.now())) {
+            // DevisService.accepter() marquera aussi le devis EXPIRE en PostgreSQL avant de lever ValidationException
+            runOnFxSync(() -> ds.accepterDevis(devis));
             throw new IllegalArgumentException("Ce devis est expiré (RG17).");
         }
 
-        DemandeDemenagement dem = ds.getDemandes().stream()
+        DemandeDemenagement dem = new ArrayList<>(ds.getDemandes()).stream()
                 .filter(d -> d.getId() == devis.getIdDemande()).findFirst().orElse(null);
 
         runOnFxSync(() -> {
-            devis.setStatut(accept ? Devis.StatutDevis.ACCEPTE : Devis.StatutDevis.REFUSE);
-            if (dem != null) {
-                dem.setStatut(accept ? DemandeDemenagement.StatutDemande.ACCEPTEE : DemandeDemenagement.StatutDemande.REFUSEE);
-            }
-            if (accept && dem != null) {
-                boolean hasRes = ds.getReservations().stream().anyMatch(r -> r.getIdDemande() == dem.getId());
-                if (!hasRes) {
-                    int resId = ds.nextId();
-                    LocalDateTime start = dem.getDateSouhaitee().atTime(8, 0);
-                    Reservation res = new Reservation(resId, String.format("RES-2026-%03d", resId),
-                            dem.getId(), start, start.plusHours(6),
-                            Reservation.StatutReservation.CONFIRMEE, LocalDateTime.now());
-                    ds.getReservations().add(0, res);
+            if (accept) {
+                ds.accepterDevis(devis);
+                if (dem != null) {
+                    Reservation existingRes = ds.getReservations().stream()
+                            .filter(r -> r.getIdDemande() == dem.getId()
+                                    && r.getStatut() != Reservation.StatutReservation.ANNULEE)
+                            .findFirst().orElse(null);
+                    if (existingRes == null) {
+                        LocalDate dateBase = dem.getDateSouhaitee() != null ? dem.getDateSouhaitee() : LocalDate.now().plusDays(1);
+                        LocalDateTime start = dateBase.atTime(8, 0);
+                        Reservation res = new Reservation(0, null,
+                                dem.getId(), start, start.plusHours(6),
+                                Reservation.StatutReservation.CONFIRMEE, null);
+                        ds.ajouterReservation(res);
+                    } else if (existingRes.getStatut() == Reservation.StatutReservation.EN_ATTENTE) {
+                        ds.confirmerReservation(existingRes);
+                    }
                 }
+            } else {
+                ds.refuserDevis(devis);
             }
-            ds.getNotifications().add(0, new Notification(
-                    ds.nextId(), 1,
+            ds.envoyerNotification(
+                    ds.getAdminUserId(),
                     "Devis " + devis.getReference() + (accept ? " accepté !" : " refusé"),
                     ds.getClientNameById(clientId) + " a " + (accept ? "accepté" : "refusé")
-                            + " le devis de " + Math.round(devis.getMontantTotal()) + " FCFA depuis le portail web.",
-                    false, LocalDateTime.now()));
+                            + " le devis de " + Math.round(devis.getMontantTotal()) + " FCFA depuis le portail web.");
             ds.logAction(accept ? "VALIDATION_WEB" : "REFUS_WEB", "Devis", devis.getId(),
                     "Devis " + devis.getReference() + (accept ? " accepté" : " refusé") + " par le client");
         });
 
         sendJson(ex, 200, JsonUtil.obj(
-                "statut", devis.getStatut().name(),
+                "statut", accept ? Devis.StatutDevis.ACCEPTE.name() : Devis.StatutDevis.REFUSE.name(),
                 "message", accept ? "Devis accepté ! Votre réservation est prête pour le paiement." : "Devis refusé."
         ));
     }
@@ -631,17 +705,23 @@ public final class AlloCamionWebServer {
         String otp = trim(b.get("otp"));
 
         MockDataStore ds = MockDataStore.getInstance();
-        Reservation res = ds.getReservations().stream().filter(r -> r.getId() == idReservation).findFirst().orElse(null);
+        ds.refreshFromDbIfStale(READ_REFRESH_COOLDOWN_MS);
+
+        Reservation res = new ArrayList<>(ds.getReservations()).stream()
+                .filter(r -> r.getId() == idReservation).findFirst().orElse(null);
         if (res == null) throw new IllegalArgumentException("Réservation introuvable.");
-        DemandeDemenagement dem = ds.getDemandes().stream().filter(d -> d.getId() == res.getIdDemande()).findFirst().orElse(null);
+        DemandeDemenagement dem = new ArrayList<>(ds.getDemandes()).stream()
+                .filter(d -> d.getId() == res.getIdDemande()).findFirst().orElse(null);
         if (dem == null || dem.getIdClient() != clientId) {
             throw new SecurityException("Accès refusé à cette réservation (RG18).");
         }
-        Devis devis = ds.getDevisList().stream().filter(dv -> dv.getIdDemande() == dem.getId()).findFirst().orElse(null);
+        Devis devis = new ArrayList<>(ds.getDevisList()).stream()
+                .filter(dv -> dv.getIdDemande() == dem.getId()).findFirst().orElse(null);
         if (devis == null) throw new IllegalArgumentException("Aucun devis associé à cette réservation.");
 
-        double dejaPaye = ds.getPaiements().stream()
-                .filter(p -> p.getIdReservation() == res.getId())
+        double dejaPaye = new ArrayList<>(ds.getPaiements()).stream()
+                .filter(p -> p.getIdReservation() == res.getId()
+                        && p.getStatut() != Paiement.StatutPaiement.NON_PAYE)
                 .mapToDouble(Paiement::getMontantPaye).sum();
         double reste = Math.max(0, devis.getMontantTotal() - dejaPaye);
         if (reste <= 0) throw new IllegalArgumentException("Cette réservation est déjà entièrement soldée (RG19).");
@@ -664,51 +744,75 @@ public final class AlloCamionWebServer {
             }
         }
 
-        Prestation prest = ds.getPrestations().stream()
+        Prestation prest = new ArrayList<>(ds.getPrestations()).stream()
                 .filter(p -> p.getIdReservation() == res.getId()).findFirst().orElse(null);
 
-        int newId = ds.nextId();
-        String refPay = String.format("PAY-2026-%03d", newId);
-        String refTx = mode == Paiement.ModePaiement.MOBILE_MONEY
-                ? "SIM-" + operateur.toUpperCase(Locale.ROOT) + "-2026-" + newId
-                : "CASH-DECL-" + newId;
-
-        double nouveauTotal = dejaPaye + montant;
-        Paiement.StatutPaiement statutPay = mode == Paiement.ModePaiement.ESPECES
+        Paiement.StatutPaiement initialStatut = mode == Paiement.ModePaiement.ESPECES
                 ? Paiement.StatutPaiement.NON_PAYE
-                : (nouveauTotal >= devis.getMontantTotal() - 1
-                        ? Paiement.StatutPaiement.PAYE : Paiement.StatutPaiement.PARTIELLEMENT_PAYE);
+                : null; // Calculé automatiquement par PaiementService (PAYE / PARTIELLEMENT_PAYE)
 
-        Paiement paiement = new Paiement(
-                newId, refPay, clientId, res.getId(),
+        Paiement toSave = new Paiement(
+                0, null, clientId, res.getId(),
                 prest != null ? prest.getId() : null,
-                montant, LocalDate.now(), mode, statutPay);
-
-        WebExtensionStore.getInstance().setPaiementMeta(newId,
-                new WebExtensionStore.PaiementMeta(mode == Paiement.ModePaiement.MOBILE_MONEY ? operateur : null, refTx, null));
+                montant, LocalDate.now(), mode, initialStatut);
 
         final String finalOp = operateur;
+        AtomicReference<Paiement> savedRef = new AtomicReference<>();
+        AtomicReference<String> refTxRef = new AtomicReference<>();
+
         runOnFxSync(() -> {
-            ds.getPaiements().add(0, paiement);
-            if (res.getStatut() == Reservation.StatutReservation.EN_ATTENTE) {
-                res.setStatut(Reservation.StatutReservation.CONFIRMEE);
+            Paiement saved;
+            if (mode == Paiement.ModePaiement.ESPECES) {
+                // Si une déclaration espèces NON_PAYE existe déjà pour cette réservation, la mettre à jour
+                Paiement existingDecl = ds.getPaiements().stream()
+                        .filter(p -> p.getIdReservation() == res.getId()
+                                && p.getModePaiement() == Paiement.ModePaiement.ESPECES
+                                && p.getStatut() == Paiement.StatutPaiement.NON_PAYE)
+                        .findFirst().orElse(null);
+                if (existingDecl != null) {
+                    existingDecl.setMontantPaye(montant);
+                    existingDecl.setDatePaiement(LocalDate.now());
+                    if (prest != null) existingDecl.setIdPrestation(prest.getId());
+                    ds.modifierPaiement(existingDecl);
+                    saved = existingDecl;
+                } else {
+                    saved = ds.enregistrerPaiement(toSave);
+                }
+            } else {
+                saved = ds.enregistrerPaiement(toSave);
             }
-            ds.getNotifications().add(0, new Notification(
-                    ds.nextId(), 1,
-                    (mode == Paiement.ModePaiement.MOBILE_MONEY ? "Paiement " + finalOp : "Paiement Espèces prévu") + " " + refPay,
-                    ds.getClientNameById(clientId) + " — " + Math.round(montant) + " FCFA (" + refTx + ")",
-                    false, LocalDateTime.now()));
-            ds.logAction("PAIEMENT_WEB", "Paiement", newId,
-                    refPay + " (" + mode.name() + " " + Math.round(montant) + " FCFA)");
+            savedRef.set(saved);
+
+            String refTx = mode == Paiement.ModePaiement.MOBILE_MONEY
+                    ? "SIM-" + finalOp.toUpperCase(Locale.ROOT) + "-" + LocalDate.now().getYear() + "-" + saved.getId()
+                    : "CASH-DECL-" + saved.getId();
+            refTxRef.set(refTx);
+
+            if (res.getStatut() == Reservation.StatutReservation.EN_ATTENTE
+                    && dem.getStatut() == DemandeDemenagement.StatutDemande.ACCEPTEE) {
+                ds.confirmerReservation(res);
+            }
+            ds.envoyerNotification(
+                    ds.getAdminUserId(),
+                    (mode == Paiement.ModePaiement.MOBILE_MONEY ? "Paiement " + finalOp : "Paiement Espèces prévu") + " " + saved.getReference(),
+                    ds.getClientNameById(clientId) + " - " + Math.round(montant) + " FCFA (" + refTx + ")");
+            ds.logAction("PAIEMENT_WEB", "Paiement", saved.getId(),
+                    saved.getReference() + " (" + mode.name() + " " + Math.round(montant) + " FCFA)");
         });
 
+        Paiement saved = savedRef.get();
+        String refTx = refTxRef.get();
+        WebExtensionStore.getInstance().setPaiementMeta(saved.getId(),
+                new WebExtensionStore.PaiementMeta(mode == Paiement.ModePaiement.MOBILE_MONEY ? finalOp : null, refTx, null));
+
         sendJson(ex, 201, JsonUtil.obj(
-                "reference", refPay,
+                "id", saved.getId(),
+                "reference", saved.getReference(),
                 "referenceTransaction", refTx,
-                "montantPaye", montant,
-                "statut", statutPay.name(),
+                "montantPaye", saved.getMontantPaye(),
+                "statut", saved.getStatut().name(),
                 "message", mode == Paiement.ModePaiement.MOBILE_MONEY
-                        ? "Paiement Mobile Money confirmé ! Reçu " + refPay + " généré."
+                        ? "Paiement Mobile Money confirmé ! Reçu " + saved.getReference() + " généré."
                         : "Paiement en espèces enregistré (à régler le jour du déménagement)."
         ));
     }
@@ -720,27 +824,35 @@ public final class AlloCamionWebServer {
         ValidationUtil.exigerNonVide(description, "description");
 
         MockDataStore ds = MockDataStore.getInstance();
-        Prestation prest = ds.getPrestations().stream().filter(p -> p.getId() == idPrestation).findFirst().orElse(null);
+        ds.refreshFromDbIfStale(READ_REFRESH_COOLDOWN_MS);
+
+        Prestation prest = new ArrayList<>(ds.getPrestations()).stream()
+                .filter(p -> p.getId() == idPrestation).findFirst().orElse(null);
         if (prest == null || prest.getIdClient() != clientId) {
             throw new SecurityException("Prestation invalide ou non rattachée à votre compte (RG20).");
         }
 
-        int newId = ds.nextId();
-        String ref = String.format("REC-2026-%03d", newId);
-        Reclamation rec = new Reclamation(newId, ref, clientId, idPrestation, description,
+        Reclamation toSave = new Reclamation(0, null, clientId, idPrestation, description,
                 LocalDate.now(), Reclamation.StatutReclamation.OUVERTE, "En attente de prise en charge.");
 
+        AtomicReference<Reclamation> savedRef = new AtomicReference<>();
         runOnFxSync(() -> {
-            ds.getReclamations().add(0, rec);
-            ds.getNotifications().add(0, new Notification(
-                    ds.nextId(), 1,
-                    "Nouvelle réclamation web " + ref,
-                    ds.getClientNameById(clientId) + " : " + description,
-                    false, LocalDateTime.now()));
-            ds.logAction("RECLAMATION_WEB", "Reclamation", newId, ref + " créée depuis l'Espace Client");
+            Reclamation saved = ds.ajouterReclamation(toSave);
+            savedRef.set(saved);
+            ds.envoyerNotification(
+                    ds.getAdminUserId(),
+                    "Nouvelle réclamation web " + saved.getReference(),
+                    ds.getClientNameById(clientId) + " : " + description);
+            ds.logAction("RECLAMATION_WEB", "Reclamation", saved.getId(),
+                    saved.getReference() + " créée depuis l'Espace Client");
         });
 
-        sendJson(ex, 201, JsonUtil.obj("reference", ref, "message", "Réclamation " + ref + " transmise au service client."));
+        Reclamation saved = savedRef.get();
+        sendJson(ex, 201, JsonUtil.obj(
+                "id", saved.getId(),
+                "reference", saved.getReference(),
+                "message", "Réclamation " + saved.getReference() + " transmise au service client."
+        ));
     }
 
     // =========================================================================
@@ -771,37 +883,46 @@ public final class AlloCamionWebServer {
 
     private void handleTerrainMissions(HttpExchange ex, WebExtensionStore.SessionInfo session) throws IOException {
         MockDataStore ds = MockDataStore.getInstance();
+        ds.refreshFromDbIfStale(READ_REFRESH_COOLDOWN_MS);
         WebExtensionStore ext = WebExtensionStore.getInstance();
+
+        List<Affectation> allAffectations = new ArrayList<>(ds.getAffectations());
+        List<Prestation> allPrestations = new ArrayList<>(ds.getPrestations());
+        List<Reservation> allReservations = new ArrayList<>(ds.getReservations());
+        List<DemandeDemenagement> allDemandes = new ArrayList<>(ds.getDemandes());
+        List<Client> allClients = new ArrayList<>(ds.getClients());
+        List<Devis> allDevis = new ArrayList<>(ds.getDevisList());
+        List<Paiement> allPaiements = new ArrayList<>(ds.getPaiements());
 
         Affectation.TypeRessource expectedType = "TRANSPORTEUR".equals(session.role)
                 ? Affectation.TypeRessource.TRANSPORTEUR : Affectation.TypeRessource.MANUTENTIONNAIRE;
 
         // RG21 : uniquement les réservations affectées à cet agent
         Set<Integer> resIds = new HashSet<>();
-        for (Affectation a : ds.getAffectations()) {
+        for (Affectation a : allAffectations) {
             if (a.getTypeRessource() == expectedType && a.getIdRessource() == session.userId) {
                 resIds.add(a.getIdReservation());
             }
         }
 
         List<Map<String, Object>> missions = new ArrayList<>();
-        for (Prestation p : ds.getPrestations()) {
+        for (Prestation p : allPrestations) {
             if (!resIds.contains(p.getIdReservation())) continue;
-            Reservation r = ds.getReservations().stream().filter(x -> x.getId() == p.getIdReservation()).findFirst().orElse(null);
-            DemandeDemenagement d = r == null ? null : ds.getDemandes().stream()
+            Reservation r = allReservations.stream().filter(x -> x.getId() == p.getIdReservation()).findFirst().orElse(null);
+            DemandeDemenagement d = r == null ? null : allDemandes.stream()
                     .filter(x -> x.getId() == r.getIdDemande()).findFirst().orElse(null);
-            Client c = ds.getClients().stream().filter(x -> x.getId() == p.getIdClient()).findFirst().orElse(null);
-            Devis dv = d == null ? null : ds.getDevisList().stream()
+            Client c = allClients.stream().filter(x -> x.getId() == p.getIdClient()).findFirst().orElse(null);
+            Devis dv = d == null ? null : allDevis.stream()
                     .filter(x -> x.getIdDemande() == d.getId()).findFirst().orElse(null);
 
-            double totalPaye = ds.getPaiements().stream()
+            double totalPaye = allPaiements.stream()
                     .filter(pay -> pay.getIdReservation() == p.getIdReservation()
                             && pay.getStatut() != Paiement.StatutPaiement.NON_PAYE)
                     .mapToDouble(Paiement::getMontantPaye).sum();
             double reste = dv != null ? Math.max(0, dv.getMontantTotal() - totalPaye) : 0;
 
             List<String> coequipiers = new ArrayList<>();
-            for (Affectation a : ds.getAffectations()) {
+            for (Affectation a : allAffectations) {
                 if (a.getIdReservation() == p.getIdReservation()) {
                     if (a.getTypeRessource() == Affectation.TypeRessource.TRANSPORTEUR) {
                         coequipiers.add("Chauffeur : " + ds.getTransporteurNameById(a.getIdRessource()));
@@ -814,19 +935,19 @@ public final class AlloCamionWebServer {
             missions.add(JsonUtil.obj(
                     "idPrestation", p.getId(),
                     "idReservation", p.getIdReservation(),
-                    "reference", d != null ? d.getReference() : "PREST-" + p.getId(),
-                    "etat", p.getEtat().name(),
-                    "dateDebut", p.getDateDebut().format(DT_FMT),
-                    "dateFin", p.getDateFin().format(DT_FMT),
+                    "reference", d != null ? safeStr(d.getReference()) : "PREST-" + p.getId(),
+                    "etat", p.getEtat() != null ? p.getEtat().name() : "",
+                    "dateDebut", fmtDateTime(p.getDateDebut()),
+                    "dateFin", fmtDateTime(p.getDateFin()),
                     "clientNom", c != null ? fullName(c) : "Client",
-                    "clientTel", c != null ? c.getTelephone() : "",
-                    "adresseDepart", d != null ? d.getAdresseDepart() : "",
-                    "adresseArrivee", d != null ? d.getAdresseArrivee() : "",
-                    "typeLogement", d != null ? d.getTypeLogement() : "",
+                    "clientTel", c != null ? safeStr(c.getTelephone()) : "",
+                    "adresseDepart", d != null ? safeStr(d.getAdresseDepart()) : "",
+                    "adresseArrivee", d != null ? safeStr(d.getAdresseArrivee()) : "",
+                    "typeLogement", d != null ? safeStr(d.getTypeLogement()) : "",
                     "volumeEstimatif", d != null ? d.getVolumeEstimatif() : 0,
-                    "descriptionBiens", d != null ? d.getDescriptionBiens() : "",
-                    "services", d != null ? d.getServicesComplementaires() : "",
-                    "observations", p.getObservations(),
+                    "descriptionBiens", d != null ? safeStr(d.getDescriptionBiens()) : "",
+                    "services", d != null ? safeStr(d.getServicesComplementaires()) : "",
+                    "observations", safeStr(p.getObservations()),
                     "vehicule", ds.getVehiculeLabelById(p.getIdVehicule()),
                     "coequipiers", coequipiers,
                     "resteAPayer", reste,
@@ -835,13 +956,13 @@ public final class AlloCamionWebServer {
             ));
         }
 
-        boolean dispo = false;
+        boolean dispo;
         if ("TRANSPORTEUR".equals(session.role)) {
-            dispo = ds.getTransporteurs().stream().filter(t -> t.getId() == session.userId)
+            dispo = new ArrayList<>(ds.getTransporteurs()).stream().filter(t -> t.getId() == session.userId)
                     .map(t -> t.getDisponibilite() == Transporteur.StatutDisponibilite.DISPONIBLE)
                     .findFirst().orElse(false);
         } else {
-            dispo = ds.getManutentionnaires().stream().filter(m -> m.getId() == session.userId)
+            dispo = new ArrayList<>(ds.getManutentionnaires()).stream().filter(m -> m.getId() == session.userId)
                     .map(Manutentionnaire::isDisponible).findFirst().orElse(false);
         }
 
@@ -859,16 +980,12 @@ public final class AlloCamionWebServer {
         MockDataStore ds = MockDataStore.getInstance();
         runOnFxSync(() -> {
             if ("TRANSPORTEUR".equals(session.role)) {
-                ds.getTransporteurs().stream().filter(t -> t.getId() == session.userId).findFirst()
-                        .ifPresent(t -> t.setDisponibilite(dispo
-                                ? Transporteur.StatutDisponibilite.DISPONIBLE
-                                : Transporteur.StatutDisponibilite.INDISPONIBLE));
+                ds.changerDisponibiliteTransporteur(session.userId,
+                        dispo ? Transporteur.StatutDisponibilite.DISPONIBLE
+                                : Transporteur.StatutDisponibilite.INDISPONIBLE);
             } else {
-                ds.getManutentionnaires().stream().filter(m -> m.getId() == session.userId).findFirst()
-                        .ifPresent(m -> m.setDisponible(dispo));
+                ds.changerDisponibiliteManutentionnaire(session.userId, dispo);
             }
-            ds.logAction("DISPONIBILITE_TERRAIN", session.role, session.userId,
-                    session.displayName + " → " + (dispo ? "DISPONIBLE" : "INDISPONIBLE"));
         });
         sendJson(ex, 200, JsonUtil.obj("disponible", dispo));
     }
@@ -879,9 +996,13 @@ public final class AlloCamionWebServer {
         String pin = trim(b.get("codeConfirmation"));
 
         MockDataStore ds = MockDataStore.getInstance();
+        ds.refreshFromDbIfStale(READ_REFRESH_COOLDOWN_MS);
         WebExtensionStore ext = WebExtensionStore.getInstance();
-        Prestation p = ds.getPrestations().stream().filter(x -> x.getId() == prestId).findFirst().orElse(null);
+
+        Prestation p = new ArrayList<>(ds.getPrestations()).stream()
+                .filter(x -> x.getId() == prestId).findFirst().orElse(null);
         if (p == null) throw new IllegalArgumentException("Prestation introuvable.");
+        exigerAffectationTerrain(ds, session, p.getIdReservation());
 
         Prestation.EtatPrestation next = Prestation.EtatPrestation.valueOf(etatStr);
         // RG11 : pas de retour arrière
@@ -897,16 +1018,15 @@ public final class AlloCamionWebServer {
         }
 
         runOnFxSync(() -> {
-            p.setEtat(next);
+            ds.changerEtatPrestation(p, next);
             if (next == Prestation.EtatPrestation.TERMINEE || next == Prestation.EtatPrestation.ANNULEE) {
                 ext.clearPositionGps(prestId); // RG23 : arrêt automatique GPS
             }
-            ds.getNotifications().add(0, new Notification(
-                    ds.nextId(), 1,
-                    "Prestation #" + prestId + " → " + next.name(),
-                    "Mise à jour terrain par " + session.displayName,
-                    false, LocalDateTime.now()));
-            ds.logAction("AVANCEMENT_TERRAIN", "Prestation", prestId, "Statut → " + next.name());
+            ds.envoyerNotification(
+                    ds.getAdminUserId(),
+                    "Prestation #" + prestId + " -> " + next.name(),
+                    "Mise à jour terrain par " + session.displayName);
+            ds.logAction("AVANCEMENT_TERRAIN", "Prestation", prestId, "Statut -> " + next.name());
         });
 
         sendJson(ex, 200, JsonUtil.obj("etat", next.name(), "message", "Statut mis à jour : " + next.name()));
@@ -932,28 +1052,62 @@ public final class AlloCamionWebServer {
         ValidationUtil.exigerMontantPositif(montant, "montant");
 
         MockDataStore ds = MockDataStore.getInstance();
-        Prestation p = ds.getPrestations().stream().filter(x -> x.getId() == prestId).findFirst().orElse(null);
+        ds.refreshFromDbIfStale(READ_REFRESH_COOLDOWN_MS);
+
+        Prestation p = new ArrayList<>(ds.getPrestations()).stream()
+                .filter(x -> x.getId() == prestId).findFirst().orElse(null);
         if (p == null) throw new IllegalArgumentException("Prestation introuvable.");
+        exigerAffectationTerrain(ds, session, p.getIdReservation());
 
-        int newId = ds.nextId();
-        String refPay = String.format("PAY-2026-%03d", newId);
-        Paiement pay = new Paiement(newId, refPay, p.getIdClient(), p.getIdReservation(), prestId,
-                montant, LocalDate.now(), Paiement.ModePaiement.ESPECES, Paiement.StatutPaiement.PAYE);
-        WebExtensionStore.getInstance().setPaiementMeta(newId,
-                new WebExtensionStore.PaiementMeta(null, "CASH-TERRAIN-" + newId, session.userId));
+        double resteAvant = ds.getSoldeRestantReservation(p.getIdReservation());
+        if (resteAvant > 0 && montant > resteAvant + 0.01) {
+            throw new ValidationException("montant",
+                    "Le montant encaissé dépasse le solde restant (" + Math.round(resteAvant) + " FCFA).");
+        }
 
+        AtomicReference<Paiement> savedRef = new AtomicReference<>();
         runOnFxSync(() -> {
-            ds.getPaiements().add(0, pay);
-            ds.getNotifications().add(0, new Notification(
-                    ds.nextId(), 1,
-                    "Encaissement Espèces terrain " + refPay,
-                    session.displayName + " a encaissé " + Math.round(montant) + " FCFA (Prestation #" + prestId + ").",
-                    false, LocalDateTime.now()));
-            ds.logAction("ENCAISSEMENT_TERRAIN", "Paiement", newId,
-                    refPay + " (" + Math.round(montant) + " FCFA espèces par " + session.displayName + ")");
+            Paiement existingPending = ds.getPaiements().stream()
+                    .filter(pay -> pay.getIdReservation() == p.getIdReservation()
+                            && pay.getModePaiement() == Paiement.ModePaiement.ESPECES
+                            && pay.getStatut() == Paiement.StatutPaiement.NON_PAYE)
+                    .findFirst().orElse(null);
+
+            Paiement saved;
+            if (existingPending != null) {
+                existingPending.setMontantPaye(montant);
+                existingPending.setIdPrestation(prestId);
+                existingPending.setDatePaiement(LocalDate.now());
+                existingPending.setStatut(resteAvant <= 0 || montant >= resteAvant - 0.01
+                        ? Paiement.StatutPaiement.PAYE
+                        : Paiement.StatutPaiement.PARTIELLEMENT_PAYE);
+                ds.modifierPaiement(existingPending);
+                saved = existingPending;
+            } else {
+                Paiement toSave = new Paiement(0, null, p.getIdClient(), p.getIdReservation(), prestId,
+                        montant, LocalDate.now(), Paiement.ModePaiement.ESPECES, null);
+                saved = ds.enregistrerPaiement(toSave);
+            }
+            savedRef.set(saved);
+
+            ds.envoyerNotification(
+                    ds.getAdminUserId(),
+                    "Encaissement Espèces terrain " + saved.getReference(),
+                    session.displayName + " a encaissé " + Math.round(montant) + " FCFA (Prestation #" + prestId + ").");
+            ds.logAction("ENCAISSEMENT_TERRAIN", "Paiement", saved.getId(),
+                    saved.getReference() + " (" + Math.round(montant) + " FCFA espèces par " + session.displayName + ")");
         });
 
-        sendJson(ex, 201, JsonUtil.obj("reference", refPay, "message", "Encaissement de " + Math.round(montant) + " FCFA enregistré."));
+        Paiement saved = savedRef.get();
+        WebExtensionStore.getInstance().setPaiementMeta(saved.getId(),
+                new WebExtensionStore.PaiementMeta(null, "CASH-TERRAIN-" + saved.getId(), session.userId));
+
+        sendJson(ex, 201, JsonUtil.obj(
+                "id", saved.getId(),
+                "reference", saved.getReference(),
+                "statut", saved.getStatut().name(),
+                "message", "Encaissement de " + Math.round(montant) + " FCFA enregistré."
+        ));
     }
 
     private void handleTerrainIncident(HttpExchange ex, WebExtensionStore.SessionInfo session) throws IOException {
@@ -964,11 +1118,10 @@ public final class AlloCamionWebServer {
 
         MockDataStore ds = MockDataStore.getInstance();
         runOnFxSync(() -> {
-            ds.getNotifications().add(0, new Notification(
-                    ds.nextId(), 1,
+            ds.envoyerNotification(
+                    ds.getAdminUserId(),
                     "INCIDENT TERRAIN : " + (type.isEmpty() ? "Alerte" : type),
-                    session.displayName + " signale : " + details,
-                    false, LocalDateTime.now()));
+                    session.displayName + " signale : " + details);
             ds.logAction("INCIDENT_TERRAIN", session.role, session.userId, type + " - " + details);
         });
         sendJson(ex, 201, JsonUtil.obj("message", "Incident transmis immédiatement au Responsable logistique !"));
@@ -1015,10 +1168,26 @@ public final class AlloCamionWebServer {
         throw new SecurityException("Accès refusé pour le rôle " + s.role);
     }
 
+    private static void exigerAffectationTerrain(MockDataStore ds, WebExtensionStore.SessionInfo session, int idReservation) {
+        Affectation.TypeRessource expectedType = "TRANSPORTEUR".equals(session.role)
+                ? Affectation.TypeRessource.TRANSPORTEUR : Affectation.TypeRessource.MANUTENTIONNAIRE;
+        boolean assigned = new ArrayList<>(ds.getAffectations()).stream()
+                .anyMatch(a -> a.getIdReservation() == idReservation
+                        && a.getTypeRessource() == expectedType
+                        && a.getIdRessource() == session.userId);
+        if (!assigned) {
+            throw new SecurityException("Cette mission ne vous est pas affectée (RG21).");
+        }
+    }
+
     private void runOnFxSync(Runnable task) {
         CountDownLatch latch = new CountDownLatch(1);
         AtomicReference<RuntimeException> err = new AtomicReference<>();
         try {
+            if (Platform.isFxApplicationThread()) {
+                task.run();
+                return;
+            }
             Platform.runLater(() -> {
                 try {
                     task.run();
@@ -1028,11 +1197,15 @@ public final class AlloCamionWebServer {
                     latch.countDown();
                 }
             });
-            latch.await(5, TimeUnit.SECONDS);
+            boolean finished = latch.await(15, TimeUnit.SECONDS);
+            if (!finished) {
+                throw new RuntimeException("Délai dépassé lors de la synchronisation avec l'interface.");
+            }
         } catch (IllegalStateException notInitialized) {
             task.run();
         } catch (InterruptedException ie) {
             Thread.currentThread().interrupt();
+            throw new RuntimeException("Opération interrompue.", ie);
         }
         if (err.get() != null) throw err.get();
     }
@@ -1040,21 +1213,21 @@ public final class AlloCamionWebServer {
     private static Map<String, Object> clientToMap(Client c) {
         return JsonUtil.obj(
                 "id", c.getId(),
-                "nom", c.getNom(),
-                "prenom", c.getPrenom() == null ? "" : c.getPrenom(),
+                "nom", safeStr(c.getNom()),
+                "prenom", safeStr(c.getPrenom()),
                 "nomComplet", fullName(c),
-                "telephone", c.getTelephone(),
-                "email", c.getEmail(),
-                "adresse", c.getAdresse(),
-                "typeClient", c.getTypeClient().name()
+                "telephone", safeStr(c.getTelephone()),
+                "email", safeStr(c.getEmail()),
+                "adresse", safeStr(c.getAdresse()),
+                "typeClient", c.getTypeClient() != null ? c.getTypeClient().name() : Client.TypeClient.PARTICULIER.name()
         );
     }
 
     private static Map<String, Object> geoToMap(WebExtensionStore.GeoDemande g) {
         if (g == null) return null;
         return JsonUtil.obj(
-                "latDepart", g.latDepart, "lngDepart", g.lngDepart, "repereDepart", g.repereDepart,
-                "latArrivee", g.latArrivee, "lngArrivee", g.lngArrivee, "repereArrivee", g.repereArrivee,
+                "latDepart", g.latDepart, "lngDepart", g.lngDepart, "repereDepart", safeStr(g.repereDepart),
+                "latArrivee", g.latArrivee, "lngArrivee", g.lngArrivee, "repereArrivee", safeStr(g.repereArrivee),
                 "distanceKm", g.distanceKm
         );
     }
@@ -1065,13 +1238,25 @@ public final class AlloCamionWebServer {
                 "latitude", p.latitude,
                 "longitude", p.longitude,
                 "vitesseKmh", p.vitesseKmh,
-                "phaseTrajet", p.phaseTrajet,
-                "horodatage", p.horodatage.format(DT_FMT)
+                "phaseTrajet", safeStr(p.phaseTrajet),
+                "horodatage", fmtDateTime(p.horodatage)
         );
     }
 
+    private static String fmtDate(LocalDate d) {
+        return d == null ? "" : d.format(D_FMT);
+    }
+
+    private static String fmtDateTime(LocalDateTime dt) {
+        return dt == null ? "" : dt.format(DT_FMT);
+    }
+
+    private static String safeStr(String s) {
+        return s == null ? "" : s;
+    }
+
     private static String fullName(Client c) {
-        return (c.getNom() + (c.getPrenom() != null && !c.getPrenom().isBlank() ? " " + c.getPrenom() : "")).trim();
+        return (safeStr(c.getNom()) + (c.getPrenom() != null && !c.getPrenom().isBlank() ? " " + c.getPrenom() : "")).trim();
     }
 
     private static String normalizePhone(String raw) {

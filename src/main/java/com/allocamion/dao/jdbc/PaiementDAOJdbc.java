@@ -90,7 +90,7 @@ public class PaiementDAOJdbc extends BaseDAOJdbc<Paiement> implements PaiementDA
 
     @Override
     public double totalPayeParReservation(int idReservation) {
-        return executerSomme("SELECT COALESCE(SUM(montant_paye), 0) FROM paiement WHERE id_reservation = ?",
+        return executerSomme("SELECT COALESCE(SUM(montant_paye), 0) FROM paiement WHERE id_reservation = ? AND statut <> 'NON_PAYE'",
                 idReservation);
     }
 

@@ -1,6 +1,7 @@
 package com.allocamion.app;
 
 import com.allocamion.controller.UiAnimations;
+import com.allocamion.database.DatabaseConnection;
 import com.allocamion.service.MockDataStore;
 import com.allocamion.web.AlloCamionWebServer;
 import javafx.application.Application;
@@ -84,6 +85,8 @@ public class AlloCamionApp extends Application {
     @Override
     public void stop() {
         AlloCamionWebServer.getInstance().stop();
+        MockDataStore.getInstance().shutdown();
+        DatabaseConnection.closePool();
     }
 
     public static void main(String[] args) {

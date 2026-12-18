@@ -7,6 +7,7 @@ import com.allocamion.model.*;
 import com.allocamion.util.AccesRefuseException;
 import com.allocamion.util.DaoException;
 import com.allocamion.util.ValidationException;
+import com.allocamion.web.WebExtensionStore;
 import javafx.application.Platform;
 import javafx.beans.property.*;
 import javafx.collections.FXCollections;
@@ -67,6 +68,7 @@ public final class MockDataStore {
 
     private volatile boolean postgresConnected;
     private volatile String connectionError;
+    private volatile long lastSyncEpochMs;
 
     private final ObjectProperty<SyncState> syncState = new SimpleObjectProperty<>(SyncState.OFFLINE);
     private final StringProperty lastSyncTime = new SimpleStringProperty("-");
@@ -221,6 +223,7 @@ public final class MockDataStore {
             Snapshot snap = fetchSnapshot();
             applySnapshotDirect(snap);
             syncState.set(SyncState.CONNECTED);
+            lastSyncEpochMs = System.currentTimeMillis();
             lastSyncTime.set(LocalTime.now().format(SYNC_TIME_FMT));
             syncVersion.set(syncVersion.get() + 1);
         } catch (Exception ex) {
@@ -314,6 +317,7 @@ public final class MockDataStore {
         }
         saveOrUpdateParametreInternal(KEY_MAINT_DATA, "", "Maintenances flotte sérialisées");
         saveOrUpdateParametreInternal(KEY_SEED_DONE, "true", "Indicateur d'initialisation de la base");
+        WebExtensionStore.getInstance().resetForFreshDb();
         refreshAll();
         logAction("SYSTEME", "Parametre", 0, "Base opérationnelle remise à neuf (prête pour la production)");
     }
@@ -511,6 +515,10 @@ public final class MockDataStore {
                 "Paiement partiel " + pay1.getReference(),
                 "140 000 FCFA encaissés sur 280 000 FCFA - solde en attente.");
 
+        WebExtensionStore.getInstance().seedDemoExtensions(
+                d1.getId(), d2.getId(), d3.getId(),
+                p1.getId(), p2.getId(), t1.getId(), pay1.getId());
+
         refreshAll();
     }
 
@@ -533,6 +541,42 @@ public final class MockDataStore {
         if (autoSyncScheduler != null) {
             autoSyncScheduler.shutdownNow();
             autoSyncScheduler = null;
+        }
+    }
+
+    public void shutdown() {
+        stopAutoSync();
+        syncExecutor.shutdownNow();
+    }
+
+    /**
+     * Synchronise avec PostgreSQL si la dernière synchro date de plus de {@code maxAgeMs}.
+     * Sécurisé pour les threads HTTP (lecture BDD hors thread JavaFX, mise à jour listes sur FX).
+     */
+    public void refreshFromDbIfStale(long maxAgeMs) {
+        if (!postgresConnected) {
+            initPostgres();
+            return;
+        }
+        if (System.currentTimeMillis() - lastSyncEpochMs < maxAgeMs) {
+            return;
+        }
+        if (!syncInProgress.compareAndSet(false, true)) {
+            return;
+        }
+        try {
+            Snapshot snap = fetchSnapshot();
+            runOnFxAndWait(() -> {
+                applySnapshotDirect(snap);
+                syncState.set(SyncState.CONNECTED);
+                lastSyncEpochMs = System.currentTimeMillis();
+                lastSyncTime.set(LocalTime.now().format(SYNC_TIME_FMT));
+                syncVersion.set(syncVersion.get() + 1);
+            });
+        } catch (Exception ex) {
+            System.err.println("[SYNC] Erreur rafraîchissement PostgreSQL : " + ex.getMessage());
+        } finally {
+            syncInProgress.set(false);
         }
     }
 
@@ -563,6 +607,7 @@ public final class MockDataStore {
                 runOnFx(() -> {
                     applySnapshotDirect(snap);
                     syncState.set(SyncState.CONNECTED);
+                    lastSyncEpochMs = System.currentTimeMillis();
                     lastSyncTime.set(LocalTime.now().format(SYNC_TIME_FMT));
                     syncVersion.set(syncVersion.get() + 1);
                     if (onSuccess != null) onSuccess.run();
@@ -643,11 +688,34 @@ public final class MockDataStore {
     }
 
     private void markSyncedNow() {
+        lastSyncEpochMs = System.currentTimeMillis();
         runOnFx(() -> {
             syncState.set(postgresConnected ? SyncState.CONNECTED : SyncState.OFFLINE);
             lastSyncTime.set(LocalTime.now().format(SYNC_TIME_FMT));
             syncVersion.set(syncVersion.get() + 1);
         });
+    }
+
+    private static void runOnFxAndWait(Runnable action) {
+        try {
+            if (Platform.isFxApplicationThread()) {
+                action.run();
+                return;
+            }
+            CountDownLatch latch = new CountDownLatch(1);
+            Platform.runLater(() -> {
+                try {
+                    action.run();
+                } finally {
+                    latch.countDown();
+                }
+            });
+            latch.await(10, TimeUnit.SECONDS);
+        } catch (IllegalStateException notInitialized) {
+            action.run();
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private static void runOnFx(Runnable action) {
@@ -763,6 +831,15 @@ public final class MockDataStore {
         markSyncedNow();
     }
 
+    public void changerDisponibiliteTransporteur(int idTransporteur, Transporteur.StatutDisponibilite disponibilite) {
+        exigerConnexion();
+        factory.getTransporteurService().changerDisponibilite(idTransporteur, disponibilite);
+        transporteurs.setAll(factory.getTransporteurService().listerTous());
+        logAction("DISPONIBILITE_TERRAIN", "Transporteur", idTransporteur,
+                getTransporteurNameById(idTransporteur) + " -> " + disponibilite.name());
+        markSyncedNow();
+    }
+
     public void supprimerTransporteur(Transporteur t) {
         exigerConnexion();
         factory.getTransporteurService().supprimer(t.getId());
@@ -837,6 +914,15 @@ public final class MockDataStore {
         markSyncedNow();
     }
 
+    public void changerDisponibiliteManutentionnaire(int idManutentionnaire, boolean disponible) {
+        exigerConnexion();
+        factory.getManutentionnaireService().changerDisponibilite(idManutentionnaire, disponible);
+        manutentionnaires.setAll(factory.getManutentionnaireService().listerTous());
+        logAction("DISPONIBILITE_TERRAIN", "Manutentionnaire", idManutentionnaire,
+                getManutentionnaireNameById(idManutentionnaire) + " -> " + (disponible ? "DISPONIBLE" : "INDISPONIBLE"));
+        markSyncedNow();
+    }
+
     public void toggleManutentionnaireStatut(Manutentionnaire m) {
         exigerConnexion();
         Manutentionnaire.StatutManutentionnaire next =
@@ -908,6 +994,16 @@ public final class MockDataStore {
         devisList.setAll(factory.getDevisService().listerTous());
         demandes.setAll(factory.getDemandeService().listerTous());
         logAction("VALIDATION", "Devis", d.getId(), "Devis " + d.getReference() + " accepté");
+        markSyncedNow();
+    }
+
+    public void refuserDevis(Devis d) {
+        exigerConnexion();
+        factory.getDevisService().refuser(d.getId());
+        d.setStatut(Devis.StatutDevis.REFUSE);
+        devisList.setAll(factory.getDevisService().listerTous());
+        demandes.setAll(factory.getDemandeService().listerTous());
+        logAction("REFUS", "Devis", d.getId(), "Devis " + d.getReference() + " refusé");
         markSyncedNow();
     }
 
@@ -1030,6 +1126,15 @@ public final class MockDataStore {
         return saved;
     }
 
+    public void modifierPaiement(Paiement p) {
+        exigerConnexion();
+        factory.getPaiementService().modifier(p);
+        paiements.setAll(factory.getPaiementService().listerTous());
+        logAction("ENCAISSEMENT", "Paiement", p.getId(),
+                "Mise à jour paiement " + p.getReference() + " (" + p.getMontantPaye() + " FCFA - " + p.getStatut() + ")");
+        markSyncedNow();
+    }
+
     public double getSoldeRestantReservation(int idReservation) {
         try {
             return factory.getPaiementService().calculerSoldeRestant(idReservation);
@@ -1141,6 +1246,55 @@ public final class MockDataStore {
         saveOrUpdateParametreInternal(cle, valeur, description);
         parametres.setAll(factory.getParametreService().listerTous());
         markSyncedNow();
+    }
+
+    /**
+     * Persiste une clé système dans la table {@code parametre} sans dépendre du thread JavaFX.
+     */
+    public void saveOrUpdateParametreSystem(String cle, String valeur, String description) {
+        if (!postgresConnected) return;
+        saveOrUpdateParametreInternal(cle, valeur, description);
+    }
+
+    public String getParametreValeur(String cle, String defaut) {
+        String val = extractParamValue(parametres, cle);
+        if (!val.isEmpty()) return val;
+        if (postgresConnected) {
+            try {
+                String dbVal = factory.getParametreService().getValeur(cle, "");
+                if (!dbVal.isEmpty()) return dbVal;
+            } catch (Exception ignored) {
+            }
+        }
+        return defaut;
+    }
+
+    /**
+     * Lit une clé système directement depuis PostgreSQL (évite les valeurs en cache obsolètes).
+     */
+    public String getParametreSystemFromDb(String cle, String defaut) {
+        if (postgresConnected) {
+            try {
+                return factory.getParametreService().getValeur(cle, defaut);
+            } catch (Exception ignored) {
+            }
+        }
+        return getParametreValeur(cle, defaut);
+    }
+
+    public int getAdminUserId() {
+        Role adminRole = roles.stream()
+                .filter(r -> SessionManager.ROLE_ADMIN.equalsIgnoreCase(r.getNom()))
+                .findFirst().orElse(null);
+        if (adminRole != null) {
+            Optional<Utilisateur> admin = utilisateurs.stream()
+                    .filter(u -> u.getIdRole() == adminRole.getId() && u.isActif())
+                    .findFirst();
+            if (admin.isPresent()) {
+                return admin.get().getId();
+            }
+        }
+        return utilisateurs.isEmpty() ? 1 : utilisateurs.get(0).getId();
     }
 
     private void saveOrUpdateParametreInternal(String cle, String valeur, String description) {
