@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nos Services - ALLÔCAMION CI</title>
+  <link rel="icon" type="image/jpeg" href="images/icon_allocamion.jpg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="css/web.css?v=7" />
+</head>
+<body>
+
+  <header class="navbar">
+    <a class="brand" href="index.html">
+      <img src="images/logo_allocamion.jpg" alt="AllôCamion" />
+      <span>ALLÔCAMION</span>
+    </a>
+    <nav class="nav-links">
+      <a href="index.html">Accueil</a>
+      <a href="services.html" class="active">Services</a>
+      <a href="tarifs.html">Zones &amp; Tarifs</a>
+      <a href="commander.html">Commander</a>
+    </nav>
+    <div class="nav-actions" id="navGuest">
+      <button class="btn btn-outline btn-sm" onclick="triggerInstallApp()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Installer l'app</button>
+      <a class="btn btn-primary btn-sm" href="commander.html">Commander</a>
+    </div>
+    <div class="nav-actions hidden" id="navClient">
+      <span id="navClientName" style="font-weight:700;color:var(--primary-dark);font-size:0.88rem;"></span>
+      <a class="btn btn-primary btn-sm" href="espace-client.html">Mon Espace</a>
+      <button class="btn btn-danger btn-sm" onclick="logoutClient()">Déconnexion</button>
+    </div>
+  </header>
+
+  <section class="page-hero" style="background:linear-gradient(125deg,rgba(16,61,58,0.90),rgba(23,82,78,0.82)),url('images/fleet_trucks.jpg') center/cover no-repeat;">
+    <div class="container">
+      <span class="hero-badge">Prestations sur mesure · Particuliers &amp; Entreprises</span>
+      <h1>Nos Services de Déménagement</h1>
+      <p>De la simple location de camion avec chauffeur au déménagement clé en main avec emballage, démontage, installation et suivi GPS.</p>
+    </div>
+  </section>
+
+  <!-- 1. NOS 3 FORMULES -->
+  <section class="section">
+    <div class="container">
+      <h2 class="section-title">Nos 3 offres principales</h2>
+      <p class="section-sub">Chaque formule inclut un véhicule adapté, un chauffeur expérimenté et le suivi en direct dans votre Espace Client.</p>
+      <div class="grid-3">
+        <div class="card service-card">
+          <img src="images/service_particuliers.jpg" alt="Déménagement particuliers Abidjan" />
+          <div class="service-card-body">
+            <h3 class="title-with-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Déménagement Particuliers</h3>
+            <p>Studios, appartements et villas dans toutes les communes d'Abidjan et vers l'intérieur.</p>
+            <ul class="check-list">
+              <li>Protection des salons, lits et électroménager</li>
+              <li>Portage sécurisé même sans ascenseur</li>
+              <li>Suivi GPS en temps réel + partage WhatsApp</li>
+            </ul>
+            <a class="btn btn-primary btn-sm btn-block" href="commander.html">Commander cette formule</a>
+          </div>
+        </div>
+
+        <div class="card service-card">
+          <img src="images/service_entreprises.jpg" alt="Transfert d'entreprises et bureaux Abidjan" />
+          <div class="service-card-body">
+            <h3 class="title-with-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="9" y1="6" x2="9" y2="6.01"/><line x1="15" y1="6" x2="15" y2="6.01"/><line x1="9" y1="10" x2="9" y2="10.01"/><line x1="15" y1="10" x2="15" y2="10.01"/><path d="M9 22v-4h6v4"/></svg> Transfert d'Entreprises</h3>
+            <p>Déménagement de bureaux, sièges sociaux, commerces et matériel informatique sensible.</p>
+            <ul class="check-list">
+              <li>Caisses sécurisées &amp; emballage antistatique IT</li>
+              <li>Intervention soirs et week-ends (zéro arrêt)</li>
+              <li>Facture officielle &amp; devis détaillé FCFA</li>
+            </ul>
+            <a class="btn btn-primary btn-sm btn-block" href="commander.html">Demander un devis pro</a>
+          </div>
+        </div>
+
+        <div class="card service-card">
+          <img src="images/service_emballage.jpg" alt="Emballage et logistique GPS" />
+          <div class="service-card-body">
+            <h3 class="title-with-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg> Emballage &amp; Clé en main</h3>
+            <p>Confiez-nous la mise en carton complète de vos biens fragiles et leur réinstallation.</p>
+            <ul class="check-list">
+              <li>Cartons double cannelure &amp; film bulle</li>
+              <li>Étiquetage pièce par pièce</li>
+              <li>Déballage et mise en place à l'arrivée</li>
+            </ul>
+            <a class="btn btn-primary btn-sm btn-block" href="tarifs.html">Estimer mon tarif</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. MONTAGE & MATÉRIEL (BLOCS ALTERNÉS AVEC NOUVELLES PHOTOS) -->
+  <section class="section section-alt">
+    <div class="container" style="display:flex;flex-direction:column;gap:40px;">
+      <div class="feature-split">
+        <img src="images/furniture_assembly.jpg" alt="Montage et protection de mobilier par AllôCamion" />
+        <div>
+          <span class="badge badge-ok">Soin &amp; Précision</span>
+          <h2 style="margin:8px 0 10px;color:var(--primary-dark);">Démontage, protection et remontage de votre mobilier</h2>
+          <p style="color:var(--muted);">Armoires, lits, tables familiales ou bureaux modulaires : nos manutentionnaires qualifiés assurent le démontage avant chargement, l'enveloppement dans des couvertures matelassées et le remontage complet dans votre nouveau logement.</p>
+          <ul class="check-list">
+            <li>Outillage complet embarqué dans chaque véhicule</li>
+            <li>Couvertures matelassées et sangles anti-chocs</li>
+            <li>Manipulation soignée des téléviseurs, réfrigérateurs et pianos</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="feature-split">
+        <div>
+          <span class="badge badge-warn">Matériel professionnel</span>
+          <h2 style="margin:8px 0 10px;color:var(--primary-dark);">Fournitures d'emballage renforcées &amp; organisation</h2>
+          <p style="color:var(--muted);">Notre dépôt dispose en permanence de kits d'emballage professionnels prêts à être livrés avant votre déménagement pour sécuriser vaisselle, vêtements, livres et équipements électroniques.</p>
+          <ul class="check-list">
+            <li>Kit standard : 20 cartons renforcés + rubans adhésifs (35 000 FCFA)</li>
+            <li>Option fragile : film bulle haute densité &amp; coins de protection (25 000 FCFA)</li>
+            <li>Identification claire des colis pour un déchargement rapide</li>
+          </ul>
+        </div>
+        <img src="images/storage_warehouse.jpg" alt="Dépôt de matériel d'emballage et stockage AllôCamion" />
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. COMPARATIF DE LA FLOTTE -->
+  <section class="section">
+    <div class="container">
+      <h2 class="section-title">Choisissez le camion adapté à votre volume</h2>
+      <p class="section-sub">Notre responsable logistique affecte automatiquement le véhicule disponible correspondant à votre besoin (RG05).</p>
+      <div class="card" style="overflow-x:auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Type de véhicule</th>
+              <th>Capacité</th>
+              <th>Idéal pour</th>
+              <th>Équipe recommandée</th>
+              <th>Forfait indicatif / jour</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Camionnette</strong> (Toyota Dyna)</td><td>9,5 m³</td><td>Chambre étudiant, petits meubles, colis</td><td>1 chauffeur + 1 manutentionnaire</td><td><strong>75 000 FCFA</strong></td></tr>
+            <tr><td><strong>Fourgon</strong> (Renault Master)</td><td>14 m³</td><td>Studio, appartement 2 pièces</td><td>1 chauffeur + 2 manutentionnaires</td><td><strong>95 000 FCFA</strong></td></tr>
+            <tr><td><strong>Camion</strong> (Isuzu NPR 75)</td><td>22 m³</td><td>Appartement 3 à 4 pièces</td><td>1 chauffeur + 2 à 3 manutentionnaires</td><td><strong>150 000 FCFA</strong></td></tr>
+            <tr><td><strong>Poids Lourd</strong> (Mercedes Atego)</td><td>35 m³</td><td>Villa duplex, bureaux &amp; entreprises</td><td>1 chauffeur + 4 manutentionnaires</td><td><strong>260 000 FCFA</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 4 ÉTAPES -->
+      <div class="grid-4" style="margin-top:28px;">
+        <div class="card"><h3>1. Commande GPS</h3><p>Placez votre départ et votre arrivée sur la carte avec vos repères.</p></div>
+        <div class="card"><h3>2. Devis en ligne</h3><p>Recevez un devis détaillé TTC et acceptez-le en 1 clic.</p></div>
+        <div class="card"><h3>3. Paiement flexible</h3><p>Acompte Mobile Money ou règlement en espèces le jour J.</p></div>
+        <div class="card"><h3>4. Suivi &amp; Clôture</h3><p>Suivez le camion en direct et validez la fin par code PIN.</p></div>
+      </div>
+
+      <div class="cta-banner" style="margin-top:32px;">
+        <div>
+          <h2>Besoin d'un devis précis pour votre déménagement ?</h2>
+          <p>Réponse rapide de nos agents de gestion directement dans votre Espace Client.</p>
+        </div>
+        <a class="btn btn-accent" href="commander.html">Passer ma commande →</a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <img src="images/logo_allocamion.jpg" alt="AllôCamion" style="height:44px;border-radius:10px;background:#fff;padding:4px 8px;margin-bottom:10px;" />
+          <p style="margin:6px 0 0;color:#CBD5E1;">Plateforme ivoirienne de déménagement connecté pour particuliers et entreprises.</p>
+        </div>
+        <div>
+          <h4>Navigation</h4>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <a href="index.html">Accueil</a><a href="services.html">Nos Services</a><a href="tarifs.html">Zones &amp; Tarifs</a>
+            <a href="commander.html">Commander</a><a href="espace-client.html">Mon Espace Client</a><a href="terrain.html">Équipe Terrain</a>
+          </div>
+        </div>
+        <div>
+          <h4>Contact &amp; Support</h4>
+          <p style="margin:0 0 6px;">Abidjan, Côte d'Ivoire</p>
+          <p style="margin:0 0 6px;">+225 27 22 00 11 22</p>
+          <p style="margin:0;">WhatsApp : +225 07 08 11 22 33</p>
+        </div>
+      </div>
+      <div class="footer-bottom">© 2026 ALLÔCAMION CI - Tous droits réservés</div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+  <script src="js/common.js?v=6"></script>
+</body>
+</html>
