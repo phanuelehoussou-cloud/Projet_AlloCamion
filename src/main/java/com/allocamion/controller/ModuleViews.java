@@ -46,6 +46,15 @@ public final class ModuleViews {
     public static Node buildRolesView() { return FinanceAdminViews.buildRolesView(); }
     public static Node buildParametresView() { return FinanceAdminViews.buildParametresView(); }
 
+    public static Node buildAffectationsView() { return ExtendedModuleViews.buildAffectationsView(); }
+    public static Node buildMaintenanceView() { return ExtendedModuleViews.buildMaintenanceView(); }
+    public static Node buildSimulateurView() { return ExtendedModuleViews.buildSimulateurView(); }
+    public static Node buildTarifsView() { return ExtendedModuleViews.buildTarifsView(); }
+    public static Node buildDepensesView() { return ExtendedModuleViews.buildDepensesView(); }
+    public static Node buildNotificationsPageView() { return ExtendedModuleViews.buildNotificationsPageView(); }
+    public static Node buildAuditLogView() { return ExtendedModuleViews.buildAuditLogView(); }
+    public static Node buildProfilView() { return ExtendedModuleViews.buildProfilView(); }
+
     public static <T> TableColumn<T, String> col(String title, Function<T, String> extractor) {
         TableColumn<T, String> column = new TableColumn<>(title.toUpperCase());
         column.setCellValueFactory(data -> {

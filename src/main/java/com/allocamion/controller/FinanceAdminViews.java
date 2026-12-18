@@ -211,10 +211,13 @@ final class FinanceAdminViews {
                     ValidationUtil.exigerMontantPositif(m, "montant");
                     int id = store.nextId();
                     int idRes = store.getReservations().isEmpty() ? 1 : store.getReservations().get(0).getId();
-                    store.getPaiements().add(new Paiement(id, String.format("PAY-2026-%03d", id),
+                    String payRef = String.format("PAY-2026-%03d", id);
+                    store.getPaiements().add(new Paiement(id, payRef,
                             clientCb.getValue().getId(), idRes, null, m, LocalDate.now(),
                             modeCb.getValue(), statutCb.getValue()));
                     applyFilter.run();
+                    javafx.application.Platform.runLater(() -> UiAnimations.playStampCelebration(
+                            "PAYÉ ✓", payRef + " - " + ModuleViews.formatMoney(m)));
                     return null;
                 } catch (NumberFormatException ex) {
                     return "Le montant doit être un nombre valide.";

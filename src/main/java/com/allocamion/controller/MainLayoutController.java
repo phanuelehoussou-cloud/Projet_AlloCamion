@@ -42,6 +42,7 @@ public class MainLayoutController {
     @FXML private StackPane searchContainer;
     @FXML private StackPane searchIconSlot;
     @FXML private TextField globalSearchField;
+    @FXML private StackPane notifContainer;
     @FXML private Button notifBtn;
     @FXML private Label notifBadge;
     @FXML private HBox userProfileBox;
@@ -57,8 +58,10 @@ public class MainLayoutController {
     private final Set<String> readNotifIds = new HashSet<>();
     private final Set<String> dismissedNotifIds = new HashSet<>();
     private Runnable refreshNotifBadge;
+    private Label sidebarNotifPill;
     private boolean sidebarManuallyToggled = false;
     private boolean sidebarVisibleState = true;
+    private boolean firstNavigation = true;
 
     public static void goTo(String moduleKey) {
         if (activeInstance != null && SessionManager.canAccessModule(moduleKey)) {
@@ -73,7 +76,8 @@ public class MainLayoutController {
         Utilisateur user = SessionManager.getCurrentUser();
         if (user != null) {
             userNameLabel.setText(user.getPrenom() + " " + user.getNom());
-            userRoleLabel.setText(SessionManager.getRoleName().replace("_", " "));
+            userRoleLabel.setText(ModuleViews.formatStatusLabel(SessionManager.getRoleName()));
+            ModuleViews.keepFullWidth(userNameLabel, userRoleLabel);
             String init = (user.getPrenom().isEmpty() ? "" : user.getPrenom().substring(0, 1))
                     + (user.getNom().isEmpty() ? "" : user.getNom().substring(0, 1));
             avatarInitials.setText(init.toUpperCase());
@@ -325,8 +329,31 @@ public class MainLayoutController {
                 notifBadge.setText(String.valueOf(unread));
                 notifBadge.setVisible(unread > 0);
             }
+            if (sidebarNotifPill != null) {
+                sidebarNotifPill.setText(String.valueOf(unread));
+                sidebarNotifPill.setVisible(unread > 0);
+                sidebarNotifPill.setManaged(unread > 0);
+            }
         };
         refreshNotifBadge.run();
+        UiAnimations.attachPulseHalo(notifContainer, notifBadge);
+        UiAnimations.startBellRingLoop(notifBtn, () ->
+                collectNotifications().stream().anyMatch(n -> !readNotifIds.contains(n.id)));
+
+        // Rappel discret (toast + petit carillon doux) 1 seconde après la connexion s'il y a des non lues
+        javafx.animation.PauseTransition welcomeNotifDelay = new javafx.animation.PauseTransition(javafx.util.Duration.millis(950));
+        welcomeNotifDelay.setOnFinished(ev -> {
+            long unread = collectNotifications().stream().filter(n -> !readNotifIds.contains(n.id)).count();
+            if (unread > 0) {
+                UiAnimations.playSoftNotifChime();
+                UiAnimations.showToast(
+                        unread + " notification(s) en attente",
+                        "Cliquez sur la cloche ou sur Notifications pour consulter.",
+                        true
+                );
+            }
+        });
+        welcomeNotifDelay.play();
 
         notifBtn.setOnAction(e -> {
             if (notifPopover.isShowing()) {
@@ -426,7 +453,15 @@ public class MainLayoutController {
             }
         }
 
-        VBox card = new VBox(12, header, new Separator(), listBox);
+        Hyperlink fullCenterLink = new Hyperlink("Ouvrir le centre complet ->");
+        fullCenterLink.setOnAction(ev -> {
+            notifPopover.hide();
+            navigateTo("notifications");
+        });
+        HBox footerRow = new HBox(fullCenterLink);
+        footerRow.setAlignment(Pos.CENTER_RIGHT);
+
+        VBox card = new VBox(12, header, new Separator(), listBox, new Separator(), footerRow);
         card.getStyleClass().add("modal-card");
         card.setPrefWidth(365);
         card.setMaxWidth(385);
@@ -444,19 +479,9 @@ public class MainLayoutController {
         if (userProfileBox == null) return;
         ContextMenu profileMenu = new ContextMenu();
 
-        MenuItem infoItem = new MenuItem("Mon profil");
+        MenuItem infoItem = new MenuItem("Mon profil & sécurité");
         infoItem.setGraphic(UiIcons.coloredIcon("user", "#17524E"));
-        infoItem.setOnAction(e -> {
-            Utilisateur u = SessionManager.getCurrentUser();
-            if (u != null) {
-                ModuleViews.showInfo("Profil utilisateur",
-                        "Nom complet : " + u.getPrenom() + " " + u.getNom()
-                                + "\nIdentifiant : " + u.getLogin()
-                                + "\nRôle : " + SessionManager.getRoleName().replace("_", " ")
-                                + "\nEmail : " + u.getEmail()
-                                + "\nTéléphone : " + u.getTelephone());
-            }
-        });
+        infoItem.setOnAction(e -> navigateTo("profil"));
         profileMenu.getItems().add(infoItem);
 
         if (SessionManager.canAccessModule("parametres")) {
@@ -488,27 +513,36 @@ public class MainLayoutController {
         addSection("PRINCIPAL");
         addNavItem("dashboard", "Tableau de bord");
         addNavItem("demandes", "Demandes");
+        addNavItem("simulateur", "Simulateur m3");
         addNavItem("reservations", "Réservations");
         addNavItem("calendrier", "Calendrier");
         addNavItem("prestations", "Suivi des prestations");
+        addNavItem("notifications", "Notifications");
 
         addSection("GESTION");
         addNavItem("clients", "Clients");
         addNavItem("transporteurs", "Transporteurs");
         addNavItem("vehicules", "Véhicules");
         addNavItem("manutentionnaires", "Manutentionnaires");
+        addNavItem("affectations", "Affectations");
+        addNavItem("maintenance", "Maintenance flotte");
 
         addSection("FINANCES");
         addNavItem("devis", "Devis");
+        addNavItem("tarifs", "Tarifs & Détails");
         addNavItem("paiements", "Paiements");
+        addNavItem("depenses", "Dépenses");
         addNavItem("reclamations", "Réclamations");
         addNavItem("stats", "Statistiques");
 
         if (SessionManager.canAccessModule("utilisateurs")) {
             addSection("ADMINISTRATION");
             addNavItem("utilisateurs", "Utilisateurs");
+            addNavItem("audit", "Journal d'audit");
             addNavItem("parametres", "Paramètres");
         }
+        addSection("COMPTE");
+        addNavItem("profil", "Mon profil");
     }
 
     private void addSection(String title) {
@@ -527,7 +561,20 @@ public class MainLayoutController {
         btn.setGraphicTextGap(12);
         btn.setOnAction(e -> navigateTo(key));
         navButtons.put(key, btn);
-        navMenuBox.getChildren().add(btn);
+
+        if ("notifications".equals(key)) {
+            sidebarNotifPill = new Label("0");
+            sidebarNotifPill.setMouseTransparent(true);
+            sidebarNotifPill.setStyle("-fx-background-color: #DC2626; -fx-text-fill: #FFFFFF; -fx-font-size: 10px;"
+                    + "-fx-font-weight: bold; -fx-padding: 1 7 1 7; -fx-background-radius: 999;");
+            StackPane wrap = new StackPane(btn, sidebarNotifPill);
+            StackPane.setAlignment(sidebarNotifPill, Pos.CENTER_RIGHT);
+            StackPane.setMargin(sidebarNotifPill, new Insets(0, 12, 0, 0));
+            navMenuBox.getChildren().add(wrap);
+            if (refreshNotifBadge != null) refreshNotifBadge.run();
+        } else {
+            navMenuBox.getChildren().add(btn);
+        }
     }
 
     public void navigateTo(String moduleKey) {
@@ -606,6 +653,38 @@ public class MainLayoutController {
                 setHeader("Paramètres de l'application", "Administration / Paramètres");
                 view = ModuleViews.buildParametresView();
                 break;
+            case "affectations":
+                setHeader("Affectations d'équipes", "Gestion / Affectations");
+                view = ModuleViews.buildAffectationsView();
+                break;
+            case "maintenance":
+                setHeader("Maintenance de la flotte", "Gestion / Maintenance flotte");
+                view = ModuleViews.buildMaintenanceView();
+                break;
+            case "simulateur":
+                setHeader("Simulateur m3 & Devis", "Principal / Simulateur m3");
+                view = ModuleViews.buildSimulateurView();
+                break;
+            case "tarifs":
+                setHeader("Catalogue Tarifs & Détails devis", "Finances / Tarifs & Détails");
+                view = ModuleViews.buildTarifsView();
+                break;
+            case "depenses":
+                setHeader("Gestion des dépenses", "Finances / Dépenses");
+                view = ModuleViews.buildDepensesView();
+                break;
+            case "notifications":
+                setHeader("Centre de notifications", "Principal / Notifications");
+                view = ModuleViews.buildNotificationsPageView();
+                break;
+            case "audit":
+                setHeader("Journal d'audit (RG14)", "Administration / Journal d'audit");
+                view = ModuleViews.buildAuditLogView();
+                break;
+            case "profil":
+                setHeader("Mon Profil & Sécurité", "Compte / Mon profil");
+                view = ModuleViews.buildProfilView();
+                break;
             default:
                 setHeader("Tableau de bord", "Principal / Tableau de bord");
                 view = loadFxml("/fxml/dashboard.fxml");
@@ -624,9 +703,9 @@ public class MainLayoutController {
         contentContainer.getStyleClass().removeAll(
                 "content-bg-principal", "content-bg-gestion", "content-bg-finances", "content-bg-admin");
         String bgClass = switch (moduleKey) {
-            case "clients", "transporteurs", "vehicules", "manutentionnaires" -> "content-bg-gestion";
-            case "devis", "paiements", "reclamations", "stats" -> "content-bg-finances";
-            case "utilisateurs", "roles", "parametres" -> "content-bg-admin";
+            case "clients", "transporteurs", "vehicules", "manutentionnaires", "affectations", "maintenance" -> "content-bg-gestion";
+            case "devis", "tarifs", "paiements", "depenses", "reclamations", "stats" -> "content-bg-finances";
+            case "utilisateurs", "roles", "audit", "parametres", "profil" -> "content-bg-admin";
             default -> "content-bg-principal";
         };
         contentContainer.getStyleClass().add(bgClass);
@@ -657,9 +736,18 @@ public class MainLayoutController {
                 true
         );
         if (confirmed) {
-            activeInstance = null;
-            SessionManager.logout();
-            AlloCamionApp.showLoginView();
+            UiAnimations.playTruckSplash(
+                    "Déconnexion en cours...",
+                    "Fermeture sécurisée de votre session ALLÔCAMION",
+                    5000,
+                    true,
+                    () -> {
+                        activeInstance = null;
+                        SessionManager.logout();
+                        AlloCamionApp.showLoginView();
+                    },
+                    null
+            );
         }
     }
 }

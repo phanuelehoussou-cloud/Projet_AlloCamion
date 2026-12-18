@@ -43,6 +43,7 @@ public class AlloCamionApp extends Application {
 
         showLoginView();
         stage.centerOnScreen();
+        stage.setMaximized(true);
         stage.show();
     }
 

@@ -51,25 +51,34 @@ public final class SessionManager {
         }
         switch (moduleKey) {
             case "dashboard":
+            case "notifications":
+            case "profil":
                 return true;
             case "clients":
             case "demandes":
             case "devis":
             case "reclamations":
+            case "simulateur":
                 return ROLE_GESTION.equals(role);
             case "transporteurs":
             case "vehicules":
             case "manutentionnaires":
+            case "affectations":
+            case "maintenance":
                 return ROLE_LOGISTIQUE.equals(role);
             case "reservations":
             case "calendrier":
             case "prestations":
                 return ROLE_GESTION.equals(role) || ROLE_LOGISTIQUE.equals(role);
+            case "tarifs":
+                return ROLE_GESTION.equals(role) || ROLE_FINANCIER.equals(role);
             case "paiements":
+            case "depenses":
                 return ROLE_FINANCIER.equals(role);
             case "stats":
                 return ROLE_FINANCIER.equals(role) || ROLE_GESTION.equals(role) || ROLE_LOGISTIQUE.equals(role);
             case "utilisateurs":
+            case "audit":
             case "parametres":
                 return false;
             default:

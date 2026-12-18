@@ -486,10 +486,17 @@ final class LogisticsViews {
                     ValidationUtil.exigerDateApres(debut, fin);
 
                     int id = store.nextId();
+                    String refRes = String.format("RES-2026-%03d", id);
                     store.getReservations().add(new Reservation(
-                            id, String.format("RES-2026-%03d", id), demCb.getValue().getId(),
+                            id, refRes, demCb.getValue().getId(),
                             debut, fin, Reservation.StatutReservation.EN_ATTENTE, LocalDateTime.now()));
                     updateCount.run();
+                    javafx.application.Platform.runLater(() -> UiAnimations.playJugglingBoxesSplash(
+                            "Programmation de la réservation",
+                            refRes + " - Planification du créneau en cours...",
+                            5000,
+                            null
+                    ));
                     return null;
                 } catch (ValidationException ex) {
                     return ex.getMessage();
@@ -540,6 +547,7 @@ final class LogisticsViews {
 
         HBox navGroup = new HBox(6, prevBtn, todayBtn, nextBtn);
         navGroup.setAlignment(Pos.CENTER_LEFT);
+        ModuleViews.keepFullWidth(monthTitle, monthCountBadge);
 
         // Légende claire par statut (Planifiée, En cours, Terminée, Annulée)
         HBox legend = new HBox(8,
@@ -548,12 +556,14 @@ final class LogisticsViews {
                 ModuleViews.statusPill("TERMINEE"),
                 ModuleViews.statusPill("ANNULEE")
         );
-        legend.setAlignment(Pos.CENTER_RIGHT);
+        legend.setAlignment(Pos.CENTER_LEFT);
 
         Region topSpacer = new Region();
         HBox.setHgrow(topSpacer, Priority.ALWAYS);
-        HBox topBar = new HBox(12, navGroup, monthTitle, monthCountBadge, topSpacer, legend);
-        topBar.setAlignment(Pos.CENTER_LEFT);
+        HBox headerLine = new HBox(12, navGroup, monthTitle, topSpacer, monthCountBadge);
+        headerLine.setAlignment(Pos.CENTER_LEFT);
+
+        VBox topBar = new VBox(8, headerLine, legend);
 
         GridPane grid = new GridPane();
         grid.setStyle("-fx-background-color: #E6F0ED; -fx-background-radius: 12; -fx-border-color: #DCECE8; -fx-border-radius: 12;");
@@ -942,10 +952,17 @@ final class LogisticsViews {
                 if (clientCb.getValue() == null) return "Veuillez sélectionner un client.";
                 if (vehCb.getValue() == null) return "Veuillez sélectionner un véhicule disponible.";
                 int idRes = store.getReservations().isEmpty() ? 1 : store.getReservations().get(0).getId();
+                String clName = store.getClientNameById(clientCb.getValue().getId());
                 store.getPrestations().add(new Prestation(
                         store.nextId(), clientCb.getValue().getId(), idRes, vehCb.getValue().getId(),
                         LocalDateTime.now(), null, Prestation.EtatPrestation.PLANIFIEE, obsF.getText().trim()));
                 rebuild[0].run();
+                javafx.application.Platform.runLater(() -> UiAnimations.playJugglingBoxesSplash(
+                        "Programmation de la prestation",
+                        clName + " - Préparation des cartons et de l'équipe...",
+                        5000,
+                        null
+                ));
                 return null;
             });
         });

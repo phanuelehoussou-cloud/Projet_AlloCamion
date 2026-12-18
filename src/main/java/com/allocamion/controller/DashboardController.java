@@ -284,6 +284,7 @@ public class DashboardController {
         Label val = new Label(value);
         val.getStyleClass().add("kpi-value");
         if (value.length() > 10) val.setStyle("-fx-font-size: 20px;");
+        UiAnimations.animateKpiText(val, value, 680);
 
         Label h = new Label(hint);
         h.getStyleClass().add("kpi-hint");

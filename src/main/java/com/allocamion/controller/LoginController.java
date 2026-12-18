@@ -112,7 +112,13 @@ public class LoginController {
         user.setDerniereConnexion(LocalDateTime.now());
         Role role = store.findRoleById(user.getIdRole());
         SessionManager.login(user, role);
-        AlloCamionApp.showMainView();
+        UiAnimations.playTruckSplash(
+                "Bienvenue " + user.getPrenom() + " !",
+                "Chargement de votre espace ALLÔCAMION...",
+                5000,
+                AlloCamionApp::showMainView,
+                null
+        );
     }
 
     @FXML private void fillAdmin() { fillDemo("admin", btnRoleAdmin); }
@@ -152,6 +158,6 @@ public class LoginController {
         errorLabel.setText(message);
         errorLabel.setVisible(true);
         errorLabel.setManaged(true);
-        UiAnimations.shake(loginCard);
+        UiAnimations.playLoginDeniedBrake(message, () -> UiAnimations.shake(loginCard));
     }
 }

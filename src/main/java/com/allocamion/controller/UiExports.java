@@ -87,37 +87,57 @@ public final class UiExports {
             return;
         }
 
-        try {
-            File tmpHtml = File.createTempFile("allocamion_doc_", ".html");
-            tmpHtml.deleteOnExit();
-            Files.writeString(tmpHtml.toPath(), htmlContent, StandardCharsets.UTF_8);
+        // Lance la génération PDF en arrière-plan pendant la transition camion de 3 secondes
+        final String[] errorHolder = new String[1];
+        Thread worker = new Thread(() -> {
+            try {
+                File tmpHtml = File.createTempFile("allocamion_doc_", ".html");
+                tmpHtml.deleteOnExit();
+                Files.writeString(tmpHtml.toPath(), htmlContent, StandardCharsets.UTF_8);
 
-            File tmpProfile = Files.createTempDirectory("allocamion_pdf_profile_").toFile();
-            tmpProfile.deleteOnExit();
+                File tmpProfile = Files.createTempDirectory("allocamion_pdf_profile_").toFile();
+                tmpProfile.deleteOnExit();
 
-            ProcessBuilder pb = new ProcessBuilder(
-                    browser,
-                    "--headless=new",
-                    "--disable-gpu",
-                    "--no-first-run",
-                    "--no-pdf-header-footer",
-                    "--user-data-dir=" + tmpProfile.getAbsolutePath(),
-                    "--print-to-pdf=" + targetPdf.getAbsolutePath(),
-                    tmpHtml.toURI().toString()
-            );
-            pb.redirectErrorStream(true);
-            Process proc = pb.start();
-            proc.waitFor();
-
-            if (targetPdf.exists() && targetPdf.length() > 0) {
-                UiDialogs.info("PDF généré avec succès",
-                        "Le document PDF officiel a été enregistré :\n" + targetPdf.getAbsolutePath());
-            } else {
-                UiDialogs.error("Erreur PDF", "La génération du PDF n'a pas abouti.");
+                ProcessBuilder pb = new ProcessBuilder(
+                        browser,
+                        "--headless=new",
+                        "--disable-gpu",
+                        "--no-first-run",
+                        "--no-pdf-header-footer",
+                        "--user-data-dir=" + tmpProfile.getAbsolutePath(),
+                        "--print-to-pdf=" + targetPdf.getAbsolutePath(),
+                        tmpHtml.toURI().toString()
+                );
+                pb.redirectErrorStream(true);
+                Process proc = pb.start();
+                proc.waitFor();
+            } catch (Exception ex) {
+                errorHolder[0] = ex.getMessage();
             }
-        } catch (Exception ex) {
-            UiDialogs.error("Erreur PDF", "Impossible de générer le PDF : " + ex.getMessage());
-        }
+        });
+        worker.setDaemon(true);
+        worker.start();
+
+        UiAnimations.playTruckSplash(
+                "Génération du PDF officiel",
+                "Mise en page du document ALLÔCAMION en cours...",
+                5000,
+                () -> {
+                    try {
+                        worker.join(4000);
+                    } catch (InterruptedException ignored) {
+                        Thread.currentThread().interrupt();
+                    }
+                    if (errorHolder[0] != null) {
+                        UiDialogs.error("Erreur PDF", "Impossible de générer le PDF : " + errorHolder[0]);
+                    } else if (targetPdf.exists() && targetPdf.length() > 0) {
+                        UiDialogs.info("PDF généré avec succès",
+                                "Le document PDF officiel a été enregistré :\n" + targetPdf.getAbsolutePath());
+                    } else {
+                        UiDialogs.error("Erreur PDF", "La génération du PDF n'a pas abouti.");
+                    }
+                }
+        );
     }
 
     private static String findHeadlessBrowser() {

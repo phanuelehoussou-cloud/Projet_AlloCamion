@@ -63,16 +63,40 @@ final class CommercialViews {
         TableView<Client> table = ModuleViews.styledTable();
         table.setItems(filtered);
         TableColumn<Client, String> colType = ModuleViews.statusCol("Type", c -> c.getTypeClient() != null ? c.getTypeClient().name() : "-");
-        colType.setMinWidth(105); colType.setPrefWidth(114); colType.setMaxWidth(130);
+        colType.setMinWidth(100); colType.setPrefWidth(110); colType.setMaxWidth(125);
+
+        TableColumn<Client, String> colContact = new TableColumn<>("CONTACT");
+        colContact.setMinWidth(150); colContact.setPrefWidth(185);
+        colContact.setCellValueFactory(data -> new javafx.beans.property.SimpleStringProperty(
+                data.getValue().getTelephone() != null ? data.getValue().getTelephone() : ""));
+        colContact.setCellFactory(tc -> new TableCell<>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || getTableRow() == null || getTableRow().getItem() == null) {
+                    setGraphic(null);
+                    setText(null);
+                } else {
+                    Client c = getTableRow().getItem();
+                    Label telLbl = new Label(c.getTelephone() != null ? c.getTelephone() : "-");
+                    telLbl.setStyle("-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #0F172A;");
+                    Label mailLbl = new Label(c.getEmail() != null ? c.getEmail() : "-");
+                    mailLbl.setStyle("-fx-font-size: 11px; -fx-text-fill: #64748B;");
+                    VBox box = new VBox(1, telLbl, mailLbl);
+                    box.setAlignment(Pos.CENTER_LEFT);
+                    setText(null);
+                    setGraphic(box);
+                }
+            }
+        });
 
         table.getColumns().addAll(
-                ModuleViews.col("ID", c -> String.format("CLI-%04d", c.getId()), 84, 90, 102),
-                ModuleViews.col("Client", c -> (c.getNom() + (c.getPrenom() != null && !c.getPrenom().isBlank() ? " " + c.getPrenom() : "")).trim(), 145, 175, 0),
+                ModuleViews.col("ID", c -> String.format("CLI-%04d", c.getId()), 76, 84, 94),
+                ModuleViews.col("Client", c -> (c.getNom() + (c.getPrenom() != null && !c.getPrenom().isBlank() ? " " + c.getPrenom() : "")).trim(), 125, 165, 0),
                 colType,
-                ModuleViews.col("Téléphone", Client::getTelephone, 96, 105, 118),
-                ModuleViews.col("Email", Client::getEmail, 145, 175, 0),
-                ModuleViews.col("Adresse", Client::getAdresse, 150, 195, 0),
-                ModuleViews.col("Inscription", c -> ModuleViews.formatDate(c.getDateInscription()), 104, 110, 122)
+                colContact,
+                ModuleViews.col("Adresse", Client::getAdresse, 130, 185, 0),
+                ModuleViews.col("Inscription", c -> ModuleViews.formatDate(c.getDateInscription()), 96, 102, 114)
         );
         VBox.setVgrow(table, Priority.ALWAYS);
 
@@ -539,6 +563,8 @@ final class CommercialViews {
             Devis sel = table.getSelectionModel().getSelectedItem();
             if (sel == null) return;
             sel.setStatut(Devis.StatutDevis.ACCEPTE);
+            UiAnimations.playStampCelebration("DEVIS ACCEPTÉ ✓",
+                    sel.getReference() + " - " + store.getClientNameById(sel.getIdClient()));
             table.refresh();
             applyFilter.run();
         });
