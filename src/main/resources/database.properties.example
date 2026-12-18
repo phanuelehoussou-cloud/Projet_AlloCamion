@@ -1,0 +1,4 @@
+# Copier ce fichier vers database.properties et renseigner vos identifiants locaux
+db.url=jdbc:postgresql://localhost:5432/allocamion
+db.user=postgres
+db.password=VOTRE_MOT_DE_PASSE

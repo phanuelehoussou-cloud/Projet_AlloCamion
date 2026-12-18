@@ -118,7 +118,12 @@ public class PrestationService {
 
         if (nouvelEtat == EtatPrestation.TERMINEE && actuelle.getDateFin() == null) {
             actuelle.setEtat(EtatPrestation.TERMINEE);
-            actuelle.setDateFin(LocalDateTime.now());
+            LocalDateTime maintenant = LocalDateTime.now();
+            if (actuelle.getDateDebut() != null && maintenant.isBefore(actuelle.getDateDebut())) {
+                actuelle.setDateFin(actuelle.getDateDebut());
+            } else {
+                actuelle.setDateFin(maintenant);
+            }
             prestationDAO.modifier(actuelle);
         } else {
             prestationDAO.modifierEtat(id, nouvelEtat);
