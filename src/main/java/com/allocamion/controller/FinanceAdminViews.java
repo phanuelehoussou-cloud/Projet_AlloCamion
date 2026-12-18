@@ -109,6 +109,7 @@ final class FinanceAdminViews {
             partialLbl.setText(partiels > 0 ? (partiels + " règlement(s) partiel(s)") : "Tous soldés ✓");
         };
         modeFilter.valueProperty().addListener((o, ov, nv) -> applyFilter.run());
+        store.getPaiements().addListener((javafx.collections.ListChangeListener<Paiement>) c -> applyFilter.run());
         applyFilter.run();
 
         TableView<Paiement> table = ModuleViews.styledTable();
@@ -1025,7 +1026,11 @@ final class FinanceAdminViews {
 
         String initNom = getParam(store, "ENTREPRISE_NOM", "ALLÔCAMION CI");
         String initTel = getParam(store, "TELEPHONE_SUPPORT", "+225 27 22 00 11 22");
+        String initEmail = getParam(store, "ENTREPRISE_EMAIL", "contact@allocamion.ci");
+        String initAdr = getParam(store, "ENTREPRISE_ADRESSE", "Abidjan, Cocody Riviera 3, Côte d'Ivoire");
+        String initRccm = getParam(store, "ENTREPRISE_RCCM", "CI-ABJ-2026-B-04812");
         String initDevise = getParam(store, "DEVISE", "FCFA");
+        String initTva = getParam(store, "TAUX_TVA", "18");
         String initValid = getParam(store, "VALIDITE_DEVIS_JOURS", "15");
 
         GridPane form = new GridPane();
@@ -1037,11 +1042,11 @@ final class FinanceAdminViews {
 
         TextField nomF = new TextField(initNom);
         TextField telF = new TextField(initTel);
-        TextField emailF = new TextField("contact@allocamion.ci");
-        TextField adrF = new TextField("Abidjan, Cocody Riviera 3, Côte d'Ivoire");
-        TextField rccmF = new TextField("CI-ABJ-2026-B-04812");
+        TextField emailF = new TextField(initEmail);
+        TextField adrF = new TextField(initAdr);
+        TextField rccmF = new TextField(initRccm);
         TextField deviseF = new TextField(initDevise);
-        TextField tvaF = new TextField("18");
+        TextField tvaF = new TextField(initTva);
         TextField validF = new TextField(initValid);
 
         form.add(labeledField("Nom commercial *", nomF), 0, 0);
@@ -1066,11 +1071,15 @@ final class FinanceAdminViews {
                 ValidationUtil.exigerEmail(emailF.getText());
                 setParam(store, "ENTREPRISE_NOM", nomF.getText().trim());
                 setParam(store, "TELEPHONE_SUPPORT", telF.getText().trim());
+                setParam(store, "ENTREPRISE_EMAIL", emailF.getText().trim());
+                setParam(store, "ENTREPRISE_ADRESSE", adrF.getText().trim());
+                setParam(store, "ENTREPRISE_RCCM", rccmF.getText().trim());
                 setParam(store, "DEVISE", deviseF.getText().trim());
+                setParam(store, "TAUX_TVA", tvaF.getText().trim());
                 setParam(store, "VALIDITE_DEVIS_JOURS", validF.getText().trim());
-                savedStatus.setText("✓ Enregistré à " + java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss")));
-                UiDialogs.info("Paramètres enregistrés", "Les paramètres professionnels de l'entreprise ont été mis à jour.");
-            } catch (ValidationException ex) {
+                savedStatus.setText("✓ Synchronisé en PostgreSQL à " + java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss")));
+                UiDialogs.info("Paramètres enregistrés", "Tous les paramètres professionnels de l'entreprise ont été sauvegardés dans PostgreSQL.");
+            } catch (RuntimeException ex) {
                 UiDialogs.error("Validation", ex.getMessage());
             }
         });
@@ -1090,28 +1099,45 @@ final class FinanceAdminViews {
         Label secTitle = new Label("Politique de sécurité & Règles de gestion");
         secTitle.getStyleClass().add("section-title");
 
+        CheckBox cbAutoLogout = new CheckBox(); cbAutoLogout.setSelected(Boolean.parseBoolean(getParam(store, "SEC_AUTO_LOGOUT", "true")));
+        CheckBox cbConfirmDel = new CheckBox(); cbConfirmDel.setSelected(Boolean.parseBoolean(getParam(store, "SEC_CONFIRM_DELETE", "true")));
+        CheckBox cbLockFin = new CheckBox(); cbLockFin.setSelected(Boolean.parseBoolean(getParam(store, "SEC_LOCK_FINANCE", "true")));
+        CheckBox cbBlockVeh = new CheckBox(); cbBlockVeh.setSelected(Boolean.parseBoolean(getParam(store, "SEC_BLOCK_VEHICULE", "true")));
+        CheckBox cbLockPres = new CheckBox(); cbLockPres.setSelected(Boolean.parseBoolean(getParam(store, "SEC_LOCK_PRESTATION", "true")));
+
         VBox rulesBox = new VBox(10,
-                proToggleRow("Déconnexion automatique après inactivité (30 min)", "Protège la session sur les postes partagés.", true),
-                proToggleRow("Confirmation obligatoire avant suppression (RG13)", "Empêche toute suppression accidentelle de dossier.", true),
-                proToggleRow("Protection des écritures financières (RG14)", "Verrouille l'historique des paiements et reçus.", true),
-                proToggleRow("Blocage des véhicules indisponibles (RG05)", "Empêche l'affectation d'un véhicule en panne ou à réviser.", true),
-                proToggleRow("Verrouillage des prestations clôturées (RG11)", "Une prestation terminée ne peut plus repasser en cours.", true)
+                proToggleRow(cbAutoLogout, "Déconnexion automatique après inactivité (30 min)", "Protège la session sur les postes partagés."),
+                proToggleRow(cbConfirmDel, "Confirmation obligatoire avant suppression (RG13)", "Empêche toute suppression accidentelle de dossier."),
+                proToggleRow(cbLockFin, "Protection des écritures financières (RG14)", "Verrouille l'historique des paiements et reçus."),
+                proToggleRow(cbBlockVeh, "Blocage des véhicules indisponibles (RG05)", "Empêche l'affectation d'un véhicule en panne ou à réviser."),
+                proToggleRow(cbLockPres, "Verrouillage des prestations clôturées (RG11)", "Une prestation terminée ne peut plus repasser en cours.")
         );
 
         Button saveSecBtn = new Button("Appliquer la politique de sécurité");
         saveSecBtn.getStyleClass().add("btn-primary");
         saveSecBtn.setGraphic(UiIcons.whiteIcon("roles"));
         saveSecBtn.setGraphicTextGap(8);
-        saveSecBtn.setOnAction(e -> UiDialogs.info("Sécurité mise à jour", "La politique de sécurité professionnelle est active."));
+        saveSecBtn.setOnAction(e -> {
+            try {
+                setParam(store, "SEC_AUTO_LOGOUT", String.valueOf(cbAutoLogout.isSelected()));
+                setParam(store, "SEC_CONFIRM_DELETE", String.valueOf(cbConfirmDel.isSelected()));
+                setParam(store, "SEC_LOCK_FINANCE", String.valueOf(cbLockFin.isSelected()));
+                setParam(store, "SEC_BLOCK_VEHICULE", String.valueOf(cbBlockVeh.isSelected()));
+                setParam(store, "SEC_LOCK_PRESTATION", String.valueOf(cbLockPres.isSelected()));
+                UiDialogs.info("Sécurité mise à jour", "La politique de sécurité a été enregistrée dans PostgreSQL.");
+            } catch (RuntimeException ex) {
+                UiDialogs.error("Erreur", ex.getMessage());
+            }
+        });
 
         secCard.getChildren().addAll(secTitle, new Separator(), rulesBox, new Separator(), saveSecBtn);
 
-        // --- Onglet 3 : Système & Sauvegarde ---
+        // --- Onglet 3 : Système, Synchronisation & Base neuve ---
         VBox sysCard = new VBox(14);
         sysCard.getStyleClass().add("card");
         sysCard.setPadding(new Insets(20));
 
-        Label sysTitle = new Label("État du système & Sauvegarde");
+        Label sysTitle = new Label("État du système, Synchronisation & Réinitialisation");
         sysTitle.getStyleClass().add("section-title");
 
         HBox sysMetrics = new HBox(12,
@@ -1123,27 +1149,73 @@ final class FinanceAdminViews {
         sysMetrics.getChildren().forEach(n -> HBox.setHgrow(n, Priority.ALWAYS));
 
         String dbStatus = store.isPostgresConnected()
-                ? "Connecté à PostgreSQL (" + store.getDatabaseUrl() + ")"
+                ? "Connecté à PostgreSQL (" + store.getDatabaseUrl() + ") · Pool actif"
                 : "Hors ligne : " + store.getConnectionError();
         Label envInfo = new Label("Base de données : " + dbStatus
-                + "\nEnvironnement actuel : JavaFX 17 + JDBC PostgreSQL (18 tables)"
-                + "\nEncodage : UTF-8 · Fuseau : Africa/Abidjan (GMT)");
+                + "\nSynchronisation : Automatique toutes les 15 s (dernière : " + store.lastSyncTimeProperty().get() + ")"
+                + "\nEnvironnement actuel : JavaFX 17 + JDBC PostgreSQL (18 tables) · Encodage UTF-8");
         envInfo.setStyle("-fx-font-size: 12.5px; -fx-text-fill: #475569; -fx-background-color: #F8FBFA; -fx-border-color: #E2ECE9; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 12 14 12 14;");
         envInfo.setMaxWidth(Double.MAX_VALUE);
 
-        Button exportBackupBtn = new Button("Exporter une sauvegarde CSV des paramètres");
+        Button syncNowBtn = new Button("↻ Synchroniser maintenant");
+        syncNowBtn.getStyleClass().add("btn-primary");
+        syncNowBtn.setOnAction(e -> store.syncAsync(
+                () -> {
+                    UiAnimations.showToast("Synchronisation terminée", "Base PostgreSQL à jour (" + store.lastSyncTimeProperty().get() + ").", true);
+                    MainLayoutController.goTo("parametres");
+                },
+                err -> UiDialogs.error("Synchronisation impossible", err)
+        ));
+
+        Button exportBackupBtn = new Button("Exporter paramètres CSV");
         exportBackupBtn.getStyleClass().add("btn-secondary");
         exportBackupBtn.setGraphic(UiIcons.coloredIcon("download", "#17524E"));
         exportBackupBtn.setGraphicTextGap(8);
         exportBackupBtn.setOnAction(e -> {
             java.util.List<java.util.List<String>> rows = store.getParametres().stream()
-                    .map(p -> java.util.List.of(p.getCle(), p.getValeur(), p.getDescription()))
+                    .filter(p -> p.getCle() != null && !p.getCle().startsWith("SYS_"))
+                    .map(p -> java.util.List.of(p.getCle(), p.getValeur() != null ? p.getValeur() : "", p.getDescription() != null ? p.getDescription() : ""))
                     .toList();
             UiExports.exportCsv("parametres_allocamion.csv",
                     java.util.List.of("Clé", "Valeur", "Description"), rows);
         });
 
-        sysCard.getChildren().addAll(sysTitle, new Separator(), sysMetrics, envInfo, exportBackupBtn);
+        Button loadDemoBtn = new Button("Charger jeu de démonstration");
+        loadDemoBtn.getStyleClass().add("btn-secondary");
+        loadDemoBtn.setOnAction(e -> {
+            if (UiDialogs.confirm("Charger les données de démonstration ?",
+                    "Les tables opérationnelles seront remplacées par un jeu de démonstration réaliste (Abidjan). Les comptes utilisateurs et paramètres sont conservés.",
+                    "Charger la démo", "Annuler", "dashboard", false)) {
+                try {
+                    store.chargerJeuDeDemonstration();
+                    UiAnimations.showToast("Jeu de démo chargé", "Données de démonstration enregistrées dans PostgreSQL.", true);
+                    MainLayoutController.goTo("dashboard");
+                } catch (RuntimeException ex) {
+                    UiDialogs.error("Erreur", ex.getMessage());
+                }
+            }
+        });
+
+        Button resetFreshBtn = new Button("Base neuve (vider données métier)");
+        resetFreshBtn.getStyleClass().add("btn-danger");
+        resetFreshBtn.setOnAction(e -> {
+            if (UiDialogs.confirm("Remettre la base à neuf ?",
+                    "Toutes les données métier (clients, demandes, devis, réservations, prestations, paiements, flotte, notifications) seront supprimées de PostgreSQL.\nVos comptes utilisateurs, rôles, paramètres et tarifs catalogue seront conservés.",
+                    "Remettre à neuf", "Annuler", "reclamations", true)) {
+                try {
+                    store.reinitialiserBaseNeuve();
+                    UiAnimations.showToast("Base remise à neuf", "PostgreSQL est prêt pour une utilisation vierge.", true);
+                    MainLayoutController.goTo("dashboard");
+                } catch (RuntimeException ex) {
+                    UiDialogs.error("Erreur", ex.getMessage());
+                }
+            }
+        });
+
+        ModuleViews.keepFullWidth(syncNowBtn, exportBackupBtn, loadDemoBtn, resetFreshBtn);
+        FlowPane sysActions = new FlowPane(10, 10, syncNowBtn, exportBackupBtn, loadDemoBtn, resetFreshBtn);
+
+        sysCard.getChildren().addAll(sysTitle, new Separator(), sysMetrics, envInfo, sysActions);
 
         ScrollPane sp1 = new ScrollPane(entCard); sp1.setFitToWidth(true);
         ScrollPane sp2 = new ScrollPane(secCard); sp2.setFitToWidth(true);
@@ -1164,9 +1236,7 @@ final class FinanceAdminViews {
         return new VBox(5, lbl, field);
     }
 
-    private static HBox proToggleRow(String title, String subtitle, boolean selected) {
-        CheckBox cb = new CheckBox();
-        cb.setSelected(selected);
+    private static HBox proToggleRow(CheckBox cb, String title, String subtitle) {
         Label t = new Label(title);
         t.setStyle("-fx-font-weight: bold; -fx-font-size: 12.5px; -fx-text-fill: #0F172A;");
         Label s = new Label(subtitle);

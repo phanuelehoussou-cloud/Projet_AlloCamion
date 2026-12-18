@@ -42,6 +42,7 @@ public class MainLayoutController {
     @FXML private StackPane searchContainer;
     @FXML private StackPane searchIconSlot;
     @FXML private TextField globalSearchField;
+    @FXML private Button syncStatusBtn;
     @FXML private StackPane notifContainer;
     @FXML private Button notifBtn;
     @FXML private Label notifBadge;
@@ -62,6 +63,10 @@ public class MainLayoutController {
     private boolean sidebarManuallyToggled = false;
     private boolean sidebarVisibleState = true;
     private boolean firstNavigation = true;
+    private String activeModuleKey = "dashboard";
+    private javafx.beans.value.ChangeListener<MockDataStore.SyncState> syncStateListener;
+    private javafx.beans.value.ChangeListener<String> syncTimeListener;
+    private javafx.beans.value.ChangeListener<Number> syncVersionListener;
 
     public static void goTo(String moduleKey) {
         if (activeInstance != null && SessionManager.canAccessModule(moduleKey)) {
@@ -97,6 +102,7 @@ public class MainLayoutController {
         setupGlobalSearch();
         setupNotifications();
         setupUserProfileMenu();
+        setupLiveSync();
         buildNavigationMenu();
 
         if (logoutBtn != null) {
@@ -313,7 +319,82 @@ public class MainLayoutController {
                 }
             }
         }
+        for (Notification n : store.getNotifications()) {
+            if (!n.isLue()) {
+                String id = "NOTIF-" + n.getId();
+                if (!dismissedNotifIds.contains(id)) {
+                    list.add(new NotifEntry(id,
+                            n.getTitre(),
+                            n.getMessage(),
+                            "bell", "#17524E", "notifications"));
+                }
+            }
+        }
         return list;
+    }
+
+    private void setupLiveSync() {
+        MockDataStore store = MockDataStore.getInstance();
+        Runnable updateSyncButton = () -> {
+            if (syncStatusBtn == null) return;
+            MockDataStore.SyncState state = store.syncStateProperty().get();
+            String ts = store.lastSyncTimeProperty().get();
+            if (state == MockDataStore.SyncState.SYNCING) {
+                syncStatusBtn.setText("⟳ Synchro...");
+                syncStatusBtn.setStyle("-fx-font-size: 11px; -fx-padding: 6 11 6 11; -fx-background-radius: 999; "
+                        + "-fx-border-radius: 999; -fx-background-color: #FEF3C7; -fx-border-color: #F59E0B; "
+                        + "-fx-text-fill: #92400E; -fx-font-weight: bold;");
+                syncStatusBtn.setTooltip(new Tooltip("Synchronisation PostgreSQL en cours..."));
+            } else if (state == MockDataStore.SyncState.CONNECTED) {
+                syncStatusBtn.setText("● Synchro " + ts + " ↻");
+                syncStatusBtn.setStyle("-fx-font-size: 11px; -fx-padding: 6 11 6 11; -fx-background-radius: 999; "
+                        + "-fx-border-radius: 999; -fx-background-color: #ECFDF5; -fx-border-color: #6EE7B7; "
+                        + "-fx-text-fill: #065F46; -fx-font-weight: bold;");
+                syncStatusBtn.setTooltip(new Tooltip("Connecté à PostgreSQL (" + store.getDatabaseUrl()
+                        + ")\nDernière synchro : " + ts + "\nCliquez pour synchroniser immédiatement (synchro auto toutes les 15s)"));
+            } else {
+                syncStatusBtn.setText("● Hors ligne ↻");
+                syncStatusBtn.setStyle("-fx-font-size: 11px; -fx-padding: 6 11 6 11; -fx-background-radius: 999; "
+                        + "-fx-border-radius: 999; -fx-background-color: #FEF2F2; -fx-border-color: #FCA5A5; "
+                        + "-fx-text-fill: #991B1B; -fx-font-weight: bold;");
+                syncStatusBtn.setTooltip(new Tooltip("PostgreSQL hors ligne : "
+                        + (store.getConnectionError() != null ? store.getConnectionError() : "cliquez pour reconnecter")));
+            }
+            ModuleViews.keepFullWidth(syncStatusBtn);
+        };
+
+        syncStateListener = (obs, o, n) -> updateSyncButton.run();
+        syncTimeListener = (obs, o, n) -> updateSyncButton.run();
+        syncVersionListener = (obs, o, n) -> {
+            if (refreshNotifBadge != null) {
+                refreshNotifBadge.run();
+            }
+        };
+        store.syncStateProperty().addListener(syncStateListener);
+        store.lastSyncTimeProperty().addListener(syncTimeListener);
+        store.syncVersionProperty().addListener(syncVersionListener);
+        updateSyncButton.run();
+
+        store.startAutoSync(15);
+    }
+
+    @FXML
+    private void handleManualSync() {
+        MockDataStore store = MockDataStore.getInstance();
+        store.syncAsync(
+                () -> {
+                    if ("dashboard".equals(activeModuleKey) || "stats".equals(activeModuleKey)) {
+                        navigateTo(activeModuleKey);
+                    }
+                    if (refreshNotifBadge != null) {
+                        refreshNotifBadge.run();
+                    }
+                    UiAnimations.showToast("Base PostgreSQL synchronisée",
+                            "Toutes les données sont à jour (" + store.lastSyncTimeProperty().get() + ").", true);
+                },
+                err -> UiAnimations.showToast("Erreur de synchronisation",
+                        err != null ? err : "PostgreSQL inaccessible", false)
+        );
     }
 
     private void setupNotifications() {
@@ -578,6 +659,7 @@ public class MainLayoutController {
     }
 
     public void navigateTo(String moduleKey) {
+        this.activeModuleKey = moduleKey;
         navButtons.forEach((k, btn) -> {
             boolean isActive = k.equals(moduleKey);
             btn.getStyleClass().remove("nav-btn-active");
@@ -742,6 +824,10 @@ public class MainLayoutController {
                     5000,
                     true,
                     () -> {
+                        MockDataStore store = MockDataStore.getInstance();
+                        if (syncStateListener != null) store.syncStateProperty().removeListener(syncStateListener);
+                        if (syncTimeListener != null) store.lastSyncTimeProperty().removeListener(syncTimeListener);
+                        if (syncVersionListener != null) store.syncVersionProperty().removeListener(syncVersionListener);
                         activeInstance = null;
                         SessionManager.logout();
                         AlloCamionApp.showLoginView();

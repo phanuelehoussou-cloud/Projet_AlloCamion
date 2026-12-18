@@ -495,6 +495,7 @@ final class CommercialViews {
             acceptesLbl.setText("Devis acceptés : " + ModuleViews.formatMoney(sumAcc));
         };
         statutFilter.valueProperty().addListener((o, ov, nv) -> applyFilter.run());
+        store.getDevisList().addListener((javafx.collections.ListChangeListener<Devis>) c -> applyFilter.run());
         applyFilter.run();
 
         TableView<Devis> table = ModuleViews.styledTable();

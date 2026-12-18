@@ -60,6 +60,7 @@ final class LogisticsViews {
             missionVal.setText(String.valueOf(Math.max(0, total - dispo - enPanne)));
             panneVal.setText(String.valueOf(enPanne));
         };
+        store.getVehicules().addListener((javafx.collections.ListChangeListener<Vehicule>) c -> refreshKpis.run());
         refreshKpis.run();
 
         VBox card = new VBox(12);
@@ -188,6 +189,7 @@ final class LogisticsViews {
         Label countBadge = new Label();
         countBadge.getStyleClass().add("pill-info");
         Runnable updateCount = () -> countBadge.setText(store.getTransporteurs().size() + " transporteurs");
+        store.getTransporteurs().addListener((javafx.collections.ListChangeListener<Transporteur>) c -> updateCount.run());
         updateCount.run();
 
         Button addBtn = new Button("+ Nouveau");
@@ -325,6 +327,7 @@ final class LogisticsViews {
         Label countBadge = new Label();
         countBadge.getStyleClass().add("pill-info");
         Runnable updateCount = () -> countBadge.setText(store.getManutentionnaires().size() + " agents");
+        store.getManutentionnaires().addListener((javafx.collections.ListChangeListener<Manutentionnaire>) c -> updateCount.run());
         updateCount.run();
 
         Button addBtn = new Button("+ Nouveau");
@@ -467,6 +470,7 @@ final class LogisticsViews {
         Label countBadge = new Label();
         countBadge.getStyleClass().add("pill-info");
         Runnable updateCount = () -> countBadge.setText(store.getReservations().size() + " réservations");
+        store.getReservations().addListener((javafx.collections.ListChangeListener<Reservation>) c -> updateCount.run());
         updateCount.run();
 
         Button addBtn = new Button("+ Nouvelle");
@@ -743,6 +747,8 @@ final class LogisticsViews {
         prevBtn.setOnAction(e -> { currentMonth[0] = currentMonth[0].minusMonths(1); renderMonth.run(); });
         nextBtn.setOnAction(e -> { currentMonth[0] = currentMonth[0].plusMonths(1); renderMonth.run(); });
         todayBtn.setOnAction(e -> { currentMonth[0] = YearMonth.now(); renderMonth.run(); });
+        store.getPrestations().addListener((javafx.collections.ListChangeListener<Prestation>) c -> renderMonth.run());
+        store.getReservations().addListener((javafx.collections.ListChangeListener<Reservation>) c -> renderMonth.run());
         renderMonth.run();
 
         card.getChildren().addAll(topBar, grid);
@@ -971,6 +977,7 @@ final class LogisticsViews {
         };
 
         showCancelledCb.selectedProperty().addListener((o, ov, nv) -> rebuild[0].run());
+        store.getPrestations().addListener((javafx.collections.ListChangeListener<Prestation>) c -> rebuild[0].run());
 
         addBtn.setOnAction(e -> {
             java.util.List<Vehicule> dispoVehs = store.getVehicules().stream()

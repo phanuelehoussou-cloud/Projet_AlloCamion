@@ -393,49 +393,39 @@ public final class ExtendedModuleViews {
                         store.nextId(), v.getId(), typeField.getText().trim(), descArea.getText().trim(),
                         datePicker.getValue() != null ? datePicker.getValue() : LocalDate.now(),
                         cout, st, garageField.getText().trim());
-                store.getMaintenances().add(0, rec);
-                if ("EN_COURS".equals(st)) {
-                    v.setEtat(Vehicule.EtatVehicule.A_REVISER);
-                    v.setDisponible(false);
-                    try {
-                        store.modifierVehicule(v);
-                    } catch (RuntimeException ex) {
-                        return ex.getMessage();
-                    }
+                try {
+                    store.ajouterMaintenance(rec, v);
+                    refreshKpis.run();
+                    table.refresh();
+                    return null;
+                } catch (RuntimeException ex) {
+                    return ex.getMessage();
                 }
-                store.logAction("MAINTENANCE", "Vehicule", v.getId(),
-                        rec.getTypeIntervention() + " sur " + v.getImmatriculation() + " (" + ModuleViews.formatMoney(cout) + ")");
-                refreshKpis.run();
-                table.refresh();
-                return null;
             });
         });
 
         closeBtn.setOnAction(e -> {
             MockDataStore.MaintenanceVehicule sel = table.getSelectionModel().getSelectedItem();
             if (sel == null) return;
-            sel.setStatut("TERMINEE");
-            store.getVehicules().stream().filter(v -> v.getId() == sel.getIdVehicule()).findFirst().ifPresent(v -> {
-                v.setEtat(Vehicule.EtatVehicule.BON);
-                v.setDisponible(true);
-                try {
-                    store.modifierVehicule(v);
-                } catch (RuntimeException ex) {
-                    ModuleViews.showError("Mise à jour véhicule", ex.getMessage());
-                }
-            });
-            store.logAction("MAINTENANCE", "Vehicule", sel.getIdVehicule(),
-                    "Intervention clôturée : " + store.getVehiculeLabelById(sel.getIdVehicule()) + " remis en service");
-            refreshKpis.run();
-            table.refresh();
-            UiAnimations.showToast("Véhicule remis en service",
-                    store.getVehiculeLabelById(sel.getIdVehicule()) + " est disponible.", true);
+            try {
+                store.cloturerMaintenance(sel);
+                refreshKpis.run();
+                table.refresh();
+                UiAnimations.showToast("Véhicule remis en service",
+                        store.getVehiculeLabelById(sel.getIdVehicule()) + " est disponible.", true);
+            } catch (RuntimeException ex) {
+                ModuleViews.showError("Clôture impossible", ex.getMessage());
+            }
         });
 
         delBtn.setOnAction(e -> {
             MockDataStore.MaintenanceVehicule sel = table.getSelectionModel().getSelectedItem();
             if (sel != null && UiDialogs.confirmDelete("l'intervention « " + sel.getTypeIntervention() + " »")) {
-                store.getMaintenances().remove(sel);
+                try {
+                    store.supprimerMaintenance(sel);
+                } catch (RuntimeException ex) {
+                    ModuleViews.showError("Suppression impossible", ex.getMessage());
+                }
             }
         });
 
@@ -795,7 +785,11 @@ public final class ExtendedModuleViews {
         delTarifBtn.setOnAction(e -> {
             MockDataStore.TarifCatalogue sel = tarifTable.getSelectionModel().getSelectedItem();
             if (sel != null && UiDialogs.confirmDelete("le tarif " + sel.getCode())) {
-                store.getTarifsCatalogue().remove(sel);
+                try {
+                    store.supprimerTarif(sel);
+                } catch (RuntimeException ex) {
+                    ModuleViews.showError("Suppression impossible", ex.getMessage());
+                }
             }
         });
 
@@ -951,19 +945,24 @@ public final class ExtendedModuleViews {
             } catch (NumberFormatException ex) {
                 return "Montant invalide.";
             }
-            if (existing == null) {
-                store.getTarifsCatalogue().add(new MockDataStore.TarifCatalogue(
-                        store.nextId(), codeF.getText().trim(), libF.getText().trim(),
-                        catBox.getValue(), uniteF.getText().trim(), prix));
-            } else {
-                existing.setCode(codeF.getText().trim());
-                existing.setLibelle(libF.getText().trim());
-                existing.setCategorie(catBox.getValue());
-                existing.setUnite(uniteF.getText().trim());
-                existing.setPrixUnitaire(prix);
+            try {
+                if (existing == null) {
+                    store.ajouterTarif(new MockDataStore.TarifCatalogue(
+                            store.nextId(), codeF.getText().trim(), libF.getText().trim(),
+                            catBox.getValue(), uniteF.getText().trim(), prix));
+                } else {
+                    existing.setCode(codeF.getText().trim());
+                    existing.setLibelle(libF.getText().trim());
+                    existing.setCategorie(catBox.getValue());
+                    existing.setUnite(uniteF.getText().trim());
+                    existing.setPrixUnitaire(prix);
+                    store.sauvegarderTarifs();
+                }
+                table.refresh();
+                return null;
+            } catch (RuntimeException ex) {
+                return ex.getMessage();
             }
-            table.refresh();
-            return null;
         });
     }
 
