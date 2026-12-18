@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#17524E" />
+  <title>ALLÔCAMION - App Client</title>
+  <link rel="icon" type="image/jpeg" href="images/icon_allocamion.jpg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="css/app.css?v=5" />
+</head>
+<body>
+
+  <!-- ==================== 1. ÉCRAN DE BIENVENUE (SPLASH PRO 2 COLONNES) ==================== -->
+  <section id="screenSplash" class="app-auth-wrap">
+    <div class="splash-split view-enter">
+      <!-- Colonne Visuelle Grand-Bassam -->
+      <div class="splash-visual">
+        <div class="splash-brand-pill">
+          <img src="images/logo_allocamion.jpg" alt="AllôCamion" />
+          <strong>ALLÔCAMION CI</strong>
+        </div>
+        <div class="splash-visual-footer">
+          <h2>Déménagez sans stress à Grand-Bassam &amp; Abidjan</h2>
+          <p>Suivez l'approche et le trajet de votre camion en temps réel, payez en Mobile Money ou Espèces et validez la livraison par code PIN.</p>
+          <div class="splash-pills">
+            <span class="splash-pill">Suivi GPS en direct</span>
+            <span class="splash-pill">Wave · Orange · MTN · Espèces</span>
+            <span class="splash-pill">Code PIN sécurisé</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Colonne Action & Camion Animé -->
+      <div class="splash-panel">
+        <span class="badge badge-ok" style="width:fit-content;margin-bottom:10px;">Application Client Connectée</span>
+        <h1 style="margin:0 0 8px;color:var(--primary-dark);font-size:1.6rem;">Bienvenue sur ALLÔCAMION</h1>
+        <p style="margin:0 0 14px;color:var(--muted);font-size:0.9rem;">
+          Accédez à votre tableau de bord pour commander un camion, valider votre devis FCFA et suivre votre prestation.
+        </p>
+
+        <div class="splash-road-stage" aria-hidden="true">
+          <svg class="loading-scene-svg" viewBox="0 0 280 92" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Pile de cartons à charger (gauche) -->
+            <rect x="10" y="54" width="22" height="18" rx="2.5" fill="#D2955A" stroke="#9A6230" stroke-width="1.3"/>
+            <line x1="10" y1="62" x2="32" y2="62" stroke="#FDE9A0" stroke-width="2"/>
+            <rect x="14" y="38" width="18" height="16" rx="2.5" fill="#DFAA74" stroke="#9A6230" stroke-width="1.3"/>
+            <line x1="23" y1="38" x2="23" y2="54" stroke="#FDE9A0" stroke-width="1.8"/>
+
+            <!-- Camion garé avec coffre ouvert & rampe (droite) -->
+            <g class="truck-cargo-dip">
+              <!-- Intérieur coffre ouvert -->
+              <rect x="148" y="18" width="76" height="44" rx="4" fill="#17524E"/>
+              <rect x="148" y="22" width="14" height="36" fill="#0F3532"/>
+              <!-- Cartons déjà chargés dans le camion -->
+              <rect x="151" y="42" width="13" height="14" rx="1.5" fill="#D2955A"/>
+              <rect x="151" y="29" width="11" height="12" rx="1.5" fill="#FDE9A0"/>
+              <!-- Bande ambre AllôCamion -->
+              <rect x="162" y="47" width="62" height="6" fill="#D2955A"/>
+              <!-- Cabine -->
+              <path d="M224 28 H248 L262 41 V62 H224 Z" fill="#226C65"/>
+              <path d="M230 33 H245 L256 42 H230 Z" fill="#EBF7F5"/>
+              <rect x="257" y="48" width="6" height="4" rx="1" fill="#FDE9A0"/>
+              <!-- Rampe inclinée -->
+              <line x1="148" y1="61" x2="124" y2="72" stroke="#64748B" stroke-width="3.2" stroke-linecap="round"/>
+            </g>
+            <!-- Roues camion -->
+            <circle cx="174" cy="66" r="9" fill="#0F172A"/>
+            <circle cx="174" cy="66" r="4" fill="#CBD5E1"/>
+            <circle cx="242" cy="66" r="9" fill="#0F172A"/>
+            <circle cx="242" cy="66" r="4" fill="#CBD5E1"/>
+
+            <!-- Déménageur 2 (à l'arrière du camion, reçoit les cartons) -->
+            <g>
+              <circle cx="136" cy="36" r="5.5" fill="#6B3F24"/>
+              <path d="M130 43 C130 41 142 41 142 43 L143 58 H129 Z" fill="#17524E"/>
+              <rect x="131" y="58" width="4" height="13" rx="2" fill="#1E293B"/>
+              <rect x="137" y="58" width="4" height="13" rx="2" fill="#1E293B"/>
+              <g class="receiver-arms">
+                <line x1="131" y1="47" x2="120" y2="49" stroke="#6B3F24" stroke-width="3" stroke-linecap="round"/>
+                <line x1="141" y1="47" x2="148" y2="44" stroke="#6B3F24" stroke-width="3" stroke-linecap="round"/>
+              </g>
+            </g>
+
+            <!-- Déménageur 1 (soulève et porte le carton vers le camion) -->
+            <g class="mover-carry">
+              <circle cx="52" cy="38" r="5.5" fill="#6B3F24"/>
+              <path d="M46 45 C46 43 58 43 58 45 L59 60 H45 Z" fill="#17524E"/>
+              <rect x="47" y="60" width="4" height="13" rx="2" fill="#1E293B"/>
+              <rect x="53" y="60" width="4" height="13" rx="2" fill="#1E293B"/>
+              <!-- Bras qui tiennent le carton -->
+              <line x1="56" y1="49" x2="66" y2="51" stroke="#6B3F24" stroke-width="3" stroke-linecap="round"/>
+            </g>
+
+            <!-- Carton soulevé et chargé dans le camion -->
+            <g class="moving-box">
+              <rect x="59" y="42" width="18" height="15" rx="2.5" fill="#D2955A" stroke="#9A6230" stroke-width="1.3"/>
+              <line x1="68" y1="42" x2="68" y2="57" stroke="#FDE9A0" stroke-width="2"/>
+            </g>
+          </svg>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <button class="btn btn-primary btn-block" onclick="showAuthScreen('login')">Se connecter</button>
+          <button class="btn btn-outline btn-block" onclick="showAuthScreen('register')">Créer un compte client</button>
+          <a href="index.html" style="text-align:center;font-size:0.83rem;color:var(--muted);text-decoration:none;margin-top:6px;">← Retour au site vitrine</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. CONNEXION & 3. INSCRIPTION ==================== -->
+  <section id="screenAuth" class="app-auth-wrap hidden">
+    <div class="app-auth-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <button class="btn btn-outline btn-sm" onclick="showSplash()">← Retour</button>
+        <img src="images/logo_allocamion.jpg" alt="AllôCamion" style="height:36px;border-radius:8px;" />
+      </div>
+
+      <div class="tabs-inline">
+        <button class="tab-pill active" id="pillLogin" onclick="showAuthScreen('login')">Connexion</button>
+        <button class="tab-pill" id="pillRegister" onclick="showAuthScreen('register')">Inscription</button>
+      </div>
+
+      <!-- 3. CONNEXION -->
+      <form id="appLoginForm" onsubmit="appLogin(event)">
+        <h2 style="margin:0 0 12px;font-size:1.18rem;color:var(--primary-dark);">Connexion à votre compte</h2>
+        <div class="form-group">
+          <label>Email ou Téléphone CI (10 chiffres)</label>
+          <input class="form-control" id="appLoginIdent" required placeholder="j.yao@email.ci ou 0707123456" />
+        </div>
+        <div class="form-group">
+          <label>Mot de passe</label>
+          <input class="form-control" type="password" id="appLoginPass" required value="client2026" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Se connecter</button>
+        <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">
+          <div style="font-size:0.76rem;font-weight:700;color:var(--muted);margin-bottom:8px;">COMPTES DÉMO RAPIDES (client2026) :</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="quickAppLogin('j.yao@email.ci')">YAO Jean (GPS actif)</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="quickAppLogin('contact@ivoiretech.ci')">IVOIRE TECH (Devis)</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- 2. INSCRIPTION -->
+      <form id="appRegisterForm" class="hidden" onsubmit="appRegister(event)">
+        <h2 style="margin:0 0 12px;font-size:1.18rem;color:var(--primary-dark);">Créer un compte client</h2>
+        <div class="form-group">
+          <label>Type de client</label>
+          <select class="form-control" id="appRegType">
+            <option value="PARTICULIER">Particulier</option>
+            <option value="ENTREPRISE">Entreprise</option>
+          </select>
+        </div>
+        <div class="grid-2">
+          <div class="form-group"><label>Nom / Société *</label><input class="form-control" id="appRegNom" required placeholder="KOUAMÉ" /></div>
+          <div class="form-group"><label>Prénom</label><input class="form-control" id="appRegPrenom" placeholder="Amina" /></div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group"><label>Téléphone CI *</label><input class="form-control" id="appRegTel" required placeholder="0708123456" /></div>
+          <div class="form-group"><label>Email *</label><input class="form-control" type="email" id="appRegEmail" required placeholder="amina@email.ci" /></div>
+        </div>
+        <div class="form-group"><label>Adresse *</label><input class="form-control" id="appRegAdresse" required placeholder="Grand-Bassam / Abidjan" /></div>
+        <div class="form-group"><label>Mot de passe (8 car. min.) *</label><input class="form-control" type="password" id="appRegPass" required minlength="8" /></div>
+        <button type="submit" class="btn btn-primary btn-block">Valider mon inscription</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ==================== SHELL APP CONNECTÉE ==================== -->
+  <div id="appShell" class="app-shell hidden">
+
+    <!-- SIDEBAR RAIL (DESKTOP) -->
+    <aside class="app-rail">
+      <a class="rail-brand" href="index.html">
+        <img src="images/logo_allocamion.jpg" alt="AllôCamion" />
+        <strong>ALLÔCAMION</strong>
+      </a>
+      <button class="rail-btn active" id="rail-dashboard" onclick="goView('dashboard')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        Tableau de bord
+      </button>
+      <button class="rail-btn" id="rail-order" onclick="startNewOrder()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        Nouvelle commande
+      </button>
+      <button class="rail-btn" id="rail-gps" onclick="goView('gps')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        Suivi GPS en direct
+      </button>
+      <button class="rail-btn" id="rail-history" onclick="goView('history')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Historique
+      </button>
+      <button class="rail-btn" id="rail-profile" onclick="goView('profile')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Profil &amp; Paramètres
+      </button>
+
+      <div class="rail-footer">
+        <a class="rail-btn" href="index.html" style="text-decoration:none;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          Site Vitrine
+        </a>
+        <button class="rail-btn" onclick="appLogout()" style="color:#FCA5A5;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Déconnexion
+        </button>
+      </div>
+    </aside>
+
+    <!-- ZONE PRINCIPALE -->
+    <main class="app-main">
+
+      <!-- ==================== 4. TABLEAU DE BORD CLIENT ==================== -->
+      <section id="view-dashboard">
+        <div class="app-topbar">
+          <div class="app-greeting">
+            <h1 id="dashGreeting">Bonjour</h1>
+            <p id="dashSubtitle">Grand-Bassam &amp; Abidjan · Suivi connecté</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <button class="btn btn-outline btn-sm" onclick="loadAppData()">Actualiser</button>
+            <div class="avatar-pill" id="dashAvatar">AC</div>
+          </div>
+        </div>
+
+        <!-- Mission active en direct (style Yango) -->
+        <div id="dashLiveBanner" class="live-mission-banner hidden"></div>
+
+        <!-- Barre rapide Où déménagez-vous ? -->
+        <div class="yango-search" onclick="startNewOrder()">
+          <div class="yango-search-left">
+            <div class="yango-search-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </div>
+            <div>
+              <strong>Où déménagez-vous ?</strong>
+              <span>Placez votre départ et votre arrivée sur la carte</span>
+            </div>
+          </div>
+          <span class="btn btn-primary btn-sm">Commander →</span>
+        </div>
+
+        <!-- 4 Raccourcis Services illustrés -->
+        <div class="tiles-grid">
+          <div class="tile-card" onclick="startNewOrder('Appartement 3 pièces')">
+            <img class="tile-img" src="images/service_particuliers.jpg" alt="Particulier" />
+            <div class="tile-body">
+              <strong>Particulier</strong>
+              <span>Studio / Appart.</span>
+            </div>
+          </div>
+          <div class="tile-card" onclick="startNewOrder('Villa / Duplex')">
+            <img class="tile-img" src="images/fleet_trucks.jpg" alt="Villa et Grand Camion" />
+            <div class="tile-body">
+              <strong>Villa / Grand</strong>
+              <span>Camion 22-35 m³</span>
+            </div>
+          </div>
+          <div class="tile-card" onclick="startNewOrder('Bureaux / Entreprise')">
+            <img class="tile-img" src="images/service_entreprises.jpg" alt="Entreprise" />
+            <div class="tile-body">
+              <strong>Entreprise</strong>
+              <span>Bureaux &amp; IT</span>
+            </div>
+          </div>
+          <div class="tile-card" onclick="goView('gps')">
+            <img class="tile-img" src="images/service_emballage.jpg" alt="Suivi GPS en direct" />
+            <div class="tile-body">
+              <strong>Suivi GPS</strong>
+              <span>Camion en direct</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Résumé rapide des commandes récentes -->
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;color:var(--primary-dark);">Mes commandes récentes</h3>
+          <button class="btn btn-outline btn-sm" onclick="goView('history')">Voir tout</button>
+        </div>
+        <div id="dashRecentList"></div>
+      </section>
+
+      <!-- ==================== 5, 6, 7. NOUVELLE COMMANDE (3 ÉCRANS) ==================== -->
+      <section id="view-order" class="hidden">
+        <div class="app-topbar">
+          <div class="app-greeting">
+            <h1>Nouvelle commande</h1>
+            <p>Complétez les 3 étapes pour recevoir votre devis en FCFA</p>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="goView('dashboard')">Annuler</button>
+        </div>
+
+        <div class="stepper">
+          <div class="step-pill active" id="stepPill1" onclick="setOrderStep(1)">1. Besoin &amp; Biens</div>
+          <div class="step-pill" id="stepPill2" onclick="setOrderStep(2)">2. Carte GPS</div>
+          <div class="step-pill" id="stepPill3" onclick="setOrderStep(3)">3. Récapitulatif</div>
+        </div>
+
+        <!-- ÉCRAN 5 : NOUVELLE COMMANDE (LOGEMENT, DATE, BIENS) -->
+        <div id="orderStep1" class="card">
+          <h3 style="margin-top:0;color:var(--primary-dark);">1. Type de logement et détails</h3>
+          <div class="veh-grid" id="vehOptionGrid">
+            <div class="veh-option" onclick="selectLogement(this, 'Studio', 12)">
+              <img src="images/service_particuliers.jpg" alt="Studio Fourgon 14 m³" />
+              <div class="veh-option-body"><strong>Studio / 1-2 pièces</strong><span>Fourgon 14 m³ · ~95 000 FCFA</span></div>
+            </div>
+            <div class="veh-option selected" onclick="selectLogement(this, 'Appartement 3 pièces', 18)">
+              <img src="images/hero_moving.jpg" alt="Appartement Camion 22 m³" />
+              <div class="veh-option-body"><strong>Appartement 3-4 pièces</strong><span>Camion 22 m³ · ~150 000 FCFA</span></div>
+            </div>
+            <div class="veh-option" onclick="selectLogement(this, 'Villa / Duplex', 28)">
+              <img src="images/fleet_trucks.jpg" alt="Villa Grand Camion" />
+              <div class="veh-option-body"><strong>Villa / Duplex</strong><span>Grand Camion · ~220 000 FCFA</span></div>
+            </div>
+            <div class="veh-option" onclick="selectLogement(this, 'Bureaux / Entreprise', 35)">
+              <img src="images/service_entreprises.jpg" alt="Bureaux Poids Lourd 35 m³" />
+              <div class="veh-option-body"><strong>Bureaux / Entreprise</strong><span>Poids Lourd 35 m³ · ~260 000 FCFA</span></div>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group"><label>Date souhaitée *</label><input class="form-control" type="date" id="wDate" required /></div>
+            <div class="form-group"><label>Volume estimatif (m³)</label><input class="form-control" type="number" id="wVolume" value="18" min="1" step="0.5" /></div>
+          </div>
+          <div class="form-group">
+            <label>Description des biens *</label>
+            <textarea class="form-control" id="wBiens" rows="2" placeholder="Salon, 2 lits, réfrigérateur, TV, 15 cartons..."></textarea>
+          </div>
+          <div class="grid-2">
+            <div class="form-group"><label>Services complémentaires</label><input class="form-control" id="wServices" value="Emballage + Manutention" /></div>
+            <div class="form-group"><label>Observations (étage, ascenseur)</label><input class="form-control" id="wObs" placeholder="Ex. 2e étage, rue bitumée" /></div>
+          </div>
+          <button class="btn btn-primary btn-block" onclick="setOrderStep(2)">Suivant : Sélectionner Départ &amp; Arrivée sur carte →</button>
+        </div>
+
+        <!-- ÉCRAN 6 : SÉLECTION DU DÉPART ET DE L'ARRIVÉE SUR CARTE -->
+        <div id="orderStep2" class="card hidden">
+          <h3 style="margin-top:0;color:var(--primary-dark);">2. Sélection du départ et de l'arrivée sur carte</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="setAppPickMode('depart')">Placer Départ (Vert)</button>
+            <button type="button" class="btn btn-accent btn-sm" onclick="setAppPickMode('arrivee')">Placer Arrivée (Ambre)</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="useAppGps()">Ma position GPS</button>
+            <span id="wDistPreview" style="font-weight:800;color:var(--primary-dark);margin-left:auto;font-size:0.88rem;"></span>
+          </div>
+          <div id="appOrderMap" class="map-box" style="margin-bottom:14px;"></div>
+          <div class="grid-2">
+            <div class="form-group"><label>Adresse de départ *</label><input class="form-control" id="wDepart" placeholder="Ex. Grand-Bassam Quartier France" /></div>
+            <div class="form-group"><label>Repère précis départ</label><input class="form-control" id="wRepDepart" placeholder="Ex. Près de la pharmacie, portail vert" /></div>
+            <div class="form-group"><label>Adresse d'arrivée *</label><input class="form-control" id="wArrivee" placeholder="Ex. Cocody Riviera 3" /></div>
+            <div class="form-group"><label>Repère précis arrivée</label><input class="form-control" id="wRepArrivee" placeholder="Ex. 2e rue à droite, immeuble beige" /></div>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <button class="btn btn-outline" onclick="setOrderStep(1)">← Retour</button>
+            <button class="btn btn-primary" style="flex:1;" onclick="setOrderStep(3)">Suivant : Voir le récapitulatif →</button>
+          </div>
+        </div>
+
+        <!-- ÉCRAN 7 : RÉCAPITULATIF DE COMMANDE -->
+        <div id="orderStep3" class="card hidden">
+          <h3 style="margin-top:0;color:var(--primary-dark);">3. Récapitulatif de votre commande</h3>
+          <div id="wRecapBox" style="background:var(--primary-light);border-radius:14px;padding:16px;margin-bottom:16px;font-size:0.9rem;line-height:1.7;"></div>
+          <div style="display:flex;gap:10px;">
+            <button class="btn btn-outline" onclick="setOrderStep(2)">← Modifier la carte</button>
+            <button class="btn btn-primary" style="flex:1;" onclick="confirmAppOrder()">Confirmer et envoyer ma commande</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 9. SUIVI GPS EN DIRECT ==================== -->
+      <section id="view-gps" class="hidden">
+        <div class="app-topbar">
+          <div class="app-greeting">
+            <h1>Suivi GPS en direct</h1>
+            <p>Visualisez l'approche du camion puis le trajet jusqu'à destination</p>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="loadAppData()">Actualiser</button>
+        </div>
+        <div id="gpsLiveContainer"></div>
+      </section>
+
+      <!-- ==================== 10. DÉTAIL DE COMMANDE ==================== -->
+      <section id="view-detail" class="hidden">
+        <div class="app-topbar">
+          <div class="app-greeting">
+            <h1 id="detailTitle">Détail de commande</h1>
+            <p id="detailSub">Suivi complet, devis, paiements et prestation</p>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="goView('history')">← Historique</button>
+        </div>
+        <div id="orderDetailContainer"></div>
+      </section>
+
+      <!-- ==================== 11. HISTORIQUE DES COMMANDES ==================== -->
+      <section id="view-history" class="hidden">
+        <div class="app-topbar">
+          <div class="app-greeting">
+            <h1>Historique des commandes</h1>
+            <p>Cliquez sur une commande pour voir son détail, devis ou paiement</p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="startNewOrder()">+ Nouvelle</button>
+        </div>
+        <div class="tabs-inline" style="max-width:420px;">
+          <button class="tab-pill active" id="fltAll" onclick="filterHistory('ALL')">Toutes</button>
+          <button class="tab-pill" id="fltActive" onclick="filterHistory('ACTIVE')">En cours</button>
+          <button class="tab-pill" id="fltDone" onclick="filterHistory('DONE')">Terminées</button>
+        </div>
+        <div id="historyListContainer"></div>
+      </section>
+
+      <!-- ==================== 12. PROFIL ET PARAMÈTRES (SAV) ==================== -->
+      <section id="view-profile" class="hidden">
+        <div class="app-topbar">
+          <div class="app-greeting">
+            <h1>Profil et paramètres</h1>
+            <p>Vos coordonnées, préférences et Service Après-Vente (SAV)</p>
+          </div>
+        </div>
+
+        <div class="card" id="profileInfoCard"></div>
+
+        <div class="card">
+          <h3 style="margin-top:0;color:var(--primary-dark);">Service Après-Vente (Réclamations)</h3>
+          <form onsubmit="submitAppReclamation(event)" style="margin-bottom:14px;">
+            <div class="grid-2">
+              <div class="form-group"><label>Prestation concernée</label><select class="form-control" id="appRecPrest"></select></div>
+              <div class="form-group"><label>Description du souci *</label><input class="form-control" id="appRecDesc" required placeholder="Décrivez le problème..." /></div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Envoyer la réclamation</button>
+          </form>
+          <div id="appRecList"></div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;color:var(--primary-dark);">Paramètres de l'application</h3>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+            <span>Alertes suivi GPS &amp; Devis</span>
+            <input type="checkbox" checked />
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+            <a class="btn btn-outline btn-sm" href="index.html">Ouvrir le site vitrine</a>
+            <button class="btn btn-danger btn-sm" onclick="appLogout()">Se déconnecter</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- BOTTOM NAV (MOBILE) -->
+    <nav class="app-bottom-nav">
+      <button class="bnav-btn active" id="bnav-dashboard" onclick="goView('dashboard')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        Accueil
+      </button>
+      <button class="bnav-btn" id="bnav-order" onclick="startNewOrder()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        Commander
+      </button>
+      <button class="bnav-btn" id="bnav-gps" onclick="goView('gps')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        Suivi GPS
+      </button>
+      <button class="bnav-btn" id="bnav-profile" onclick="goView('profile')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Profil
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== 8. PAIEMENT SÉCURISÉ (MODALE DÉDIÉE) ==================== -->
+  <div class="modal-backdrop" id="appPayModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 style="margin:0;color:var(--primary-dark);">Paiement sécurisé</h3>
+        <button class="modal-close" onclick="closeAppPayModal()">&times;</button>
+      </div>
+      <form onsubmit="submitAppPayment(event)">
+        <input type="hidden" id="apResId" />
+        <div id="apSummary" style="background:var(--primary-light);padding:12px;border-radius:12px;margin-bottom:14px;font-size:0.88rem;"></div>
+        <div class="form-group">
+          <label>Montant à régler</label>
+          <select class="form-control" id="apTypeMontant">
+            <option value="ACOMPTE_30">Acompte 30 % (verrouille votre créneau)</option>
+            <option value="SOLDE" selected>Solde / Paiement intégral (100 %)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Mode de paiement</label>
+          <select class="form-control" id="apMode" onchange="toggleAppPayMode()">
+            <option value="MOBILE_MONEY">Mobile Money (Wave, Orange, MTN, Moov)</option>
+            <option value="ESPECES">Espèces (à régler sur place le jour J)</option>
+          </select>
+        </div>
+        <div id="apMobileFields">
+          <div class="form-group">
+            <label>Opérateur Mobile Money</label>
+            <select class="form-control" id="apOperateur">
+              <option value="WAVE">Wave Côte d'Ivoire</option>
+              <option value="ORANGE_MONEY">Orange Money</option>
+              <option value="MTN_MOMO">MTN Mobile Money</option>
+              <option value="MOOV_MONEY">Moov Money</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Code OTP de validation (Mode Démo : 123456)</label>
+            <input class="form-control" id="apOtp" value="123456" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Confirmer le paiement</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- OVERLAY DE VALIDATION ANIMÉ -->
+  <div class="success-overlay" id="appSuccessOverlay" onclick="closeSuccessAnim()">
+    <div class="success-box" onclick="event.stopPropagation()">
+      <svg class="check-svg" width="66" height="66" viewBox="0 0 56 56" fill="none" style="margin-bottom:10px;">
+        <circle cx="28" cy="28" r="25" stroke="#059669" stroke-width="3.5" fill="#ECFDF5"/>
+        <path d="M17 28.5 L24.5 36 L39 20.5" stroke="#059669" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <h3 id="successTitle" style="margin:0 0 6px;color:var(--primary-dark);">Confirmé !</h3>
+      <p id="successSub" style="margin:0 0 16px;color:var(--muted);font-size:0.88rem;"></p>
+      <button class="btn btn-primary btn-sm btn-block" onclick="closeSuccessAnim()">Continuer</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/common.js?v=9"></script>
+  <script src="js/app.js?v=2"></script>
+</body>
+</html>

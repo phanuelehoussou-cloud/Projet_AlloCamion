@@ -1,7 +1,7 @@
 {
   "name": "ALLÔCAMION - Déménagement & Suivi GPS",
   "short_name": "AllôCamion",
-  "start_url": "/espace-client.html",
+  "start_url": "/app.html",
   "display": "standalone",
   "background_color": "#17524E",
   "theme_color": "#17524E",
