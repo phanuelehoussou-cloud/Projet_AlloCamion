@@ -127,8 +127,10 @@ function updateUserHeader() {
   if (!appClient) return;
   document.getElementById('dashGreeting').textContent = 'Bonjour, ' + (appClient.prenom || appClient.nom);
   document.getElementById('dashSubtitle').textContent = `${appClient.telephone} · ${appClient.email}`;
-  const initials = ((appClient.prenom || '')[0] || '') + ((appClient.nom || '')[0] || 'A');
-  document.getElementById('dashAvatar').textContent = initials.toUpperCase();
+  const initials = (((appClient.prenom || '')[0] || '') + ((appClient.nom || '')[0] || 'A')).toUpperCase();
+  document.getElementById('dashAvatar').textContent = initials;
+  const mobAv = document.getElementById('mobileAvatar');
+  if (mobAv) mobAv.textContent = initials;
 }
 
 function showSuccessAnim(title, subtitle) {
@@ -172,10 +174,11 @@ function goView(view) {
   });
 
   ['dashboard', 'order', 'gps', 'history', 'profile'].forEach(k => {
+    const isActive = k === view || (view === 'detail' && k === 'history');
     const rb = document.getElementById('rail-' + k);
-    if (rb) rb.classList.toggle('active', k === view || (view === 'detail' && k === 'history'));
+    if (rb) rb.classList.toggle('active', isActive);
     const bb = document.getElementById('bnav-' + k);
-    if (bb) bb.classList.toggle('active', k === view);
+    if (bb) bb.classList.toggle('active', isActive);
   });
 
   if (view === 'gps') renderLiveGpsView();
@@ -206,11 +209,40 @@ async function loadAppData() {
   }
 }
 
+let lastSyncHash = '';
+
 async function pollLiveGps() {
   if (!getClientToken()) return;
   try {
     const data = await clientApiFetch('/client/dossiers');
-    appDossiers = data.dossiers || [];
+    const newDossiers = data.dossiers || [];
+    const newRecs = data.reclamations || [];
+    // Empreinte légère des statuts/devis/paiements pour détecter tout changement venant de JavaFX
+    const hash = JSON.stringify(newDossiers.map(d => [
+      d.id, d.statut,
+      d.devis ? d.devis.statut : null,
+      d.reservation ? d.reservation.statut : null,
+      d.prestation ? d.prestation.etat : null,
+      d.totalPaye
+    ])) + '|' + newRecs.length;
+
+    appDossiers = newDossiers;
+    appRecs = newRecs;
+
+    if (lastSyncHash && hash !== lastSyncHash) {
+      renderDashboard();
+      renderHistoryList();
+      renderProfileView();
+      if (activeDetailId && !document.getElementById('view-detail').classList.contains('hidden')) {
+        openOrderDetail(activeDetailId);
+      }
+      if (!document.getElementById('view-gps').classList.contains('hidden')) {
+        renderLiveGpsView();
+      }
+      showToast('Mise à jour reçue depuis la plateforme AllôCamion !');
+    }
+    lastSyncHash = hash;
+
     if (livePrestId && liveTruckMarker) {
       const d = appDossiers.find(x => x.prestation && x.prestation.id === livePrestId);
       if (d && d.prestation && d.prestation.positionGps) {
@@ -227,6 +259,13 @@ async function pollLiveGps() {
 
 // ==================== 4. TABLEAU DE BORD ====================
 function renderDashboard() {
+  const nbCmd = appDossiers.length;
+  const nbEnCours = appDossiers.filter(d => !d.prestation || d.prestation.etat !== 'TERMINEE').length;
+  const totalReste = appDossiers.reduce((sum, d) => sum + Number(d.resteAPayer || 0), 0);
+  const k1 = document.getElementById('kpiTotalCmd'); if (k1) k1.textContent = nbCmd;
+  const k2 = document.getElementById('kpiEnCours'); if (k2) k2.textContent = nbEnCours;
+  const k3 = document.getElementById('kpiReste'); if (k3) k3.textContent = totalReste > 0 ? Math.round(totalReste).toLocaleString('fr-FR') + ' F' : '0 F';
+
   const activeMission = appDossiers.find(d => d.prestation && (d.prestation.etat === 'EN_PREPARATION' || d.prestation.etat === 'EN_COURS'));
   const banner = document.getElementById('dashLiveBanner');
   if (activeMission) {
@@ -584,6 +623,12 @@ function closeAppPayModal() {
 
 function toggleAppPayMode() {
   document.getElementById('apMobileFields').classList.toggle('hidden', document.getElementById('apMode').value !== 'MOBILE_MONEY');
+}
+
+function selectOperator(el, opCode) {
+  document.querySelectorAll('.op-grid .op-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('apOperateur').value = opCode;
 }
 
 async function submitAppPayment(e) {

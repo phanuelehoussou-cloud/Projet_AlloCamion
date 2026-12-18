@@ -1,4 +1,6 @@
-const API = (window.location.port === '8080' || window.location.port === '8081') ? '/api' : 'http://localhost:8080/api';
+const API = (window.location.port === '8080' || window.location.port === '8081')
+  ? '/api'
+  : `${window.location.protocol === 'file:' ? 'http:' : window.location.protocol}//${window.location.hostname || 'localhost'}:8080/api`;
 
 function getClientToken() {
   return localStorage.getItem('allocamion_client_token') || null;

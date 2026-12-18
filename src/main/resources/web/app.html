@@ -8,7 +8,7 @@
   <link rel="icon" type="image/jpeg" href="images/icon_allocamion.jpg" />
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app.css?v=5" />
+  <link rel="stylesheet" href="css/app.css?v=6" />
 </head>
 <body>
 
@@ -172,6 +172,20 @@
   <!-- ==================== SHELL APP CONNECTÉE ==================== -->
   <div id="appShell" class="app-shell hidden">
 
+    <!-- EN-TÊTE MOBILE FIXE -->
+    <header class="mobile-app-header">
+      <div class="mobile-brand">
+        <img src="images/logo_allocamion.jpg" alt="AllôCamion" />
+        <strong>ALLÔCAMION</strong>
+      </div>
+      <div class="mobile-header-actions">
+        <button class="icon-circle-btn" onclick="loadAppData()" aria-label="Actualiser">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        </button>
+        <div class="avatar-pill" id="mobileAvatar" style="width:36px;height:36px;font-size:0.8rem;" onclick="goView('profile')">AC</div>
+      </div>
+    </header>
+
     <!-- SIDEBAR RAIL (DESKTOP) -->
     <aside class="app-rail">
       <a class="rail-brand" href="index.html">
@@ -225,6 +239,13 @@
             <button class="btn btn-outline btn-sm" onclick="loadAppData()">Actualiser</button>
             <div class="avatar-pill" id="dashAvatar">AC</div>
           </div>
+        </div>
+
+        <!-- KPI rapides client -->
+        <div class="dash-kpi-strip">
+          <div class="dash-kpi"><strong id="kpiTotalCmd">0</strong><span>Commandes</span></div>
+          <div class="dash-kpi"><strong id="kpiEnCours">0</strong><span>En cours</span></div>
+          <div class="dash-kpi"><strong id="kpiReste">0 F</strong><span>Solde restant</span></div>
         </div>
 
         <!-- Mission active en direct (style Yango) -->
@@ -448,36 +469,42 @@
 
     </main>
 
-    <!-- BOTTOM NAV (MOBILE) -->
+    <!-- BOTTOM NAV (MOBILE 5 ONGLETS + FAB CENTRAL) -->
     <nav class="app-bottom-nav">
       <button class="bnav-btn active" id="bnav-dashboard" onclick="goView('dashboard')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-        Accueil
+        <span class="bnav-ico-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
+        <span>Accueil</span>
       </button>
-      <button class="bnav-btn" id="bnav-order" onclick="startNewOrder()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-        Commander
+      <button class="bnav-btn" id="bnav-history" onclick="goView('history')">
+        <span class="bnav-ico-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+        <span>Commandes</span>
+      </button>
+      <button class="bnav-btn bnav-fab" id="bnav-order" onclick="startNewOrder()">
+        <span class="bnav-fab-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
+        <span>Commander</span>
       </button>
       <button class="bnav-btn" id="bnav-gps" onclick="goView('gps')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-        Suivi GPS
+        <span class="bnav-ico-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+        <span>Suivi GPS</span>
       </button>
       <button class="bnav-btn" id="bnav-profile" onclick="goView('profile')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        Profil
+        <span class="bnav-ico-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+        <span>Profil</span>
       </button>
     </nav>
   </div>
 
-  <!-- ==================== 8. PAIEMENT SÉCURISÉ (MODALE DÉDIÉE) ==================== -->
+  <!-- ==================== 8. PAIEMENT SÉCURISÉ (BOTTOM-SHEET MOBILE) ==================== -->
   <div class="modal-backdrop" id="appPayModal">
     <div class="modal-card">
+      <div class="sheet-handle"></div>
       <div class="modal-head">
         <h3 style="margin:0;color:var(--primary-dark);">Paiement sécurisé</h3>
         <button class="modal-close" onclick="closeAppPayModal()">&times;</button>
       </div>
       <form onsubmit="submitAppPayment(event)">
         <input type="hidden" id="apResId" />
+        <input type="hidden" id="apOperateur" value="WAVE" />
         <div id="apSummary" style="background:var(--primary-light);padding:12px;border-radius:12px;margin-bottom:14px;font-size:0.88rem;"></div>
         <div class="form-group">
           <label>Montant à régler</label>
@@ -495,17 +522,17 @@
         </div>
         <div id="apMobileFields">
           <div class="form-group">
-            <label>Opérateur Mobile Money</label>
-            <select class="form-control" id="apOperateur">
-              <option value="WAVE">Wave Côte d'Ivoire</option>
-              <option value="ORANGE_MONEY">Orange Money</option>
-              <option value="MTN_MOMO">MTN Mobile Money</option>
-              <option value="MOOV_MONEY">Moov Money</option>
-            </select>
+            <label>Choisissez votre opérateur</label>
+            <div class="op-grid">
+              <div class="op-card selected" onclick="selectOperator(this, 'WAVE')"><span class="op-dot" style="background:#1DC8F2;"></span>Wave</div>
+              <div class="op-card" onclick="selectOperator(this, 'ORANGE_MONEY')"><span class="op-dot" style="background:#FF6600;"></span>Orange Money</div>
+              <div class="op-card" onclick="selectOperator(this, 'MTN_MOMO')"><span class="op-dot" style="background:#FFCC00;"></span>MTN MoMo</div>
+              <div class="op-card" onclick="selectOperator(this, 'MOOV_MONEY')"><span class="op-dot" style="background:#0066CC;"></span>Moov Money</div>
+            </div>
           </div>
           <div class="form-group">
             <label>Code OTP de validation (Mode Démo : 123456)</label>
-            <input class="form-control" id="apOtp" value="123456" />
+            <input class="form-control" id="apOtp" value="123456" inputmode="numeric" />
           </div>
         </div>
         <button type="submit" class="btn btn-primary btn-block">Confirmer le paiement</button>
@@ -528,7 +555,7 @@
 
   <div class="toast" id="toast"></div>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="js/common.js?v=9"></script>
-  <script src="js/app.js?v=2"></script>
+  <script src="js/common.js?v=10"></script>
+  <script src="js/app.js?v=3"></script>
 </body>
 </html>
