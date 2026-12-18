@@ -102,6 +102,11 @@ public class LoginController {
         }
 
         MockDataStore store = MockDataStore.getInstance();
+        if (!store.isPostgresConnected()) {
+            showError("Connexion PostgreSQL impossible : "
+                    + (store.getConnectionError() != null ? store.getConnectionError() : "vérifiez database.properties"));
+            return;
+        }
         Optional<Utilisateur> match = store.authenticate(login, password);
         if (match.isEmpty()) {
             showError("Identifiant ou mot de passe incorrect (ou compte inactif).");
@@ -109,7 +114,6 @@ public class LoginController {
         }
 
         Utilisateur user = match.get();
-        user.setDerniereConnexion(LocalDateTime.now());
         Role role = store.findRoleById(user.getIdRole());
         SessionManager.login(user, role);
         UiAnimations.playTruckSplash(

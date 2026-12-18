@@ -2,9 +2,11 @@ package com.allocamion.controller;
 
 import com.allocamion.model.Role;
 import com.allocamion.model.Utilisateur;
+import com.allocamion.service.MockDataStore;
 
 /**
  * Gère la session de l'utilisateur connecté et le contrôle d'accès par rôle (RG12).
+ * Synchronisé avec le {@code SessionService} du backend.
  */
 public final class SessionManager {
 
@@ -22,11 +24,15 @@ public final class SessionManager {
     public static void login(Utilisateur user, Role role) {
         currentUser = user;
         currentRole = role;
+        if (user != null && role != null) {
+            MockDataStore.getInstance().getServiceFactory().getSessionService().ouvrirSession(user, role);
+        }
     }
 
     public static void logout() {
         currentUser = null;
         currentRole = null;
+        MockDataStore.getInstance().logout();
     }
 
     public static Utilisateur getCurrentUser() {

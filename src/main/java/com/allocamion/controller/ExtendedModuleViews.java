@@ -142,9 +142,11 @@ public final class ExtendedModuleViews {
         deleteBtn.setOnAction(e -> {
             Affectation sel = table.getSelectionModel().getSelectedItem();
             if (sel != null && UiDialogs.confirmDelete("l'affectation de " + resolveRessourceLabel(store, sel))) {
-                store.getAffectations().remove(sel);
-                store.logAction("SUPPRESSION", "Affectation", sel.getId(),
-                        "Retrait de " + resolveRessourceLabel(store, sel) + " sur " + store.getReservationRefById(sel.getIdReservation()));
+                try {
+                    store.supprimerAffectation(sel);
+                } catch (RuntimeException ex) {
+                    ModuleViews.showError("Suppression impossible", ex.getMessage());
+                }
             }
         });
 
@@ -242,31 +244,19 @@ public final class ExtendedModuleViews {
                 return "Aucune ressource disponible sélectionnée (RG05).";
             }
             int resId = ressourceMap.get(resLbl);
-            LocalDateTime debut = res.getDateHeureDebut();
-            LocalDateTime fin = res.getDateHeureFin();
-
-            // RG07 : vérifier chevauchement de créneau
-            boolean conflict = store.getAffectations().stream().anyMatch(a ->
-                    a.getTypeRessource() == type && a.getIdRessource() == resId
-                            && a.getDateHeureDebut() != null && a.getDateHeureFin() != null
-                            && debut.isBefore(a.getDateHeureFin()) && fin.isAfter(a.getDateHeureDebut()));
-            if (conflict) {
-                return "Conflit de créneau (RG07) : cette ressource est déjà affectée sur cette plage horaire.";
+            try {
+                store.ajouterAffectation(res.getId(), type, resId);
+                table.refresh();
+                javafx.application.Platform.runLater(() -> UiAnimations.playJugglingBoxesSplash(
+                        "Programmation d'équipe",
+                        resLbl + " affecté sur " + res.getReference(),
+                        5000,
+                        null
+                ));
+                return null;
+            } catch (RuntimeException ex) {
+                return ex.getMessage();
             }
-
-            Affectation created = new Affectation(store.nextId(), res.getId(), type, resId,
-                    debut, fin, LocalDateTime.now());
-            store.getAffectations().add(0, created);
-            store.logAction("AFFECTATION", "Affectation", created.getId(),
-                    resLbl + " affecté à " + res.getReference());
-            table.refresh();
-            javafx.application.Platform.runLater(() -> UiAnimations.playJugglingBoxesSplash(
-                    "Programmation d'équipe",
-                    resLbl + " affecté sur " + res.getReference(),
-                    5000,
-                    null
-            ));
-            return null;
         });
     }
 
@@ -407,6 +397,11 @@ public final class ExtendedModuleViews {
                 if ("EN_COURS".equals(st)) {
                     v.setEtat(Vehicule.EtatVehicule.A_REVISER);
                     v.setDisponible(false);
+                    try {
+                        store.modifierVehicule(v);
+                    } catch (RuntimeException ex) {
+                        return ex.getMessage();
+                    }
                 }
                 store.logAction("MAINTENANCE", "Vehicule", v.getId(),
                         rec.getTypeIntervention() + " sur " + v.getImmatriculation() + " (" + ModuleViews.formatMoney(cout) + ")");
@@ -423,6 +418,11 @@ public final class ExtendedModuleViews {
             store.getVehicules().stream().filter(v -> v.getId() == sel.getIdVehicule()).findFirst().ifPresent(v -> {
                 v.setEtat(Vehicule.EtatVehicule.BON);
                 v.setDisponible(true);
+                try {
+                    store.modifierVehicule(v);
+                } catch (RuntimeException ex) {
+                    ModuleViews.showError("Mise à jour véhicule", ex.getMessage());
+                }
             });
             store.logAction("MAINTENANCE", "Vehicule", sel.getIdVehicule(),
                     "Intervention clôturée : " + store.getVehiculeLabelById(sel.getIdVehicule()) + " remis en service");
@@ -704,28 +704,27 @@ public final class ExtendedModuleViews {
                 ModuleViews.showError("Client requis", "Sélectionnez un client pour créer la demande.");
                 return;
             }
-            int newId = store.nextId();
-            String ref = String.format("DEM-2026-%03d", store.getDemandes().size() + 1);
             String services = (emballageCheck.isSelected() ? "Emballage" : "")
                     + (montageCheck.isSelected() ? (emballageCheck.isSelected() ? " + Montage" : "Montage") : "");
             if (services.isBlank()) services = "Transport standard";
 
-            DemandeDemenagement d = new DemandeDemenagement(
-                    newId, ref, c.getId(),
-                    departField.getText().isBlank() ? "Abidjan" : departField.getText().trim(),
-                    arriveeField.getText().isBlank() ? "Abidjan" : arriveeField.getText().trim(),
-                    LocalDate.now().plusDays(5),
-                    "Estimation simulateur (" + distHolder[0] + " km)",
-                    "Volume simulé : " + currentVol[0] + " m3 - Estimation : " + ModuleViews.formatMoney(currentTotal[0]),
-                    currentVol[0], services,
-                    "Créée depuis le Simulateur m3",
-                    DemandeDemenagement.StatutDemande.NOUVELLE, LocalDateTime.now());
-            store.getDemandes().add(0, d);
-            store.logAction("CREATION", "DemandeDemenagement", newId,
-                    "Demande " + ref + " créée depuis le simulateur (" + currentVol[0] + " m3)");
-            UiAnimations.showToast("Demande " + ref + " créée",
-                    currentVol[0] + " m3 - " + ModuleViews.formatMoney(currentTotal[0]), true);
-            MainLayoutController.goTo("demandes");
+            try {
+                DemandeDemenagement saved = store.ajouterDemande(new DemandeDemenagement(
+                        0, null, c.getId(),
+                        departField.getText().isBlank() ? "Abidjan" : departField.getText().trim(),
+                        arriveeField.getText().isBlank() ? "Abidjan" : arriveeField.getText().trim(),
+                        LocalDate.now().plusDays(5),
+                        "Estimation simulateur (" + distHolder[0] + " km)",
+                        "Volume simulé : " + currentVol[0] + " m3 - Estimation : " + ModuleViews.formatMoney(currentTotal[0]),
+                        currentVol[0], services,
+                        "Créée depuis le Simulateur m3",
+                        DemandeDemenagement.StatutDemande.NOUVELLE, LocalDateTime.now()));
+                UiAnimations.showToast("Demande " + saved.getReference() + " créée",
+                        currentVol[0] + " m3 - " + ModuleViews.formatMoney(currentTotal[0]), true);
+                MainLayoutController.goTo("demandes");
+            } catch (RuntimeException ex) {
+                ModuleViews.showError("Création impossible", ex.getMessage());
+            }
         });
 
         Label resTitle = new Label("Estimation en direct");
@@ -876,20 +875,24 @@ public final class ExtendedModuleViews {
                     return "Prix unitaire invalide.";
                 }
                 int qty = qtySp.getValue();
-                DetailDevis line = new DetailDevis(store.nextId(), selDevis.getId(), desigField.getText().trim(), qty, pu, qty * pu);
-                store.getDetailsDevis().add(line);
-                recalcDevisTotal(store, selDevis);
-                linesTable.refresh();
-                return null;
+                try {
+                    store.ajouterDetailDevis(new DetailDevis(0, selDevis.getId(), desigField.getText().trim(), qty, pu, qty * pu));
+                    linesTable.refresh();
+                    return null;
+                } catch (RuntimeException ex) {
+                    return ex.getMessage();
+                }
             });
         });
 
         delLineBtn.setOnAction(e -> {
             DetailDevis sel = linesTable.getSelectionModel().getSelectedItem();
             if (sel != null && UiDialogs.confirmDelete("la ligne « " + sel.getDesignation() + " »")) {
-                store.getDetailsDevis().remove(sel);
-                Devis d = devisFilter.getValue();
-                if (d != null) recalcDevisTotal(store, d);
+                try {
+                    store.supprimerDetailDevis(sel);
+                } catch (RuntimeException ex) {
+                    ModuleViews.showError("Suppression impossible (RG14)", ex.getMessage());
+                }
             }
         });
 
@@ -1078,22 +1081,27 @@ public final class ExtendedModuleViews {
                     return "Montant invalide.";
                 }
                 Utilisateur cur = SessionManager.getCurrentUser();
-                int uid = cur != null ? cur.getId() : 1;
-                Depense d = new Depense(store.nextId(), libF.getText().trim(), montant,
-                        dateP.getValue() != null ? dateP.getValue() : LocalDate.now(),
-                        catBox.getValue(), 1, uid);
-                store.getDepenses().add(0, d);
-                store.logAction("DEPENSE", "Depense", d.getId(),
-                        d.getLibelle() + " (" + ModuleViews.formatMoney(montant) + ")");
-                return null;
+                int uid = cur != null ? cur.getId()
+                        : (!store.getUtilisateurs().isEmpty() ? store.getUtilisateurs().get(0).getId() : 1);
+                try {
+                    store.ajouterDepense(new Depense(0, libF.getText().trim(), montant,
+                            dateP.getValue() != null ? dateP.getValue() : LocalDate.now(),
+                            catBox.getValue(), null, uid));
+                    return null;
+                } catch (RuntimeException ex) {
+                    return ex.getMessage();
+                }
             });
         });
 
         delBtn.setOnAction(e -> {
             Depense sel = table.getSelectionModel().getSelectedItem();
             if (sel != null && UiDialogs.confirmDelete("la dépense « " + sel.getLibelle() + " »")) {
-                store.getDepenses().remove(sel);
-                store.logAction("SUPPRESSION", "Depense", sel.getId(), "Suppression dépense : " + sel.getLibelle());
+                try {
+                    store.supprimerDepense(sel);
+                } catch (RuntimeException ex) {
+                    ModuleViews.showError("Suppression impossible", ex.getMessage());
+                }
             }
         });
 
@@ -1198,10 +1206,20 @@ public final class ExtendedModuleViews {
                 ModuleViews.keepFullWidth(toggleRead, delBtn, badge);
 
                 toggleRead.setOnAction(ev -> {
-                    n.setLue(!n.isLue());
-                    renderRef[0].run();
+                    try {
+                        store.toggleNotificationLue(n);
+                        renderRef[0].run();
+                    } catch (RuntimeException ex) {
+                        ModuleViews.showError("Mise à jour impossible", ex.getMessage());
+                    }
                 });
-                delBtn.setOnAction(ev -> store.getNotifications().remove(n));
+                delBtn.setOnAction(ev -> {
+                    try {
+                        store.supprimerNotification(n);
+                    } catch (RuntimeException ex) {
+                        ModuleViews.showError("Suppression impossible", ex.getMessage());
+                    }
+                });
 
                 HBox card = new HBox(14, icon, body, badge, toggleRead, delBtn);
                 card.setAlignment(Pos.CENTER_LEFT);
@@ -1220,8 +1238,12 @@ public final class ExtendedModuleViews {
         });
         store.getNotifications().addListener((ListChangeListener<Notification>) c -> renderList.run());
         markAllBtn.setOnAction(e -> {
-            store.getNotifications().forEach(n -> n.setLue(true));
-            renderList.run();
+            try {
+                store.marquerToutesNotificationsLues();
+                renderList.run();
+            } catch (RuntimeException ex) {
+                ModuleViews.showError("Mise à jour impossible", ex.getMessage());
+            }
         });
         broadcastBtn.setOnAction(e -> {
             TextField titreF = new TextField();
@@ -1238,11 +1260,14 @@ public final class ExtendedModuleViews {
                     return "Le titre et le message sont obligatoires.";
                 }
                 Utilisateur cur = SessionManager.getCurrentUser();
-                store.getNotifications().add(0, new Notification(
-                        store.nextId(), cur != null ? cur.getId() : 1,
-                        titreF.getText().trim(), msgA.getText().trim(), false, LocalDateTime.now()));
-                store.logAction("NOTIFICATION", "Notification", 0, "Diffusion alerte : " + titreF.getText().trim());
-                return null;
+                int uid = cur != null ? cur.getId()
+                        : (!store.getUtilisateurs().isEmpty() ? store.getUtilisateurs().get(0).getId() : 1);
+                try {
+                    store.envoyerNotification(uid, titreF.getText().trim(), msgA.getText().trim());
+                    return null;
+                } catch (RuntimeException ex) {
+                    return ex.getMessage();
+                }
             });
         });
         renderList.run();
@@ -1385,9 +1410,10 @@ public final class ExtendedModuleViews {
                 ValidationUtil.exigerTelephone(telF.getText());
                 user.setEmail(emailF.getText().trim());
                 user.setTelephone(telF.getText().trim());
+                store.modifierUtilisateur(user);
                 store.logAction("PROFIL", "Utilisateur", user.getId(), "Mise à jour des coordonnées personnelles");
                 UiAnimations.showToast("Profil mis à jour", "Vos coordonnées ont été enregistrées.", true);
-            } catch (ValidationException ex) {
+            } catch (RuntimeException ex) {
                 ModuleViews.showError("Champ invalide", ex.getMessage());
             }
         });
@@ -1419,24 +1445,17 @@ public final class ExtendedModuleViews {
         ModuleViews.keepFullWidth(savePwdBtn);
 
         savePwdBtn.setOnAction(e -> {
-            if (!user.getMotDePasse().equals(oldPwd.getText())) {
-                ModuleViews.showError("Mot de passe incorrect", "Le mot de passe actuel saisi est incorrect.");
-                return;
-            }
-            try {
-                ValidationUtil.exigerMotDePasseValide(newPwd.getText());
-            } catch (ValidationException ex) {
-                ModuleViews.showError("Mot de passe trop faible", ex.getMessage());
-                return;
-            }
             if (!newPwd.getText().equals(confirmPwd.getText())) {
                 ModuleViews.showError("Confirmation invalide", "Les deux nouveaux mots de passe ne correspondent pas.");
                 return;
             }
-            user.setMotDePasse(newPwd.getText());
-            oldPwd.clear(); newPwd.clear(); confirmPwd.clear();
-            store.logAction("SECURITE", "Utilisateur", user.getId(), "Changement de mot de passe réussi");
-            UiAnimations.showToast("Mot de passe modifié", "Votre nouveau mot de passe est actif.", true);
+            try {
+                store.changerMotDePasse(user.getId(), oldPwd.getText(), newPwd.getText());
+                oldPwd.clear(); newPwd.clear(); confirmPwd.clear();
+                UiAnimations.showToast("Mot de passe modifié", "Votre nouveau mot de passe est actif.", true);
+            } catch (RuntimeException ex) {
+                ModuleViews.showError("Changement impossible", ex.getMessage());
+            }
         });
 
         GridPane pwdGrid = new GridPane();

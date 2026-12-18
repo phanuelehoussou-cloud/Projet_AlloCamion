@@ -102,19 +102,31 @@ final class LogisticsViews {
         toggleBtn.setOnAction(e -> {
             Vehicule v = table.getSelectionModel().getSelectedItem();
             if (v == null) return;
-            v.setDisponible(!v.isDisponible());
-            table.refresh();
-            refreshKpis.run();
+            try {
+                store.toggleVehiculeDisponible(v);
+                table.refresh();
+                refreshKpis.run();
+            } catch (RuntimeException ex) {
+                ModuleViews.showError("Mise à jour impossible", ex.getMessage());
+            }
         });
         deleteBtn.setOnAction(e -> {
             Vehicule v = table.getSelectionModel().getSelectedItem();
             if (v != null && UiDialogs.confirmDelete("le véhicule " + v.getImmatriculation())) {
-                store.getVehicules().remove(v);
-                refreshKpis.run();
+                try {
+                    store.supprimerVehicule(v);
+                    refreshKpis.run();
+                } catch (RuntimeException ex) {
+                    ModuleViews.showError("Suppression impossible", ex.getMessage());
+                }
             }
         });
 
         addBtn.setOnAction(e -> {
+            if (store.getTransporteurs().isEmpty()) {
+                ModuleViews.showError("Transporteur requis", "Ajoutez d'abord un transporteur avant de créer un véhicule.");
+                return;
+            }
             GridPane g = new GridPane();
             g.setHgap(10); g.setVgap(10); g.setPadding(new Insets(12));
             TextField immatF = new TextField(); immatF.setPromptText("Ex : EE-741-CI");
@@ -124,30 +136,40 @@ final class LogisticsViews {
             ComboBox<Vehicule.TypeVehicule> typeCb = new ComboBox<>();
             typeCb.getItems().setAll(Vehicule.TypeVehicule.values());
             typeCb.setValue(Vehicule.TypeVehicule.CAMION);
+            ComboBox<Transporteur> transCb = new ComboBox<>(store.getTransporteurs());
+            transCb.setCellFactory(lv -> new ListCell<>() {
+                @Override protected void updateItem(Transporteur item, boolean empty) {
+                    super.updateItem(item, empty);
+                    setText(empty || item == null ? "" : (item.getNom() + " " + (item.getPrenom() != null ? item.getPrenom() : "")).trim());
+                }
+            });
+            transCb.setButtonCell(transCb.getCellFactory().call(null));
+            transCb.setValue(store.getTransporteurs().get(0));
 
             g.addRow(0, new Label("Immatriculation *"), immatF);
             g.addRow(1, new Label("Marque *"), marqueF);
             g.addRow(2, new Label("Modèle *"), modeleF);
             g.addRow(3, new Label("Type"), typeCb);
             g.addRow(4, new Label("Capacité (m³)"), capF);
+            g.addRow(5, new Label("Transporteur *"), transCb);
 
             UiDialogs.showForm("Nouveau véhicule", g, () -> {
                 try {
                     ValidationUtil.exigerImmatriculation(immatF.getText());
                     ValidationUtil.exigerNonVide(marqueF.getText(), "marque");
                     ValidationUtil.exigerNonVide(modeleF.getText(), "modèle");
+                    ValidationUtil.exigerNonNull(transCb.getValue(), "transporteur");
                     double cap = Double.parseDouble(capF.getText().trim().replace(",", "."));
                     ValidationUtil.exigerMontantPositif(cap, "capacité");
-                    int idTrans = store.getTransporteurs().isEmpty() ? 1 : store.getTransporteurs().get(0).getId();
-                    store.getVehicules().add(new Vehicule(store.nextId(), immatF.getText().trim().toUpperCase(),
+                    store.ajouterVehicule(new Vehicule(0, immatF.getText().trim().toUpperCase(),
                             marqueF.getText().trim(), modeleF.getText().trim(), typeCb.getValue(),
-                            cap, idTrans, Vehicule.EtatVehicule.BON, true));
+                            cap, transCb.getValue().getId(), Vehicule.EtatVehicule.BON, true));
                     refreshKpis.run();
                     return null;
-                } catch (ValidationException ex) {
-                    return ex.getMessage();
                 } catch (NumberFormatException ex) {
                     return "La capacité doit être un nombre valide.";
+                } catch (RuntimeException ex) {
+                    return ex.getMessage();
                 }
             });
         });
@@ -211,13 +233,24 @@ final class LogisticsViews {
         });
         toggleBtn.setOnAction(e -> {
             Transporteur t = table.getSelectionModel().getSelectedItem();
-            if (t != null) { t.setActif(!t.isActif()); table.refresh(); }
+            if (t != null) {
+                try {
+                    store.toggleTransporteurActif(t);
+                    table.refresh();
+                } catch (RuntimeException ex) {
+                    ModuleViews.showError("Mise à jour impossible", ex.getMessage());
+                }
+            }
         });
         deleteBtn.setOnAction(e -> {
             Transporteur t = table.getSelectionModel().getSelectedItem();
             if (t != null && UiDialogs.confirmDelete("le transporteur " + t.getNom())) {
-                store.getTransporteurs().remove(t);
-                updateCount.run();
+                try {
+                    store.supprimerTransporteur(t);
+                    updateCount.run();
+                } catch (RuntimeException ex) {
+                    ModuleViews.showError("Suppression impossible", ex.getMessage());
+                }
             }
         });
 
@@ -255,9 +288,12 @@ final class LogisticsViews {
                 ValidationUtil.exigerNonVide(adrF.getText(), "adresse");
                 ValidationUtil.exigerNonVide(permisF.getText(), "numéro de permis");
 
-                Transporteur t = existing != null ? existing : new Transporteur();
-                if (existing == null) {
-                    t.setId(store.nextId());
+                Transporteur t = new Transporteur();
+                if (existing != null) {
+                    t.setId(existing.getId());
+                    t.setActif(existing.isActif());
+                    t.setInformationsProfessionnelles(existing.getInformationsProfessionnelles());
+                } else {
                     t.setActif(true);
                 }
                 t.setNom(nomF.getText().trim().toUpperCase());
@@ -267,13 +303,14 @@ final class LogisticsViews {
                 t.setNumeroPermis(permisF.getText().trim().toUpperCase());
                 t.setDisponibilite(dispoCb.getValue());
                 if (existing == null) {
-                    store.getTransporteurs().add(t);
+                    store.ajouterTransporteur(t);
                 } else {
+                    store.modifierTransporteur(t);
                     table.refresh();
                 }
                 onSaved.run();
                 return null;
-            } catch (ValidationException ex) {
+            } catch (RuntimeException ex) {
                 return ex.getMessage();
             }
         });
@@ -342,24 +379,32 @@ final class LogisticsViews {
                 ModuleViews.showError("Agent inactif", "Réactivez d'abord ce manutentionnaire avant de le déclarer disponible.");
                 return;
             }
-            m.setDisponible(!m.isDisponible());
-            table.refresh();
+            try {
+                store.toggleManutentionnaireDisponible(m);
+                table.refresh();
+            } catch (RuntimeException ex) {
+                ModuleViews.showError("Mise à jour impossible", ex.getMessage());
+            }
         });
         toggleActifBtn.setOnAction(e -> {
             Manutentionnaire m = table.getSelectionModel().getSelectedItem();
             if (m == null) return;
-            boolean actif = m.getStatut() == Manutentionnaire.StatutManutentionnaire.ACTIF;
-            m.setStatut(actif ? Manutentionnaire.StatutManutentionnaire.INACTIF : Manutentionnaire.StatutManutentionnaire.ACTIF);
-            if (actif) {
-                m.setDisponible(false);
+            try {
+                store.toggleManutentionnaireStatut(m);
+                table.refresh();
+            } catch (RuntimeException ex) {
+                ModuleViews.showError("Mise à jour impossible", ex.getMessage());
             }
-            table.refresh();
         });
         deleteBtn.setOnAction(e -> {
             Manutentionnaire m = table.getSelectionModel().getSelectedItem();
             if (m != null && UiDialogs.confirmDelete("le manutentionnaire " + m.getNom())) {
-                store.getManutentionnaires().remove(m);
-                updateCount.run();
+                try {
+                    store.supprimerManutentionnaire(m);
+                    updateCount.run();
+                } catch (RuntimeException ex) {
+                    ModuleViews.showError("Suppression impossible", ex.getMessage());
+                }
             }
         });
 
@@ -393,21 +438,21 @@ final class LogisticsViews {
                 ValidationUtil.exigerNonVide(compF.getText(), "compétences");
 
                 if (existing == null) {
-                    store.getManutentionnaires().add(new Manutentionnaire(
-                            store.nextId(), nomF.getText().trim().toUpperCase(), prenomF.getText().trim(),
+                    store.ajouterManutentionnaire(new Manutentionnaire(
+                            0, nomF.getText().trim().toUpperCase(), prenomF.getText().trim(),
                             telF.getText().trim(), adrF.getText().trim(), compF.getText().trim(),
                             true, Manutentionnaire.StatutManutentionnaire.ACTIF));
                 } else {
-                    existing.setNom(nomF.getText().trim().toUpperCase());
-                    existing.setPrenom(prenomF.getText().trim());
-                    existing.setTelephone(telF.getText().trim());
-                    existing.setAdresse(adrF.getText().trim());
-                    existing.setCompetences(compF.getText().trim());
+                    Manutentionnaire mod = new Manutentionnaire(
+                            existing.getId(), nomF.getText().trim().toUpperCase(), prenomF.getText().trim(),
+                            telF.getText().trim(), adrF.getText().trim(), compF.getText().trim(),
+                            existing.isDisponible(), existing.getStatut());
+                    store.modifierManutentionnaire(mod);
                     table.refresh();
                 }
                 onSaved.run();
                 return null;
-            } catch (ValidationException ex) {
+            } catch (RuntimeException ex) {
                 return ex.getMessage();
             }
         });
@@ -485,11 +530,10 @@ final class LogisticsViews {
                     LocalDateTime fin = datePicker.getValue().atTime(hFin.getValue(), 0);
                     ValidationUtil.exigerDateApres(debut, fin);
 
-                    int id = store.nextId();
-                    String refRes = String.format("RES-2026-%03d", id);
-                    store.getReservations().add(new Reservation(
-                            id, refRes, demCb.getValue().getId(),
+                    Reservation saved = store.ajouterReservation(new Reservation(
+                            0, null, demCb.getValue().getId(),
                             debut, fin, Reservation.StatutReservation.EN_ATTENTE, LocalDateTime.now()));
+                    String refRes = saved.getReference();
                     updateCount.run();
                     javafx.application.Platform.runLater(() -> UiAnimations.playJugglingBoxesSplash(
                             "Programmation de la réservation",
@@ -498,7 +542,7 @@ final class LogisticsViews {
                             null
                     ));
                     return null;
-                } catch (ValidationException ex) {
+                } catch (RuntimeException ex) {
                     return ex.getMessage();
                 }
             });
@@ -506,13 +550,24 @@ final class LogisticsViews {
 
         confirmBtn.setOnAction(e -> {
             Reservation r = table.getSelectionModel().getSelectedItem();
-            if (r != null) { r.setStatut(Reservation.StatutReservation.CONFIRMEE); table.refresh(); }
+            if (r != null) {
+                try {
+                    store.confirmerReservation(r);
+                    table.refresh();
+                } catch (RuntimeException ex) {
+                    ModuleViews.showError("Confirmation impossible (RG04)", ex.getMessage());
+                }
+            }
         });
         deleteBtn.setOnAction(e -> {
             Reservation r = table.getSelectionModel().getSelectedItem();
             if (r != null && UiDialogs.confirmDelete("la réservation " + r.getReference())) {
-                store.getReservations().remove(r);
-                updateCount.run();
+                try {
+                    store.supprimerReservation(r);
+                    updateCount.run();
+                } catch (RuntimeException ex) {
+                    ModuleViews.showError("Suppression impossible (RG13)", ex.getMessage());
+                }
             }
         });
 
@@ -848,13 +903,16 @@ final class LogisticsViews {
                         ModuleViews.keepFullWidth(nextBtn);
                         nextBtn.setOnAction(ev -> {
                             ev.consume();
-                            if (p.getEtat() == Prestation.EtatPrestation.PLANIFIEE) p.setEtat(Prestation.EtatPrestation.EN_PREPARATION);
-                            else if (p.getEtat() == Prestation.EtatPrestation.EN_PREPARATION) p.setEtat(Prestation.EtatPrestation.EN_COURS);
-                            else if (p.getEtat() == Prestation.EtatPrestation.EN_COURS) {
-                                p.setEtat(Prestation.EtatPrestation.TERMINEE);
-                                p.setDateFin(LocalDateTime.now());
+                            Prestation.EtatPrestation nextEtat = p.getEtat();
+                            if (p.getEtat() == Prestation.EtatPrestation.PLANIFIEE) nextEtat = Prestation.EtatPrestation.EN_PREPARATION;
+                            else if (p.getEtat() == Prestation.EtatPrestation.EN_PREPARATION) nextEtat = Prestation.EtatPrestation.EN_COURS;
+                            else if (p.getEtat() == Prestation.EtatPrestation.EN_COURS) nextEtat = Prestation.EtatPrestation.TERMINEE;
+                            try {
+                                store.changerEtatPrestation(p, nextEtat);
+                                rebuild[0].run();
+                            } catch (RuntimeException ex) {
+                                ModuleViews.showError("Transition impossible", ex.getMessage());
                             }
-                            rebuild[0].run();
                         });
 
                         Button cancelBtn = new Button("✕");
@@ -865,8 +923,12 @@ final class LogisticsViews {
                             if (UiDialogs.confirm("Annuler la prestation ?",
                                     "La prestation PRE-" + String.format("%04d", p.getId()) + " passera en statut Annulée.",
                                     "Annuler la prestation", "Retour", "reclamations", true)) {
-                                p.setEtat(Prestation.EtatPrestation.ANNULEE);
-                                rebuild[0].run();
+                                try {
+                                    store.changerEtatPrestation(p, Prestation.EtatPrestation.ANNULEE);
+                                    rebuild[0].run();
+                                } catch (RuntimeException ex) {
+                                    ModuleViews.showError("Annulation impossible", ex.getMessage());
+                                }
                             }
                         });
 
@@ -912,22 +974,39 @@ final class LogisticsViews {
 
         addBtn.setOnAction(e -> {
             java.util.List<Vehicule> dispoVehs = store.getVehicules().stream()
-                    .filter(Vehicule::isDisponible).toList();
+                    .filter(v -> v.isDisponible() && v.getEtat() != Vehicule.EtatVehicule.EN_PANNE).toList();
             if (dispoVehs.isEmpty()) {
                 ModuleViews.showError("Aucun véhicule disponible (RG05)",
                         "Tous les véhicules sont actuellement indisponibles. Libérez un véhicule avant de planifier une prestation.");
                 return;
             }
+            java.util.Set<Integer> resAvecPrestation = store.getPrestations().stream()
+                    .map(Prestation::getIdReservation).collect(java.util.stream.Collectors.toSet());
+            java.util.List<Reservation> resDisponibles = store.getReservations().stream()
+                    .filter(r -> r.getStatut() == Reservation.StatutReservation.CONFIRMEE
+                            && !resAvecPrestation.contains(r.getId()))
+                    .toList();
+            if (resDisponibles.isEmpty()) {
+                ModuleViews.showError("Aucune réservation confirmée disponible (RG04)",
+                        "Confirmez d'abord une réservation sans prestation existante avant de planifier une prestation.");
+                return;
+            }
             GridPane g = new GridPane();
-            ComboBox<Client> clientCb = new ComboBox<>(store.getClients());
-            clientCb.setCellFactory(lv -> new ListCell<>() {
-                @Override protected void updateItem(Client item, boolean empty) {
+            ComboBox<Reservation> resCb = new ComboBox<>(javafx.collections.FXCollections.observableArrayList(resDisponibles));
+            resCb.setCellFactory(lv -> new ListCell<>() {
+                @Override protected void updateItem(Reservation item, boolean empty) {
                     super.updateItem(item, empty);
-                    setText(empty || item == null ? "" : item.getNom() + " " + item.getPrenom());
+                    if (empty || item == null) setText("");
+                    else {
+                        int idCli = store.getDemandes().stream()
+                                .filter(d -> d.getId() == item.getIdDemande())
+                                .map(DemandeDemenagement::getIdClient).findFirst().orElse(0);
+                        setText(item.getReference() + " - " + store.getClientNameById(idCli));
+                    }
                 }
             });
-            clientCb.setButtonCell(clientCb.getCellFactory().call(null));
-            if (!store.getClients().isEmpty()) clientCb.setValue(store.getClients().get(0));
+            resCb.setButtonCell(resCb.getCellFactory().call(null));
+            resCb.setValue(resDisponibles.get(0));
 
             ComboBox<Vehicule> vehCb = new ComboBox<>(javafx.collections.FXCollections.observableArrayList(dispoVehs));
             vehCb.setCellFactory(lv -> new ListCell<>() {
@@ -944,26 +1023,35 @@ final class LogisticsViews {
             obsF.setPrefRowCount(3);
             obsF.setWrapText(true);
 
-            g.addRow(0, new Label("Client *"), clientCb);
+            g.addRow(0, new Label("Réservation confirmée (RG04) *"), resCb);
             g.addRow(1, new Label("Véhicule disponible (RG05) *"), vehCb);
             g.addRow(2, new Label("Observations"), obsF);
 
             UiDialogs.showForm("Nouvelle prestation", g, () -> {
-                if (clientCb.getValue() == null) return "Veuillez sélectionner un client.";
+                if (resCb.getValue() == null) return "Veuillez sélectionner une réservation confirmée.";
                 if (vehCb.getValue() == null) return "Veuillez sélectionner un véhicule disponible.";
-                int idRes = store.getReservations().isEmpty() ? 1 : store.getReservations().get(0).getId();
-                String clName = store.getClientNameById(clientCb.getValue().getId());
-                store.getPrestations().add(new Prestation(
-                        store.nextId(), clientCb.getValue().getId(), idRes, vehCb.getValue().getId(),
-                        LocalDateTime.now(), null, Prestation.EtatPrestation.PLANIFIEE, obsF.getText().trim()));
-                rebuild[0].run();
-                javafx.application.Platform.runLater(() -> UiAnimations.playJugglingBoxesSplash(
-                        "Programmation de la prestation",
-                        clName + " - Préparation des cartons et de l'équipe...",
-                        5000,
-                        null
-                ));
-                return null;
+                Reservation res = resCb.getValue();
+                int idClient = store.getDemandes().stream()
+                        .filter(d -> d.getId() == res.getIdDemande())
+                        .map(DemandeDemenagement::getIdClient).findFirst()
+                        .orElse(store.getClients().isEmpty() ? 1 : store.getClients().get(0).getId());
+                String clName = store.getClientNameById(idClient);
+                try {
+                    store.ajouterPrestation(new Prestation(
+                            0, idClient, res.getId(), vehCb.getValue().getId(),
+                            res.getDateHeureDebut() != null ? res.getDateHeureDebut() : LocalDateTime.now(),
+                            null, Prestation.EtatPrestation.PLANIFIEE, obsF.getText().trim()));
+                    rebuild[0].run();
+                    javafx.application.Platform.runLater(() -> UiAnimations.playJugglingBoxesSplash(
+                            "Programmation de la prestation",
+                            clName + " - Préparation des cartons et de l'équipe...",
+                            5000,
+                            null
+                    ));
+                    return null;
+                } catch (RuntimeException ex) {
+                    return ex.getMessage();
+                }
             });
         });
 

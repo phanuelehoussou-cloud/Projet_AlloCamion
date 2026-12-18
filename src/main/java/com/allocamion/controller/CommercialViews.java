@@ -113,7 +113,11 @@ final class CommercialViews {
         deleteBtn.setOnAction(e -> {
             Client sel = table.getSelectionModel().getSelectedItem();
             if (sel != null && UiDialogs.confirmDelete("le client " + sel.getNom())) {
-                store.getClients().remove(sel);
+                try {
+                    store.supprimerClient(sel);
+                } catch (RuntimeException ex) {
+                    ModuleViews.showError("Suppression impossible", ex.getMessage());
+                }
             }
         });
 
@@ -159,21 +163,19 @@ final class CommercialViews {
                 ValidationUtil.exigerNonVide(adrF.getText(), "adresse");
 
                 if (existing == null) {
-                    Client c = new Client(store.nextId(), nomF.getText().trim(), prenomF.getText().trim(),
+                    Client c = new Client(0, nomF.getText().trim(), prenomF.getText().trim(),
                             telF.getText().trim(), emailF.getText().trim(), adrF.getText().trim(),
                             typeCb.getValue(), LocalDate.now());
-                    store.getClients().add(c);
+                    store.ajouterClient(c);
                 } else {
-                    existing.setNom(nomF.getText().trim());
-                    existing.setPrenom(prenomF.getText().trim());
-                    existing.setTelephone(telF.getText().trim());
-                    existing.setEmail(emailF.getText().trim());
-                    existing.setAdresse(adrF.getText().trim());
-                    existing.setTypeClient(typeCb.getValue());
+                    Client mod = new Client(existing.getId(), nomF.getText().trim(), prenomF.getText().trim(),
+                            telF.getText().trim(), emailF.getText().trim(), adrF.getText().trim(),
+                            typeCb.getValue(), existing.getDateInscription());
+                    store.modifierClient(mod);
                     table.refresh();
                 }
                 return null;
-            } catch (ValidationException ex) {
+            } catch (RuntimeException ex) {
                 return ex.getMessage();
             }
         });
@@ -330,7 +332,11 @@ final class CommercialViews {
         deleteBtn.setOnAction(e -> {
             DemandeDemenagement d = table.getSelectionModel().getSelectedItem();
             if (d != null && UiDialogs.confirmDelete("la demande " + d.getReference())) {
-                store.getDemandes().remove(d);
+                try {
+                    store.supprimerDemande(d);
+                } catch (RuntimeException ex) {
+                    ModuleViews.showError("Suppression impossible", ex.getMessage());
+                }
             }
         });
         nextStatusBtn.setOnAction(e -> {
@@ -338,9 +344,13 @@ final class CommercialViews {
             if (d == null) return;
             DemandeDemenagement.StatutDemande[] vals = DemandeDemenagement.StatutDemande.values();
             int nextIdx = Math.min(d.getStatut().ordinal() + 1, vals.length - 1);
-            d.setStatut(vals[nextIdx]);
-            table.refresh();
-            applyFilter.run();
+            try {
+                store.changerStatutDemande(d, vals[nextIdx]);
+                table.refresh();
+                applyFilter.run();
+            } catch (RuntimeException ex) {
+                ModuleViews.showError("Changement de statut impossible", ex.getMessage());
+            }
         });
 
         root.getChildren().addAll(toolbar, table);
@@ -389,10 +399,8 @@ final class CommercialViews {
                 double vol = Double.parseDouble(volumeF.getText().trim().replace(",", "."));
                 ValidationUtil.exigerMontantPositif(vol, "volume estimatif");
 
-                int id = store.nextId();
-                String ref = String.format("DEM-2026-%03d", id);
-                store.getDemandes().add(new DemandeDemenagement(
-                        id, ref, clientCb.getValue().getId(),
+                store.ajouterDemande(new DemandeDemenagement(
+                        0, null, clientCb.getValue().getId(),
                         departF.getText().trim(), arriveeF.getText().trim(),
                         datePicker.getValue(), logementF.getText().trim(),
                         biensF.getText().trim(), vol, servicesF.getText().trim(), "",
@@ -400,7 +408,7 @@ final class CommercialViews {
                 return null;
             } catch (NumberFormatException ex) {
                 return "Le volume estimatif doit être un nombre valide.";
-            } catch (ValidationException ex) {
+            } catch (RuntimeException ex) {
                 return ex.getMessage();
             }
         });
@@ -562,11 +570,15 @@ final class CommercialViews {
         acceptBtn.setOnAction(e -> {
             Devis sel = table.getSelectionModel().getSelectedItem();
             if (sel == null) return;
-            sel.setStatut(Devis.StatutDevis.ACCEPTE);
-            UiAnimations.playStampCelebration("DEVIS ACCEPTÉ ✓",
-                    sel.getReference() + " - " + store.getClientNameById(sel.getIdClient()));
-            table.refresh();
-            applyFilter.run();
+            try {
+                store.accepterDevis(sel);
+                UiAnimations.playStampCelebration("DEVIS ACCEPTÉ ✓",
+                        sel.getReference() + " - " + store.getClientNameById(sel.getIdClient()));
+                table.refresh();
+                applyFilter.run();
+            } catch (RuntimeException ex) {
+                ModuleViews.showError("Validation impossible", ex.getMessage());
+            }
         });
 
         root.getChildren().addAll(toolbar, table, summaryFooter);
@@ -627,13 +639,16 @@ final class CommercialViews {
             if (total <= 0) {
                 return "Le montant total du devis doit être strictement positif.";
             }
-            int id = store.nextId();
-            DemandeDemenagement dem = demandeCb.getValue();
-            store.getDevisList().add(new Devis(
-                    id, String.format("DEV-2026-%03d", id), dem.getIdClient(), dem.getId(),
-                    cTrans, cManut, cEmb, cInst, cAut, total,
-                    LocalDate.now(), LocalDate.now().plusDays(15), Devis.StatutDevis.EMIS));
-            return null;
+            try {
+                DemandeDemenagement dem = demandeCb.getValue();
+                store.ajouterDevis(new Devis(
+                        0, null, dem.getIdClient(), dem.getId(),
+                        cTrans, cManut, cEmb, cInst, cAut, total,
+                        LocalDate.now(), LocalDate.now().plusDays(15), Devis.StatutDevis.EMIS));
+                return null;
+            } catch (RuntimeException ex) {
+                return ex.getMessage();
+            }
         });
     }
 
