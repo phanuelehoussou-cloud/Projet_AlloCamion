@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ALLÔCAMION - Présentation Vidéo Soutenance (5 min)</title>
+<style>
+  :root {
+    --teal: #164F4A;
+    --teal-dark: #0E3632;
+    --mint: #ECF6F4;
+    --gold: #C98A4B;
+    --cream: #FBE79C;
+    --emerald: #059669;
+    --ink: #1E293B;
+    --muted: #64748B;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #0B2A27;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    user-select: none;
+  }
+  .stage {
+    position: relative;
+    width: 100vw; height: 100vh;
+    overflow: hidden;
+  }
+  .scene {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 5vh 6vw 14vh;
+    opacity: 0; pointer-events: none;
+    transform: translateX(6vw) scale(0.985);
+    transition: opacity 0.75s cubic-bezier(.22,1,.36,1), transform 0.85s cubic-bezier(.22,1,.36,1);
+  }
+  .scene.active {
+    opacity: 1; pointer-events: auto;
+    transform: translateX(0) scale(1);
+    z-index: 2;
+  }
+  .scene.exit {
+    opacity: 0;
+    transform: translateX(-6vw) scale(0.985);
+    z-index: 1;
+  }
+  .scene.dark { background: radial-gradient(circle at 20% 20%, #1D635C 0%, #164F4A 52%, #0C2E2B 100%); color: #fff; }
+  .scene.light { background: radial-gradient(circle at 85% 15%, #FFFFFF 0%, #ECF6F4 62%, #DCECE8 100%); color: var(--ink); }
+
+  /* Kinetic reveal animations */
+  .anim { opacity: 0; transform: translateY(24px); transition: opacity 0.65s cubic-bezier(.22,1,.36,1), transform 0.7s cubic-bezier(.22,1,.36,1); }
+  .anim.from-left { transform: translateX(-34px); }
+  .anim.from-right { transform: translateX(34px); }
+  .anim.scale-in { transform: scale(0.9); }
+  .scene.active .anim { opacity: 1; transform: none; }
+  .d1 { transition-delay: 0.12s !important; }
+  .d2 { transition-delay: 0.30s !important; }
+  .d3 { transition-delay: 0.50s !important; }
+  .d4 { transition-delay: 0.70s !important; }
+  .d5 { transition-delay: 0.90s !important; }
+  .d6 { transition-delay: 1.10s !important; }
+
+  h1, h2 { font-family: Georgia, 'Times New Roman', serif; font-weight: 700; }
+  .title { font-size: clamp(1.8rem, 3.2vw, 2.9rem); color: var(--teal); margin-bottom: 10px; }
+  .dark .title { color: #fff; }
+  .gold-bar { width: 84px; height: 5px; background: var(--gold); border-radius: 99px; margin-bottom: 24px; }
+  .center { text-align: center; align-items: center; }
+
+  .logo-pill {
+    background: #fff; padding: 14px 34px; border-radius: 18px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.28);
+    margin-bottom: 24px;
+  }
+  .logo-pill img { height: 76px; display: block; }
+
+  .card {
+    background: rgba(255,255,255,0.92);
+    border: 1px solid rgba(198,223,218,0.85);
+    border-radius: 16px;
+    padding: 20px 22px;
+    box-shadow: 0 14px 34px rgba(22,79,74,0.09);
+  }
+  .grid-2 { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 26px; align-items: center; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+
+  .prob-box {
+    background: var(--teal); color: #fff; border-radius: 16px; padding: 24px 26px;
+    box-shadow: 0 18px 40px rgba(22,79,74,0.24);
+  }
+  .prob-box .kicker { color: var(--cream); font-size: 0.78rem; font-weight: 800; letter-spacing: 1.4px; margin-bottom: 8px; }
+  .prob-box p { font-family: Georgia, serif; font-size: clamp(1.08rem, 1.65vw, 1.5rem); line-height: 1.45; }
+
+  /* Mockups */
+  .desktop-mock {
+    background: #fff; border-radius: 14px; overflow: hidden;
+    border: 1px solid #C6DFDA; box-shadow: 0 22px 50px rgba(14,54,50,0.18);
+  }
+  .mock-bar {
+    background: var(--teal-dark); color: #fff; padding: 9px 14px;
+    display: flex; align-items: center; gap: 7px; font-size: 0.78rem; font-weight: 700;
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .desktop-mock img { width: 100%; height: 258px; object-fit: cover; display: block; }
+
+  .phone-mock {
+    background: var(--teal-dark); border: 2px solid var(--gold); border-radius: 26px;
+    padding: 12px 10px 14px; box-shadow: 0 22px 50px rgba(14,54,50,0.24);
+  }
+  .phone-notch { width: 64px; height: 6px; background: var(--teal); border-radius: 99px; margin: 0 auto 10px; }
+  .phone-screen { background: #fff; border-radius: 16px; overflow: hidden; padding-bottom: 12px; text-align: center; }
+  .phone-screen img { width: 100%; height: 170px; object-fit: cover; display: block; }
+  .phone-pill { display: inline-block; margin-top: 10px; background: var(--teal); color: var(--cream); font-size: 0.72rem; font-weight: 800; padding: 4px 12px; border-radius: 999px; }
+
+  .arch-head {
+    background: var(--teal); color: #fff; padding: 13px 15px; border-radius: 12px 12px 0 0;
+    display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 0.92rem;
+  }
+  .arch-num {
+    width: 26px; height: 26px; border-radius: 50%; background: var(--gold); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 0.76rem; flex-shrink: 0;
+  }
+  .arch-body { background: #fff; padding: 15px; border-radius: 0 0 12px 12px; border: 1px solid #C6DFDA; border-top: 0; font-size: 0.86rem; color: var(--ink); line-height: 1.5; }
+  .arch-tech { color: var(--gold); font-weight: 800; font-size: 0.8rem; margin-bottom: 6px; }
+
+  .step-node { text-align: center; }
+  .step-circ {
+    width: 70px; height: 70px; border-radius: 50%; background: var(--teal); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 1.55rem;
+    margin: 0 auto 14px; box-shadow: 0 10px 24px rgba(22,79,74,0.22);
+    border: 3px solid var(--gold);
+  }
+  .step-circ.done { background: var(--emerald); border-color: #6EE7B7; }
+
+  .fin-metric {
+    background: #fff; border-radius: 14px; padding: 16px 20px; border-left: 6px solid var(--teal);
+    box-shadow: 0 10px 28px rgba(22,79,74,0.08); margin-bottom: 14px;
+  }
+  .fin-metric .big { font-size: 1.6rem; font-weight: 800; color: var(--teal); }
+  .fin-metric .sub { font-size: 0.86rem; color: var(--muted); margin-top: 4px; }
+
+  .bar-chart { display: flex; align-items: flex-end; gap: 14px; height: 112px; padding: 12px 12px 0; }
+  .bar-col {
+    flex: 1; background: var(--teal); border-radius: 8px 8px 0 0;
+    transform-origin: bottom; transform: scaleY(0);
+    transition: transform 0.9s cubic-bezier(.22,1,.36,1) 0.6s;
+  }
+  .bar-col.gold { background: var(--gold); }
+  .scene.active .bar-col { transform: scaleY(1); }
+
+  /* Panneau Notes de Soutenance (touche S) */
+  .notes-drawer {
+    position: fixed; top: 18px; right: 20px; width: 340px; z-index: 60;
+    background: rgba(14, 54, 50, 0.95); color: #E8F5F2;
+    border: 1px solid rgba(251, 231, 156, 0.4); border-radius: 14px;
+    padding: 14px 16px; box-shadow: 0 18px 42px rgba(0,0,0,0.38);
+    backdrop-filter: blur(8px);
+    opacity: 0; pointer-events: none; transform: translateY(-10px);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .notes-drawer.open { opacity: 1; pointer-events: auto; transform: translateY(0); }
+  .notes-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.76rem; font-weight: 800; color: var(--cream); letter-spacing: 0.8px; }
+  .notes-body { font-size: 0.84rem; line-height: 1.48; color: #DDF3ED; }
+
+  /* HUD Vidéo + Route + 7 Jalons lumineux + Camion 60 FPS + Chronomètre 05:00 */
+  .video-hud {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 96px; z-index: 50;
+    background: rgba(14, 54, 50, 0.95); backdrop-filter: blur(10px);
+    border-top: 1.5px solid rgba(201,138,75,0.5);
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 4px 28px 6px;
+  }
+  .road-wrap { position: relative; width: 100%; height: 42px; margin-bottom: 4px; }
+  .road-line {
+    position: absolute; left: 0; right: 0; top: 20px; height: 5px;
+    background: rgba(255,255,255,0.16); border-radius: 99px; overflow: hidden;
+  }
+  .road-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #34D399 0%, #FBE79C 65%, #C98A4B 100%);
+  }
+  .milestones {
+    position: absolute; left: 0; right: 0; top: 14px;
+    display: flex; justify-content: space-between; pointer-events: auto;
+  }
+  .ms-item {
+    display: flex; flex-direction: column; align-items: center; cursor: pointer;
+    transform: translateX(0);
+  }
+  .ms-dot {
+    width: 16px; height: 16px; border-radius: 50%;
+    background: #1B524C; border: 2px solid rgba(255,255,255,0.35);
+    transition: background 0.3s, border-color 0.3s, transform 0.3s, box-shadow 0.3s;
+  }
+  .ms-item.passed .ms-dot { background: #10B981; border-color: #A7F3D0; box-shadow: 0 0 10px rgba(16,185,129,0.65); }
+  .ms-item.current .ms-dot { background: var(--cream); border-color: var(--gold); transform: scale(1.25); box-shadow: 0 0 12px rgba(251,231,156,0.8); }
+  .ms-lbl { font-size: 0.68rem; font-weight: 700; color: rgba(221,243,237,0.72); margin-top: 3px; white-space: nowrap; }
+  .ms-item.current .ms-lbl { color: var(--cream); }
+  .ms-item.passed .ms-lbl { color: #6EE7B7; }
+
+  .hud-truck {
+    position: absolute; top: -11px; left: 0%; width: 64px; height: 32px;
+    transform: translateX(-32px);
+    pointer-events: none;
+    filter: drop-shadow(0 3px 8px rgba(0,0,0,0.48));
+  }
+  .hud-truck .puff { animation: puffFade 0.55s ease-in-out infinite alternate; }
+  @keyframes puffFade {
+    0% { opacity: 0.25; transform: scale(0.8); }
+    100% { opacity: 0.85; transform: scale(1.2); }
+  }
+
+  .hud-controls {
+    display: flex; align-items: center; justify-content: space-between;
+    color: #DDF3ED; font-size: 0.82rem; font-weight: 700;
+  }
+  .hud-btns { display: flex; gap: 8px; align-items: center; }
+  .hud-btn {
+    background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 8px; padding: 5px 12px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .hud-btn:hover, .hud-btn.active { background: var(--gold); border-color: var(--gold); }
+  .timer-pill {
+    background: rgba(255,255,255,0.12); border: 1px solid rgba(251,231,156,0.35);
+    color: var(--cream); padding: 4px 14px; border-radius: 999px;
+    font-variant-numeric: tabular-nums; font-size: 0.84rem; font-weight: 800;
+  }
+  .timer-pill.warn { background: rgba(217, 119, 6, 0.35); border-color: #FBBF24; color: #FEF3C7; }
+</style>
+</head>
+<body>
+
+<!-- NOTES DE SOUTENANCE (Touche S) -->
+<div class="notes-drawer" id="notesDrawer">
+  <div class="notes-head">
+    <span>📝 NOTES SOUTENANCE (TOUCHE S)</span>
+    <span id="notesStepTime" style="color:#6EE7B7;">00:25</span>
+  </div>
+  <div class="notes-body" id="notesBody"></div>
+</div>
+
+<div class="stage">
+
+  <!-- SCENE 1 : DÉPART (25s) -->
+  <section class="scene dark center active" data-dur="25000" data-note="Accroche (25 s) : Présentez ALLÔCAMION, le Groupe 4 (L2 Computer Science) et notre mission : digitaliser et fiabiliser le déménagement en Côte d'Ivoire.">
+    <div class="logo-pill anim scale-in d1"><img src="../src/main/resources/images/logo_allocamion.jpg" alt="AllôCamion" /></div>
+    <h1 class="anim d2" style="font-size:clamp(2rem,4vw,3.4rem);color:#fff;margin-bottom:14px;">Gérez vos déménagements en toute simplicité.</h1>
+    <div class="gold-bar anim d3" style="width:120px;margin:14px auto 24px;"></div>
+    <div class="anim d4" style="color:var(--cream);font-weight:800;letter-spacing:2px;font-size:1.05rem;">PROJET ACADÉMIQUE JAVA</div>
+    <div class="anim d5" style="color:#DDF3ED;margin-top:8px;font-size:1.05rem;">GROUPE 4 &nbsp;•&nbsp; Licence 2 Computer Science &nbsp;•&nbsp; Soutenance 5 min</div>
+  </section>
+
+  <!-- SCENE 2 : LE DÉFI (40s) -->
+  <section class="scene light" data-dur="40000" data-note="Problématique (40 s) : Expliquez les 3 freins actuels (trouver un camion fiable, estimer le prix en FCFA, suivre les équipes) puis présentez les 5 membres du Groupe 4.">
+    <h2 class="title anim from-left d1">Le défi du déménagement</h2>
+    <div class="gold-bar anim d1"></div>
+    <div class="grid-2">
+      <div>
+        <div class="prob-box anim from-left d2">
+          <div class="kicker">PROBLÉMATIQUE</div>
+          <p>Comment centraliser et fiabiliser chaque déménagement, de la demande jusqu'à la livraison ?</p>
+        </div>
+        <div class="grid-3" style="margin-top:18px;">
+          <div class="card anim d3" style="text-align:center;padding:15px;"><div style="font-size:1.45rem;">🔍</div><strong style="color:var(--teal);">Trouver</strong><div style="font-size:0.8rem;color:var(--muted);">Camions &amp; équipes</div></div>
+          <div class="card anim d4" style="text-align:center;padding:15px;"><div style="font-size:1.45rem;">⚖️</div><strong style="color:var(--teal);">Estimer</strong><div style="font-size:0.8rem;color:var(--muted);">Volume m3 &amp; FCFA</div></div>
+          <div class="card anim d5" style="text-align:center;padding:15px;"><div style="font-size:1.45rem;">📅</div><strong style="color:var(--teal);">Suivre</strong><div style="font-size:0.8rem;color:var(--muted);">Planning &amp; GPS</div></div>
+        </div>
+      </div>
+      <div class="desktop-mock anim from-right d3">
+        <div class="mock-bar"><span class="dot" style="background:#F87171;"></span><span class="dot" style="background:#FBE79C;"></span><span class="dot" style="background:#34D399;"></span><span style="margin-left:8px;">ALLÔCAMION - Opérations Terrain</span></div>
+        <img src="../src/main/resources/images/hero_moving.jpg" alt="Intervention AllôCamion" />
+      </div>
+    </div>
+    <div class="card anim d6" style="margin-top:18px;padding:12px 20px;text-align:center;font-weight:700;color:var(--teal);font-size:0.9rem;">
+      GROUPE 4 : GODÉ Epiphanie (Cheffe) • KADJO Timothée (Design) • EZOUA Christ (Front-End) • ESSANE Jean-Noël &amp; EHOUSSOU Phanuel (Back-End)
+    </div>
+  </section>
+
+  <!-- SCENE 3 : ARCHITECTURE PAR PARTIE (50s) -->
+  <section class="scene light" data-dur="50000" data-note="Architecture (50 s) : Détaillez chaque brique : 1) Back-Office JavaFX 17 (24 écrans, 4 rôles RG12), 2) Portail Web 7 pages + GPS, 3) Serveur HTTP/JSON & règles métier RG04-RG14, 4) Couche DAO/JDBC & PostgreSQL.">
+    <h2 class="title anim from-left d1">Architecture par partie</h2>
+    <div class="gold-bar anim d1"></div>
+    <div class="grid-4">
+      <div class="anim d2"><div class="arch-head"><span class="arch-num">01</span>Front-End Desktop</div><div class="arch-body"><div class="arch-tech">JavaFX 17 · FXML · CSS</div><span class="counter" data-target="24" data-suffix=" écrans">0</span> · 4 rôles<br/>Animations 5 s · Exports PDF</div></div>
+      <div class="anim d3"><div class="arch-head"><span class="arch-num">02</span>Portail Web &amp; GPS</div><div class="arch-body"><div class="arch-tech">HTML5 · CSS3 · JS</div><span class="counter" data-target="7" data-suffix=" pages clients">0</span><br/>Carte GPS · Code PIN</div></div>
+      <div class="anim d4"><div class="arch-head"><span class="arch-num">03</span>Serveur &amp; Métier</div><div class="arch-body"><div class="arch-tech">Java 17 · API JSON</div><span class="counter" data-target="16" data-suffix=" modèles">0</span> · RG04-14<br/>Simulateur m3 &amp; Devis</div></div>
+      <div class="anim d5"><div class="arch-head"><span class="arch-num">04</span>Données &amp; Stockage</div><div class="arch-body"><div class="arch-tech">DAO / JDBC · PostgreSQL</div>Base relationnelle<br/>Exports CSV &amp; Audit</div></div>
+    </div>
+    <div class="grid-2" style="margin-top:20px;">
+      <div class="card anim from-left d5" style="display:flex;gap:16px;align-items:center;padding:14px;">
+        <img src="../src/main/resources/images/fleet_trucks.jpg" style="width:150px;height:90px;object-fit:cover;border-radius:10px;" />
+        <div><strong style="color:var(--teal);font-size:1rem;">4 Rôles Sécurisés (RG12)</strong><p style="font-size:0.86rem;color:var(--muted);margin-top:4px;">Admin · Agent de gestion · Resp. logistique · Agent financier</p></div>
+      </div>
+      <div class="card anim from-right d6" style="display:flex;gap:16px;align-items:center;padding:14px;">
+        <img src="../src/main/resources/images/service_emballage.jpg" style="width:150px;height:90px;object-fit:cover;border-radius:10px;" />
+        <div><strong style="color:var(--teal);font-size:1rem;">Fiabilité &amp; Qualité</strong><p style="font-size:0.86rem;color:var(--muted);margin-top:4px;">Contrôles RG05 à RG14 · Zéro conflit · Audit complet</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 4 : CHEMINEMENT (45s) -->
+  <section class="scene light" data-dur="45000" data-note="Cheminement (45 s) : Suivez le parcours réel d'un client en 5 étapes : estimation m3 -> devis PDF auto (RG09) -> réservation -> affectation équipe sans conflit (RG05/RG07) + suivi GPS -> paiement & clôture par code PIN.">
+    <h2 class="title anim from-left d1">Le cheminement d'une prestation</h2>
+    <div class="gold-bar anim d1"></div>
+    <div class="grid-5" style="margin:22px 0 24px;">
+      <div class="step-node anim d1"><div class="step-circ">📋</div><div class="card" style="padding:14px;"><strong style="color:var(--teal);">1. Demande</strong><div style="font-size:0.82rem;color:var(--muted);margin-top:4px;">Simulateur m3 &amp; trajet</div></div></div>
+      <div class="step-node anim d2"><div class="step-circ">📄</div><div class="card" style="padding:14px;"><strong style="color:var(--teal);">2. Devis PDF</strong><div style="font-size:0.82rem;color:var(--muted);margin-top:4px;">Calcul auto RG09</div></div></div>
+      <div class="step-node anim d3"><div class="step-circ">📅</div><div class="card" style="padding:14px;"><strong style="color:var(--teal);">3. Planning</strong><div style="font-size:0.82rem;color:var(--muted);margin-top:4px;">Réservation &amp; calendrier</div></div></div>
+      <div class="step-node anim d4"><div class="step-circ">🚚</div><div class="card" style="padding:14px;"><strong style="color:var(--teal);">4. Terrain</strong><div style="font-size:0.82rem;color:var(--muted);margin-top:4px;">Équipe RG05/07 &amp; GPS</div></div></div>
+      <div class="step-node anim d5"><div class="step-circ done">✓</div><div class="card" style="padding:14px;"><strong style="color:var(--emerald);">5. Clôture</strong><div style="font-size:0.82rem;color:var(--muted);margin-top:4px;">Mobile Money &amp; PIN</div></div></div>
+    </div>
+    <div class="anim d6" style="background:var(--cream);color:var(--teal);font-weight:800;text-align:center;padding:14px 20px;border-radius:14px;font-size:0.98rem;">
+      Nouvelle &nbsp;→&nbsp; Devis établi &nbsp;→&nbsp; Confirmée &nbsp;→&nbsp; En cours &nbsp;→&nbsp; Terminée &amp; Payée
+    </div>
+  </section>
+
+  <!-- SCENE 5 : FINANCES (50s) -->
+  <section class="scene light" data-dur="50000" data-note="Aspect financier (50 s) : Présentez la tarification FCFA (75 000 à 260 000 FCFA), la maîtrise des dépenses (carburant, flotte, emballage), la marge cible de 35-45 %, les 5 modes Mobile Money et le reçu PDF officiel RG14.">
+    <h2 class="title anim from-left d1">Aspect financier &amp; rentabilité</h2>
+    <div class="gold-bar anim d1"></div>
+    <div class="grid-2">
+      <div>
+        <div class="fin-metric anim from-left d2"><div class="big"><span class="counter" data-target="75000" data-sep="1">0</span> - <span class="counter" data-target="260000" data-sep="1" data-suffix=" FCFA">0</span></div><div class="sub">Forfaits véhicules (10 à 35 m3) + emballage &amp; options</div></div>
+        <div class="fin-metric anim from-left d3" style="border-color:var(--gold);"><div class="big" style="color:var(--gold);"><span class="counter" data-target="35" data-suffix=" %">0</span> - <span class="counter" data-target="45" data-suffix=" %">0</span></div><div class="sub">Marge nette cible avec suivi direct des dépenses</div></div>
+        <div class="fin-metric anim from-left d4" style="border-color:var(--emerald);"><div class="big" style="color:var(--emerald);"><span class="counter" data-target="5" data-suffix=" Modes de Paiement">0</span></div><div class="sub">Wave · Orange Money · MTN MoMo · Moov · Virement &amp; Espèces</div></div>
+      </div>
+      <div class="card anim from-right d4" style="padding:0;overflow:hidden;">
+        <div style="background:var(--teal);color:var(--cream);padding:12px 18px;font-weight:800;font-size:0.85rem;">DEVIS &amp; REÇU OFFICIEL PDF</div>
+        <img src="../src/main/resources/images/mobile_payment_handover.jpg" style="width:100%;height:165px;object-fit:cover;display:block;" />
+        <div style="padding:16px 20px;font-size:0.9rem;">
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span style="color:var(--muted);">Transport &amp; Manutention</span><strong class="counter" data-target="210000" data-sep="1" data-suffix=" FCFA">0</strong></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:10px;"><span style="color:var(--muted);">Emballage &amp; Options</span><strong class="counter" data-target="70000" data-sep="1" data-suffix=" FCFA">0</strong></div>
+          <div style="border-top:1px solid #DCECE8;padding-top:10px;display:flex;justify-content:space-between;align-items:center;"><strong style="color:var(--teal);">TOTAL TTC (RG09)</strong><strong class="counter" data-target="280000" data-sep="1" data-suffix=" FCFA" style="color:var(--gold);font-size:1.25rem;">0</strong></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 6 : MAQUETTES (50s) -->
+  <section class="scene light" data-dur="50000" data-note="Maquettes & UX (50 s) : Montrez l'harmonie entre le Back-Office JavaFX (sidebar, KPI animés, stats), le Portail Web Client et le suivi Smartphone GPS. Prêt à basculer sur la démo live de l'application !">
+    <h2 class="title anim from-left d1">Maquettes de la plateforme</h2>
+    <div class="gold-bar anim d1"></div>
+    <div style="display:grid;grid-template-columns:1.7fr 1fr 0.72fr;gap:18px;align-items:stretch;">
+      <div class="desktop-mock anim d2" style="display:flex;flex-direction:column;">
+        <div class="mock-bar"><span class="dot" style="background:#F87171;"></span><span class="dot" style="background:#FBE79C;"></span><span class="dot" style="background:#34D399;"></span><span style="margin-left:6px;">Back-Office JavaFX (24 écrans)</span></div>
+        <div style="display:flex;flex:1;background:var(--mint);">
+          <div style="width:105px;background:var(--teal);padding:10px 8px;display:flex;flex-direction:column;gap:6px;font-size:0.7rem;color:#fff;font-weight:700;">
+            <div style="background:var(--gold);padding:5px 8px;border-radius:6px;">Dashboard</div>
+            <div style="background:var(--teal-dark);padding:5px 8px;border-radius:6px;">Demandes</div>
+            <div style="background:var(--teal-dark);padding:5px 8px;border-radius:6px;">Simulateur</div>
+            <div style="background:var(--teal-dark);padding:5px 8px;border-radius:6px;">Flotte</div>
+            <div style="background:var(--teal-dark);padding:5px 8px;border-radius:6px;">Finances</div>
+          </div>
+          <div style="flex:1;padding:12px;">
+            <div class="grid-3" style="gap:8px;margin-bottom:10px;">
+              <div class="card" style="padding:8px 10px;"><div style="font-size:0.68rem;color:var(--muted);">Clients</div><strong class="counter" data-target="150" data-suffix="+" style="color:var(--teal);font-size:1rem;">0</strong></div>
+              <div class="card" style="padding:8px 10px;"><div style="font-size:0.68rem;color:var(--muted);">Écrans</div><strong class="counter" data-target="38" data-suffix="+" style="color:var(--teal);font-size:1rem;">0</strong></div>
+              <div class="card" style="padding:8px 10px;"><div style="font-size:0.68rem;color:var(--muted);">CA</div><strong class="counter" data-target="590" data-suffix="k" style="color:var(--gold);font-size:1rem;">0</strong></div>
+            </div>
+            <div class="card" style="padding:10px;">
+              <div style="font-size:0.75rem;font-weight:800;color:var(--teal);">Statistiques temps réel</div>
+              <div class="bar-chart">
+                <div class="bar-col" style="height:48%;"></div>
+                <div class="bar-col" style="height:78%;"></div>
+                <div class="bar-col" style="height:60%;"></div>
+                <div class="bar-col gold" style="height:98%;"></div>
+                <div class="bar-col" style="height:72%;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="desktop-mock anim d3">
+        <div class="mock-bar"><span class="dot" style="background:#F87171;"></span><span class="dot" style="background:#FBE79C;"></span><span class="dot" style="background:#34D399;"></span><span style="margin-left:6px;">Portail Web</span></div>
+        <img src="../src/main/resources/images/login_hero_photo.jpg" style="height:242px;" />
+      </div>
+
+      <div class="phone-mock anim from-right d4">
+        <div class="phone-notch"></div>
+        <div class="phone-screen">
+          <img src="../src/main/resources/images/abidjan_skyline.jpg" />
+          <div class="phone-pill">CAMION EN ROUTE</div>
+          <div style="font-size:0.72rem;color:var(--muted);margin-top:6px;">GPS direct · Code PIN</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 7 : ARRIVÉE & MERCI (40s) -->
+  <section class="scene dark center" data-dur="40000" data-note="Conclusion (40 s) : Résumez les 3 évolutions Version 2 (Mobile natif, Estimation IA par photo, API Wave/Orange Money) puis remerciez le jury et invitez aux questions.">
+    <h2 class="title anim d1" style="margin-bottom:20px;">Prochaines étapes</h2>
+    <div class="grid-3" style="width:100%;max-width:1020px;margin-bottom:34px;">
+      <div class="card anim d2" style="color:var(--ink);text-align:left;"><strong style="color:var(--gold);">01 · Mobile Natif</strong><p style="font-size:0.88rem;color:var(--muted);margin-top:6px;">Applications Android &amp; iOS clients et chauffeurs</p></div>
+      <div class="card anim d3" style="color:var(--ink);text-align:left;"><strong style="color:var(--gold);">02 · Estimation IA</strong><p style="font-size:0.88rem;color:var(--muted);margin-top:6px;">Calcul automatique du volume m3 par photo</p></div>
+      <div class="card anim d4" style="color:var(--ink);text-align:left;"><strong style="color:var(--gold);">03 · Paiement Live</strong><p style="font-size:0.88rem;color:var(--muted);margin-top:6px;">API directe Wave, Orange Money &amp; MTN MoMo</p></div>
+    </div>
+    <h1 class="anim scale-in d5" style="font-size:clamp(2.2rem,4.2vw,3.8rem);color:var(--cream);">Merci pour votre attention !</h1>
+    <div class="gold-bar anim d5" style="width:110px;margin:16px auto;"></div>
+    <div class="anim d6" style="font-size:1.15rem;color:#DDF3ED;">Place à vos questions &nbsp;•&nbsp; GROUPE 4 (ALLÔCAMION CI)</div>
+  </section>
+
+</div>
+
+<!-- HUD VIDÉO + 7 JALONS LUMINEUX + CAMION 60 FPS + CHRONO 05:00 -->
+<div class="video-hud">
+  <div class="road-wrap">
+    <div class="road-line"><div class="road-fill" id="roadFill"></div></div>
+    <div class="milestones" id="milestones"></div>
+    <div class="hud-truck" id="hudTruck">
+      <svg viewBox="0 0 176 76" width="64" height="32" xmlns="http://www.w3.org/2000/svg">
+        <!-- Nuages d'échappement -->
+        <circle class="puff" cx="12" cy="52" r="5" fill="#A7F3D0"/>
+        <circle class="puff" cx="4" cy="48" r="3.5" fill="#FBE79C"/>
+        <!-- Faisceau phare lumineux -->
+        <polygon points="136,44 174,34 174,58 136,49" fill="#FBE79C" opacity="0.45"/>
+        <!-- Caisse & Cabine ALLÔCAMION -->
+        <rect x="24" y="10" width="76" height="46" rx="8" fill="#FFFFFF"/>
+        <rect x="24" y="40" width="76" height="7" fill="#C98A4B"/>
+        <rect x="36" y="20" width="14" height="14" rx="2.5" fill="#FBE79C"/>
+        <rect x="53" y="23" width="11" height="11" rx="2.5" fill="#164F4A" opacity="0.25"/>
+        <polygon points="102,22 124,22 134,36 136,55 102,55" fill="#FBE79C"/>
+        <polygon points="106,26 122,26 130,37 106,37" fill="#164F4A"/>
+        <circle cx="134" cy="46" r="2.8" fill="#FEF08A"/>
+        <!-- Roue arrière tournante -->
+        <g id="hudWheelRear" style="transform-box:fill-box;transform-origin:center;">
+          <circle cx="44" cy="61" r="9.5" fill="#0F172A"/>
+          <circle cx="44" cy="61" r="4.8" fill="#E2E8F0"/>
+          <line x1="40" y1="61" x2="48" y2="61" stroke="#164F4A" stroke-width="1.8"/>
+          <line x1="44" y1="57" x2="44" y2="65" stroke="#164F4A" stroke-width="1.8"/>
+        </g>
+        <!-- Roue avant tournante -->
+        <g id="hudWheelFront" style="transform-box:fill-box;transform-origin:center;">
+          <circle cx="118" cy="61" r="9.5" fill="#0F172A"/>
+          <circle cx="118" cy="61" r="4.8" fill="#E2E8F0"/>
+          <line x1="114" y1="61" x2="122" y2="61" stroke="#164F4A" stroke-width="1.8"/>
+          <line x1="118" y1="57" x2="118" y2="65" stroke="#164F4A" stroke-width="1.8"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+  <div class="hud-controls">
+    <div class="hud-btns">
+      <button class="hud-btn" id="playPauseBtn">⏸ Pause</button>
+      <button class="hud-btn" id="prevBtn">◀</button>
+      <button class="hud-btn" id="nextBtn">▶</button>
+      <button class="hud-btn" id="restartBtn">↺ 00:00</button>
+      <button class="hud-btn" id="notesBtn">📝 Notes (S)</button>
+      <button class="hud-btn" id="fsBtn">⛶ Plein écran</button>
+    </div>
+    <div id="sceneLabel">01 / 07 - Départ</div>
+    <div class="timer-pill" id="timerPill">⏱ 00:00 / 05:00</div>
+  </div>
+</div>
+
+<script>
+  const scenes = Array.from(document.querySelectorAll('.scene'));
+  const labels = ['01 Départ', '02 Défi', '03 Archi', '04 Parcours', '05 Finances', '06 Maquettes', '07 Arrivée'];
+  const durations = scenes.map(s => Number(s.dataset.dur || 40000));
+  const totalDur = durations.reduce((a, b) => a + b, 0); // 300 000 ms = 05:00 exact
+
+  let idx = 0, playing = true, elapsedInScene = 0, lastTs = performance.now();
+
+  const msEl = document.getElementById('milestones');
+  const roadFill = document.getElementById('roadFill');
+  const hudTruck = document.getElementById('hudTruck');
+  const wheelRear = document.getElementById('hudWheelRear');
+  const wheelFront = document.getElementById('hudWheelFront');
+  const sceneLbl = document.getElementById('sceneLabel');
+  const timerPill = document.getElementById('timerPill');
+  const playBtn = document.getElementById('playPauseBtn');
+  const notesDrawer = document.getElementById('notesDrawer');
+  const notesBody = document.getElementById('notesBody');
+  const notesStepTime = document.getElementById('notesStepTime');
+  const notesBtn = document.getElementById('notesBtn');
+
+  labels.forEach((lbl, i) => {
+    const item = document.createElement('div');
+    item.className = 'ms-item' + (i === 0 ? ' current' : '');
+    item.innerHTML = `<div class="ms-dot"></div><div class="ms-lbl">${lbl}</div>`;
+    item.onclick = () => goTo(i);
+    msEl.appendChild(item);
+  });
+
+  function fmtTime(ms) {
+    const totalSec = Math.max(0, Math.floor(ms / 1000));
+    const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
+    const s = String(totalSec % 60).padStart(2, '0');
+    return `${m}:${s}`;
+  }
+
+  // 1. Compteurs animés en direct (0 -> valeur réelle) à chaque entrée de scène
+  function animateCountersIn(sceneEl) {
+    const counters = sceneEl.querySelectorAll('.counter');
+    counters.forEach(el => {
+      const target = Number(el.dataset.target || 0);
+      const sep = el.dataset.sep === '1';
+      const suffix = el.dataset.suffix || '';
+      const dur = 1050;
+      const start = performance.now();
+      const step = (now) => {
+        const p = Math.min(1, (now - start) / dur);
+        const eased = 1 - Math.pow(1 - p, 3);
+        const val = Math.round(target * eased);
+        el.textContent = (sep ? val.toLocaleString('fr-FR') : val) + suffix;
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }
+
+  function updateNotes() {
+    notesBody.textContent = scenes[idx].dataset.note || '';
+    notesStepTime.textContent = fmtTime(durations[idx]);
+  }
+
+  function goTo(nextIdx) {
+    scenes.forEach((s, i) => {
+      s.classList.remove('active', 'exit');
+      if (i === idx && i !== nextIdx) s.classList.add('exit');
+      if (i === nextIdx) s.classList.add('active');
+    });
+    idx = nextIdx;
+    elapsedInScene = 0;
+    Array.from(msEl.children).forEach((m, i) => {
+      m.classList.toggle('passed', i < idx);
+      m.classList.toggle('current', i === idx);
+    });
+    sceneLbl.textContent = `${labels[idx]} (${idx + 1} / ${scenes.length})`;
+    updateNotes();
+    animateCountersIn(scenes[idx]);
+  }
+
+  function tick(now) {
+    const dt = now - lastTs;
+    lastTs = now;
+    if (playing) {
+      elapsedInScene += dt;
+      if (elapsedInScene >= durations[idx]) {
+        if (idx < scenes.length - 1) {
+          goTo(idx + 1);
+        } else {
+          playing = false;
+          playBtn.textContent = '▶ Rejouer';
+        }
+      }
+    }
+    const prevSum = durations.slice(0, idx).reduce((a, b) => a + b, 0);
+    const totalElapsed = Math.min(totalDur, prevSum + elapsedInScene);
+    const pct = (totalElapsed / totalDur) * 100;
+
+    roadFill.style.width = pct.toFixed(3) + '%';
+    hudTruck.style.left = pct.toFixed(3) + '%';
+
+    // Rotation physique des roues + léger rebond synchronisé
+    const bounce = playing ? -Math.abs(Math.sin(totalElapsed * 0.012)) * 2.2 : 0;
+    hudTruck.style.transform = `translate(-32px, ${bounce.toFixed(1)}px)`;
+    const deg = pct * 36;
+    wheelRear.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+    wheelFront.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+
+    // Chronomètre 05:00 + alerte ambre dans les 45 dernières secondes
+    timerPill.textContent = `⏱ ${fmtTime(totalElapsed)} / ${fmtTime(totalDur)}`;
+    timerPill.classList.toggle('warn', (totalDur - totalElapsed) <= 45000);
+
+    requestAnimationFrame(tick);
+  }
+
+  updateNotes();
+  animateCountersIn(scenes[0]);
+  requestAnimationFrame(tick);
+
+  playBtn.onclick = () => {
+    if (idx === scenes.length - 1 && elapsedInScene >= durations[idx] - 100) {
+      goTo(0);
+      playing = true;
+    } else {
+      playing = !playing;
+    }
+    playBtn.textContent = playing ? '⏸ Pause' : '▶ Lecture';
+  };
+  document.getElementById('prevBtn').onclick = () => goTo(Math.max(0, idx - 1));
+  document.getElementById('nextBtn').onclick = () => goTo(Math.min(scenes.length - 1, idx + 1));
+  document.getElementById('restartBtn').onclick = () => { playing = true; playBtn.textContent = '⏸ Pause'; goTo(0); };
+  notesBtn.onclick = () => {
+    notesDrawer.classList.toggle('open');
+    notesBtn.classList.toggle('active', notesDrawer.classList.contains('open'));
+  };
+  document.getElementById('fsBtn').onclick = () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
+  };
+  window.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') goTo(Math.min(scenes.length - 1, idx + 1));
+    if (e.key === 'ArrowLeft') goTo(Math.max(0, idx - 1));
+    if (e.key === ' ') { e.preventDefault(); playBtn.click(); }
+    if (e.key.toLowerCase() === 's') notesBtn.click();
+  });
+</script>
+</body>
+</html>
